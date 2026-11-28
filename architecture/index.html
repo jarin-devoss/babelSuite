@@ -1748,7 +1748,27 @@
 </tr>
 <tr>
 <td><code>internal/suites</code></td>
-<td>Suite loading, topology resolution, nested suite expansion</td>
+<td>Suite loading and the registry, and the data types of a suite, re-exported from <code>suites/model</code></td>
+</tr>
+<tr>
+<td><code>internal/suites/model</code></td>
+<td>The data types of a suite, with their cloning and validation. Imports nothing of the repository</td>
+</tr>
+<tr>
+<td><code>internal/suites/starkit</code></td>
+<td>The Starlark glue the evaluators share: interpreter options, builtin namespaces, the read-only <code>env</code></td>
+</tr>
+<tr>
+<td><code>internal/suites/eval</code></td>
+<td>Evaluates <code>suite.star</code>: the declaration of every step kind and the keywords it accepts</td>
+</tr>
+<tr>
+<td><code>internal/suites/plan</code></td>
+<td>Evaluates traffic plan files, and the limits and default shapes of a load run</td>
+</tr>
+<tr>
+<td><code>internal/suites/topology</code></td>
+<td>Orders the steps, expands imported suites and resolves <code>dependencies.yaml</code></td>
 </tr>
 <tr>
 <td><code>internal/profiles</code></td>

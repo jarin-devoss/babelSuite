@@ -1489,7 +1489,7 @@
 <li><strong>Execute</strong> — the agent runs the step and streams log lines and state transitions back continuously.</li>
 <li><strong>Complete</strong> — the agent calls <code>POST /api/v1/agent-control/jobs/:id/complete</code> with the final result.</li>
 </ol>
-<p>If an agent stops sending heartbeats, the control plane marks it offline. In-progress steps from a disconnected agent are left in their last-known state.</p>
+<p>If an agent stops sending heartbeats, the control plane marks it offline. What happens to the steps it was running is decided by their lease, described under <a href="#how-steps-are-scheduled">How Steps Are Scheduled</a>: a step whose agent goes silent for a whole lease fails, naming the agent.</p>
 <hr />
 <h2 id="starting-a-remote-agent">Starting a Remote Agent<a class="headerlink" href="#starting-a-remote-agent" title="Permanent link">&para;</a></h2>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">cd</span><span class="w"> </span>backend

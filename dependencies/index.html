@@ -827,6 +827,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#mocks-of-an-imported-suite" class="md-nav__link">
+    <span class="md-ellipsis">
+      Mocks of an Imported Suite
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#contested-service-names" class="md-nav__link">
     <span class="md-ellipsis">
       Contested Service Names
@@ -1440,6 +1449,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#mocks-of-an-imported-suite" class="md-nav__link">
+    <span class="md-ellipsis">
+      Mocks of an Imported Suite
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#contested-service-names" class="md-nav__link">
     <span class="md-ellipsis">
       Contested Service Names
@@ -1580,6 +1598,16 @@
 <li><code>payments/checkout-smoke</code></li>
 </ul>
 <p>That namespacing prevents collisions with parent-suite step names.</p>
+<h2 id="mocks-of-an-imported-suite">Mocks of an Imported Suite<a class="headerlink" href="#mocks-of-an-imported-suite" title="Permanent link">&para;</a></h2>
+<p>The run has one gateway, and it serves the mocks of every suite in the run. An
+imported suite's HTTP and SOAP mocks answer on the host they declare (or
+<code>&lt;suite&gt;.mock.internal</code> when they declare none) and on the name of each mock node
+(<code>mock.api(name="stripe-mock")</code> answers at <code>http://stripe-mock:9080</code>), so a step of
+the importing suite, or of another imported suite, reaches them as it would in the
+imported suite's own run. A mock node's name reaches only that suite's mocks.</p>
+<p>An imported suite's <strong>gRPC</strong> mocks are not served: the gateway forwards gRPC calls
+to the front end of the suite being run. A suite that calls a gRPC mock is run on
+its own, and the runtime lists the surfaces it does not serve when a run starts.</p>
 <h2 id="contested-service-names">Contested Service Names<a class="headerlink" href="#contested-service-names" title="Permanent link">&para;</a></h2>
 <p>Namespacing applies to node <strong>ids</strong>. A network hostname has no namespace, so two
 composed suites that each declare a service called <code>db</code> would both answer to

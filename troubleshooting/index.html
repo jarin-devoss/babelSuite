@@ -1703,10 +1703,11 @@
 </ol>
 <hr />
 <h2 id="step-fails-immediately-with-context-canceled">Step Fails Immediately With <code>context canceled</code><a class="headerlink" href="#step-fails-immediately-with-context-canceled" title="Permanent link">&para;</a></h2>
-<p>The execution was cancelled (e.g. by a <code>reap</code> call or a timeout). Check:</p>
+<p>The execution was cancelled. A run is cancelled by a user (Cancel in the UI or <code>babelctl</code>), by a fatal failure elsewhere in the run (the steps that are still running are stopped), or by the server shutting down, which ends the run as <code>Interrupted</code>. Check:</p>
 <ol>
-<li>Whether a suite-level timeout (<code>timeout:</code> field) is set too aggressively.</li>
-<li>Whether the step has a dependency that failed, causing the execution engine to cancel downstream steps.</li>
+<li>Whether another step of the run failed first: the first failure is the cause, and the cancelled steps only say they were stopped.</li>
+<li>Whether the control plane restarted while the run was going (the run's events say so).</li>
+<li>Whether a <code>traffic.*</code> or <code>security.*</code> step ran past the time its plan allows: those steps are stopped when their plan ends.</li>
 </ol>
 <hr />
 <h2 id="a-mock-does-not-answer">A Mock Does Not Answer<a class="headerlink" href="#a-mock-does-not-answer" title="Permanent link">&para;</a></h2>
@@ -1834,7 +1835,19 @@
 </tr>
 <tr>
 <td><code>unknown argument "x"; allowed: ...</code></td>
-<td>The mode does not take that key (for example <code>technique=</code> on <code>security.headers</code>).</td>
+<td>The call does not take that key (for example <code>technique=</code> on <code>security.headers</code>, or a misspelled keyword on <code>traffic.plan</code>).</td>
+</tr>
+<tr>
+<td><code>traffic plan "x" must declare traffic.plan(...)</code></td>
+<td>The plan file never calls <code>traffic.plan</code>, or a condition kept it from running.</td>
+</tr>
+<tr>
+<td><code>traffic.stage: duration given more than once</code></td>
+<td>The duration was passed by position and by name. Pass it once.</td>
+</tr>
+<tr>
+<td><code>a traffic plan can load only @babelsuite/runtime</code></td>
+<td>A plan file loads another file. Put what it needs in the plan, or in the suite's <code>env</code>.</td>
 </tr>
 <tr>
 <td><code>scanning the suite's own mock</code> (a warning)</td>

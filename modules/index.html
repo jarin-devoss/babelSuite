@@ -1896,6 +1896,38 @@
 </tr>
 </tbody>
 </table>
+<p><code>kafka()</code> starts one broker in KRaft mode, its own controller. With a single
+broker, Kafka's internal topics cannot keep their default three replicas, and
+without them no consumer group can commit an offset, so <code>kafka()</code> sets:</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR</code></td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td><code>KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR</code></td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td><code>KAFKA_TRANSACTION_STATE_LOG_MIN_ISR</code></td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td><code>KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS</code></td>
+<td><code>0</code></td>
+</tr>
+</tbody>
+</table>
+<p>Anything passed in <code>env=</code> replaces the module's value for that key. The image
+defaults to <code>apache/kafka:3.9.0</code>; <code>image=</code> on <code>kafka()</code> and on each admin helper
+pins another.</p>
 <h3 id="example">Example<a class="headerlink" href="#example" title="Permanent link">&para;</a></h3>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">load</span><span class="p">(</span><span class="s2">&quot;@babelsuite/runtime&quot;</span><span class="p">,</span> <span class="s2">&quot;service&quot;</span><span class="p">,</span> <span class="s2">&quot;task&quot;</span><span class="p">)</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">load</span><span class="p">(</span><span class="s2">&quot;@babelsuite/kafka&quot;</span><span class="p">,</span>   <span class="s2">&quot;kafka&quot;</span><span class="p">,</span> <span class="s2">&quot;create_topic&quot;</span><span class="p">)</span>
@@ -2129,7 +2161,7 @@
 </span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>    <span class="n">after</span><span class="o">=</span><span class="p">[</span><span class="n">idx</span><span class="p">],</span>
 </span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="p">)</span>
 </span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>
-</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="n">app</span> <span class="o">=</span> <span class="n">service</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">image</span><span class="o">=</span><span class="s2">&quot;catalog-api:latest&quot;</span><span class="p">,</span> <span class="n">env</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;MONGO_URI&quot;</span><span class="p">:</span> <span class="n">db</span><span class="p">[</span><span class="s2">&quot;uri&quot;</span><span class="p">]},</span> <span class="n">after</span><span class="o">=</span><span class="p">[</span><span class="n">seed</span><span class="p">])</span>
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="n">app</span> <span class="o">=</span> <span class="n">service</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">image</span><span class="o">=</span><span class="s2">&quot;catalog-api:latest&quot;</span><span class="p">,</span> <span class="n">env</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;MONGO_URI&quot;</span><span class="p">:</span> <span class="s2">&quot;mongodb://root:secret@mongo:27017&quot;</span><span class="p">},</span> <span class="n">after</span><span class="o">=</span><span class="p">[</span><span class="n">seed</span><span class="p">])</span>
 </span></code></pre></div>
 <hr />
 <h2 id="playwright-module">Playwright Module<a class="headerlink" href="#playwright-module" title="Permanent link">&para;</a></h2>
@@ -2195,7 +2227,7 @@
 <hr />
 <h2 id="module-metadata">Module Metadata<a class="headerlink" href="#module-metadata" title="Permanent link">&para;</a></h2>
 <p>Every OCI module package carries a <code>module.yaml</code> file that the catalog uses for discovery and display:</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Module</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OCIExampleModule</span>
 </span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="nt">metadata</span><span class="p">:</span>
 </span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">  </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">stdlib-kafka</span>
 </span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">  </span><span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;@babelsuite/kafka&quot;</span>
@@ -2205,10 +2237,10 @@
 </span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="nt">spec</span><span class="p">:</span>
 </span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="w">  </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">localhost:5000/babelsuite/kafka</span>
 </span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="w">  </span><span class="nt">entrypoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">module.star</span>
-</span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a><span class="w">  </span><span class="nt">pullCommand</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;babelctl</span><span class="nv"> </span><span class="s">module</span><span class="nv"> </span><span class="s">pull</span><span class="nv"> </span><span class="s">@babelsuite/kafka&quot;</span>
-</span><span id="__span-11-12"><a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a><span class="w">  </span><span class="nt">forkCommand</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;babelctl</span><span class="nv"> </span><span class="s">module</span><span class="nv"> </span><span class="s">fork</span><span class="nv"> </span><span class="s">@babelsuite/kafka&quot;</span>
+</span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a><span class="w">  </span><span class="nt">pullCommand</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">load(&quot;@babelsuite/kafka&quot;, ...)</span>
+</span><span id="__span-11-12"><a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a><span class="w">  </span><span class="nt">forkCommand</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">babelctl fork localhost:5000/babelsuite/kafka:1.2.3 ./stdlib-kafka</span>
 </span></code></pre></div>
-<p>The catalog reads these fields to populate the module browser in the UI — title, version, pull command, and description are all surfaced there.</p>
+<p>The catalog reads these fields to populate the module browser in the UI — title, version, description and the commands are all surfaced there. A module is <em>loaded</em> by a suite, not run, so <code>pullCommand</code> is the <code>load(...)</code> line a suite writes; <code>forkCommand</code> copies the module's files to a local folder.</p>
 <hr />
 <h2 id="writing-your-own-module">Writing Your Own Module<a class="headerlink" href="#writing-your-own-module" title="Permanent link">&para;</a></h2>
 <p>A minimal module has two files:</p>
@@ -2220,7 +2252,7 @@
 </span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="n">create_topic</span> <span class="o">=</span> <span class="n">_create</span>
 </span></code></pre></div>
 <p><strong><code>module.yaml</code></strong> — OCI metadata the catalog reads:</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Module</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">OCIExampleModule</span>
 </span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="nt">metadata</span><span class="p">:</span>
 </span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="w">  </span><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">my-module</span>
 </span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="w">  </span><span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;@myorg/my-module&quot;</span>

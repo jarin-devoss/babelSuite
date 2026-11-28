@@ -902,6 +902,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#reaching-a-mock-by-name" class="md-nav__link">
+    <span class="md-ellipsis">
+      Reaching A Mock By Name
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#operation-metadata" class="md-nav__link">
     <span class="md-ellipsis">
       Operation Metadata
@@ -1347,6 +1356,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#reaching-a-mock-by-name" class="md-nav__link">
+    <span class="md-ellipsis">
+      Reaching A Mock By Name
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#operation-metadata" class="md-nav__link">
     <span class="md-ellipsis">
       Operation Metadata
@@ -1475,6 +1493,19 @@
 </tbody>
 </table>
 <p>These are the gateway's back end, not an address for a test to call: every one answers <code>401</code> unless the request carries the gateway's token. Call the suite's gateway (<code>BABELSUITE_GATEWAY_URL</code>, or a mock by its node's name); see <a href="../architecture/#mock-traffic">Mock Traffic</a> for how each protocol is served.</p>
+<h2 id="reaching-a-mock-by-name">Reaching A Mock By Name<a class="headerlink" href="#reaching-a-mock-by-name" title="Permanent link">&para;</a></h2>
+<p>A step reaches a mock by the name of its node: <code>mock.api(name="stripe-mock")</code>
+answers at <code>http://stripe-mock:9080</code>. The gateway answers to the host each
+surface declares (the <code>servers</code> URL of its contract) and to the name of every
+mock node of the suite, so any of those names reaches the suite's mocks.</p>
+<p>When several surfaces serve the same path, the name decides. A mock node named
+like one surface's own host reaches only that surface. In <code>electronics-lab</code> the
+SPICE, Verilog and control simulators all serve <code>POST /simulate</code>; their nodes are
+called <code>spice-service</code>, <code>verilog-service</code> and <code>control-service</code>, the hosts their
+contracts declare, so each name reaches its own simulator and not whichever was
+registered first.</p>
+<p>A suite imported with <code>suite.run</code> has its mocks on the same gateway, on their
+own hosts; see <a href="../dependencies/#mocks-of-an-imported-suite">Dependencies</a>.</p>
 <h2 id="operation-metadata">Operation Metadata<a class="headerlink" href="#operation-metadata" title="Permanent link">&para;</a></h2>
 <p>Each mock operation can carry:</p>
 <ul>

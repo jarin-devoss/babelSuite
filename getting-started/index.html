@@ -1503,7 +1503,7 @@
 <li><strong>Docker</strong> — local container execution and environment inventory</li>
 <li><strong>Redis</strong> <em>(optional)</em> — cache layer and faster runtime coordination</li>
 </ul>
-<p>The checked-in <code>.env</code> defaults to MongoDB + Redis.</p>
+<p>The checked-in <code>.env</code> defaults to MongoDB + Redis. To run on PostgreSQL instead, set <code>DB_DRIVER=postgres</code> and <code>POSTGRES_URL=postgres://user:password@host:5432/babelsuite</code>; the schema is created at startup. See <a href="../configuration/#datastore">Configuration</a>.</p>
 <div class="admonition tip">
 <p class="admonition-title">Shortcut</p>
 <p><a href="../demo/"><code>demo/</code></a> brings the datastore, cache and registry up in one

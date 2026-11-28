@@ -1232,6 +1232,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#sweeping-the-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      Sweeping the examples
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#useful-backend-commands" class="md-nav__link">
     <span class="md-ellipsis">
       Useful Backend Commands
@@ -1411,6 +1420,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#sweeping-the-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      Sweeping the examples
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#useful-backend-commands" class="md-nav__link">
     <span class="md-ellipsis">
       Useful Backend Commands
@@ -1559,13 +1577,30 @@ table-driven and use <code>t.Parallel()</code>. Some highlights rather than a fu
 </tr>
 <tr>
 <td><code>internal/suites</code></td>
-<td>Starlark evaluation, topology resolution, nested suite expansion</td>
+<td>Package loading, golden files of the resolved step graph and the traffic plans (<code>UPDATE_GOLDEN=1</code> rewrites them), the layering test, the static checks on the examples</td>
+</tr>
+<tr>
+<td><code>internal/suites/eval</code>, <code>plan</code>, <code>topology</code></td>
+<td>Starlark evaluation of <code>suite.star</code> and of traffic plans, topology resolution and nested suite expansion</td>
 </tr>
 </tbody>
 </table>
 <p>Note that <code>internal/execution</code> tests drive real Docker containers, so they are
 slower than the rest and need a working daemon.</p>
 <p>When adding a new package, follow the same pattern: table-driven cases in <code>*_test.go</code>, fakes inline in the test file, no network or database access.</p>
+<p>Two kinds of file are written by a test rather than by hand:</p>
+<ul>
+<li><code>backend/internal/suites/testdata/golden/</code>: the resolved step graph of every
+  example and docs block, and the traffic plan of every plan file. A change in
+  one is a change in what a suite builds. Rewrite them with
+  <code>UPDATE_GOLDEN=1 go test ./internal/suites/ -run Golden</code> only when that change
+  is intended, and review the diff.</li>
+<li>The keyword table in <a href="../runtime-library/#keywords-each-call-accepts">Runtime Library</a>,
+  between its <code>generated:step-keywords</code> markers. It is written from the
+  declarations the evaluator checks calls against. After adding or removing a
+  keyword, rewrite it with
+  <code>UPDATE_DOCS=1 go test ./internal/suites/ -run KeywordTable</code>.</li>
+</ul>
 <h2 id="end-to-end-tests">End-to-end tests<a class="headerlink" href="#end-to-end-tests" title="Permanent link">&para;</a></h2>
 <p>Playwright drives the real UI against a throw-away control plane, Docker and a
 registry of its own. It needs MongoDB from the demo stack, then one command
@@ -1585,12 +1620,39 @@ registry is refused outside CI. The control plane
 the tests start listens on port 8090, which the APISIX sidecar needs to reach
 mocks, so stop any other one first. See <a href="https://github.com/jarin-devoss/babelSuite/blob/main/frontend/e2e/README.md"><code>frontend/e2e/README.md</code></a>
 for the layout, the rules the tests follow, and the known bugs they pin.</p>
+<h2 id="sweeping-the-examples">Sweeping the examples<a class="headerlink" href="#sweeping-the-examples" title="Permanent link">&para;</a></h2>
+<p><code>scripts/sweep-examples.py</code> runs every example suite against a running backend
+and checks how each one ends. Run it by hand before merging a change to the
+runtime or to an example; nothing runs it on a schedule.</p>
+<p>It needs Docker, the local registry and the backend (see
+<a href="#useful-backend-commands">Useful Backend Commands</a>), and the admin account:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nv">ADMIN_EMAIL</span><span class="o">=</span>...<span class="w"> </span><span class="nv">ADMIN_PASSWORD</span><span class="o">=</span>...<span class="w"> </span>python<span class="w"> </span>scripts/sweep-examples.py
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>python<span class="w"> </span>scripts/sweep-examples.py<span class="w"> </span>--suite<span class="w"> </span>payment-suite<span class="w"> </span>--suite<span class="w"> </span>electronics-lab
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>python<span class="w"> </span>scripts/sweep-examples.py<span class="w"> </span>--break
+</span></code></pre></div>
+<p>Each suite is pushed first, so the run is of what is in your working tree, and
+each run's execution id is printed beside its result. The sweep then asserts:</p>
+<ul>
+<li>every example ends <strong>Healthy</strong> under <code>local.yaml</code>, except the two profiles
+  that exist to fail: <code>electronics-lab</code> under <code>broken.yaml</code> and
+  <code>kafka-consumer-health</code> under <code>lagging.yaml</code> must end <strong>Failed</strong>;</li>
+<li>no step of a Healthy run was skipped, except the ones that run only on a
+  failure (<code>on_failure=</code>);</li>
+<li>with <code>--break</code>, patching the one line each flagship service names as its rule
+  (the <code># the rule</code> comment in <code>tasks/</code>) makes its suite end Failed. A suite that
+  stays green with its service broken tests nothing. The file is restored and
+  pushed again afterwards, even when the run fails.</li>
+</ul>
+<p>The suites that run a real model (<code>ai-skill-eval-live</code>, <code>llm-judge-live</code>) pull
+several gigabytes and are left out unless you pass <code>--live</code>.</p>
+<p>Do not launch other runs while it sweeps: runs of one suite and profile share
+that suite's gateway sidecar.</p>
 <h2 id="useful-backend-commands">Useful Backend Commands<a class="headerlink" href="#useful-backend-commands" title="Permanent link">&para;</a></h2>
 <p>Publish example suites, modules and plugins to the local registry. The control
 plane serves suites from the OCI catalog, so an edit under <code>examples/</code> does not
 reach a run until it is pushed and the backend restarted:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>python<span class="w"> </span>scripts/push-to-zot.py
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>python<span class="w"> </span>scripts/push-to-zot.py<span class="w"> </span>--suite<span class="w"> </span>payment-suite
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>python<span class="w"> </span>scripts/push-to-zot.py
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>python<span class="w"> </span>scripts/push-to-zot.py<span class="w"> </span>--suite<span class="w"> </span>payment-suite
 </span></code></pre></div>
 <h2 id="cli">CLI<a class="headerlink" href="#cli" title="Permanent link">&para;</a></h2>
 <p>Build or run the CLI from:</p>
@@ -1598,12 +1660,12 @@ reach a run until it is pushed and the backend restarted:</p>
 <li><code>backend/cmd/ctl</code></li>
 </ul>
 <p>Example:</p>
-<div class="language-powershell highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">go</span> <span class="n">run</span> <span class="p">./</span><span class="n">cmd</span><span class="p">/</span><span class="n">ctl</span> <span class="p">--</span> <span class="n">version</span>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">go</span> <span class="n">run</span> <span class="p">./</span><span class="n">cmd</span><span class="p">/</span><span class="n">ctl</span> <span class="p">--</span> <span class="n">version</span>
 </span></code></pre></div>
 <h2 id="frontend-quality-checks">Frontend Quality Checks<a class="headerlink" href="#frontend-quality-checks" title="Permanent link">&para;</a></h2>
 <p>From <code>frontend/</code>:</p>
-<div class="language-powershell highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">npm</span> <span class="n">run</span> <span class="n">typecheck</span>
-</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="n">npm</span> <span class="n">run</span> <span class="n">build</span>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="n">npm</span> <span class="n">run</span> <span class="n">typecheck</span>
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="n">npm</span> <span class="n">run</span> <span class="n">build</span>
 </span></code></pre></div>
 <h2 id="docs-deployment">Docs Deployment<a class="headerlink" href="#docs-deployment" title="Permanent link">&para;</a></h2>
 <p>The repository now includes:</p>
