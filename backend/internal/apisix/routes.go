@@ -172,12 +172,9 @@ const (
 // which operation it is for, so each operation gets a port of its own.
 func StreamEndpoints(suite SuiteConfig) []StreamEndpoint {
 	var out []StreamEndpoint
-	for _, surface := range suite.APISurfaces {
-		for _, operation := range surface.Operations {
-			transport := transportKind(surface, operation)
-			if transport == "tcp" || transport == "udp" {
-				out = append(out, StreamEndpoint{Surface: surface.ID, Operation: operation.ID, Transport: transport})
-			}
+	for op := range operationsOf(suite) {
+		if op.Transport == "tcp" || op.Transport == "udp" {
+			out = append(out, StreamEndpoint{Surface: op.Surface.ID, Operation: op.Operation.ID, Transport: op.Transport})
 		}
 	}
 	sort.SliceStable(out, func(i, j int) bool {
@@ -269,11 +266,9 @@ func HasAsyncBrokerMocks(suite SuiteConfig) bool {
 }
 
 func suiteHasTransport(suite SuiteConfig, match func(string) bool) bool {
-	for _, surface := range suite.APISurfaces {
-		for _, operation := range surface.Operations {
-			if match(transportKind(surface, operation)) {
-				return true
-			}
+	for op := range operationsOf(suite) {
+		if match(op.Transport) {
+			return true
 		}
 	}
 	return false
@@ -288,42 +283,36 @@ func suiteHasTransport(suite SuiteConfig, match func(string) bool) bool {
 // to publish.
 func UnservedSurfaces(suite SuiteConfig) []UnservedSurface {
 	var out []UnservedSurface
-	for _, imported := range suite.Imported {
-		for _, surface := range imported.APISurfaces {
-			for _, operation := range surface.Operations {
-				transport := transportKind(surface, operation)
-				if isHTTPCompatibleTransport(transport) || transport == "websocket" {
-					continue
-				}
-				out = append(out, UnservedSurface{
-					Surface:   imported.ID + "/" + surface.ID,
-					Operation: operation.ID,
-					Transport: transportDisplayName(transport),
-					Reason:    "the imported suite " + imported.ID + " is served for its HTTP-family and WebSocket mocks only; " + transportDisplayName(transport) + " mocks are served for the suite being run",
-				})
-			}
-		}
-	}
-	for _, surface := range suite.APISurfaces {
-		for _, operation := range surface.Operations {
-			transport := transportKind(surface, operation)
-			if servedTransport(transport) {
+	for op := range servedOperations(suite) {
+		transport := op.Transport
+		if op.Imported {
+			if servedForImport(transport) {
 				continue
 			}
-			reason := "the gateway serves HTTP-family, WebSocket, gRPC, TCP and UDP mocks and publishes Kafka, RocketMQ, MQTT and NATS ones; " + transportDisplayName(transport) + " is none of these"
-			switch transport {
-			case "amqp":
-				reason = "AMQP is not served: APISIX has no AMQP client to publish with"
-			case "async":
-				reason = "the surface names no broker (a kafka://, rocketmq://, mqtt:// or nats:// host), so there is nowhere to publish"
-			}
 			out = append(out, UnservedSurface{
-				Surface:   surface.ID,
-				Operation: operation.ID,
+				Surface:   op.Suite.ID + "/" + op.Surface.ID,
+				Operation: op.Operation.ID,
 				Transport: transportDisplayName(transport),
-				Reason:    reason,
+				Reason:    "the imported suite " + op.Suite.ID + " is served for its HTTP-family and WebSocket mocks only; " + transportDisplayName(transport) + " mocks are served for the suite being run",
 			})
+			continue
 		}
+		if servedTransport(transport) {
+			continue
+		}
+		reason := "the gateway serves HTTP-family, WebSocket, gRPC, TCP and UDP mocks and publishes Kafka, RocketMQ, MQTT and NATS ones; " + transportDisplayName(transport) + " is none of these"
+		switch transport {
+		case "amqp":
+			reason = "AMQP is not served: APISIX has no AMQP client to publish with"
+		case "async":
+			reason = "the surface names no broker (a kafka://, rocketmq://, mqtt:// or nats:// host), so there is nowhere to publish"
+		}
+		out = append(out, UnservedSurface{
+			Surface:   op.Surface.ID,
+			Operation: op.Operation.ID,
+			Transport: transportDisplayName(transport),
+			Reason:    reason,
+		})
 	}
 	return out
 }
@@ -354,25 +343,23 @@ var defaultBrokerPorts = map[string]int{"kafka": 9092, "rocketmq": 9876, "mqtt":
 // on the broker's usual one.
 func AsyncPublications(suite SuiteConfig) []AsyncPublication {
 	var out []AsyncPublication
-	for _, surface := range suite.APISurfaces {
-		for _, operation := range surface.Operations {
-			kind := transportKind(surface, operation)
-			if !IsAsyncBroker(kind) {
-				continue
-			}
-			host, port := brokerAddress(surface, operation)
-			if port == 0 {
-				port = defaultBrokerPorts[kind]
-			}
-			topic := strings.Trim(strings.TrimSpace(operation.Name), "/")
-			if topic == "" {
-				topic = operation.ID
-			}
-			out = append(out, AsyncPublication{
-				Surface: surface.ID, Operation: operation.ID, Kind: kind,
-				Host: strings.ToLower(host), Port: port, Topic: topic,
-			})
+	for op := range operationsOf(suite) {
+		kind := op.Transport
+		if !IsAsyncBroker(kind) {
+			continue
 		}
+		host, port := brokerAddress(op.Surface, op.Operation)
+		if port == 0 {
+			port = defaultBrokerPorts[kind]
+		}
+		topic := strings.Trim(strings.TrimSpace(op.Operation.Name), "/")
+		if topic == "" {
+			topic = op.Operation.ID
+		}
+		out = append(out, AsyncPublication{
+			Surface: op.Surface.ID, Operation: op.Operation.ID, Kind: kind,
+			Host: strings.ToLower(host), Port: port, Topic: topic,
+		})
 	}
 	return out
 }
