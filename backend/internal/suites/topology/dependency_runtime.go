@@ -1,4 +1,4 @@
-package suites
+package topology
 
 import (
 	"fmt"
@@ -57,10 +57,11 @@ type dependencyProfileRuntime struct {
 	Services map[string]map[string]string
 }
 
-func cloneResolvedTopology(input resolvedTopology) resolvedTopology {
-	return resolvedTopology{
+func cloneResolvedTopology(input Resolved) Resolved {
+	return Resolved{
 		Nodes:        cloneTopology(input.Nodes),
 		Dependencies: cloneResolvedDependencies(input.Dependencies),
+		Imports:      cloneImportedSuites(input.Imports),
 	}
 }
 

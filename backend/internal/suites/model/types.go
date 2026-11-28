@@ -1,4 +1,4 @@
-package suites
+package model
 
 import "errors"
 
@@ -238,6 +238,17 @@ type Definition struct {
 	Topology             []TopologyNode       `json:"topology,omitempty"`
 	TopologyError        string               `json:"topologyError,omitempty"`
 	ResolvedDependencies []ResolvedDependency `json:"resolvedDependencies,omitempty"`
-	Contracts            []string             `json:"contracts"`
-	APISurfaces          []APISurface         `json:"apiSurfaces"`
+	// ImportedSuites are the suites this one imports (suite.run), with the mock
+	// surfaces they declare, at every depth. The run's gateway serves them too:
+	// their mock nodes are in the topology and must answer.
+	ImportedSuites []ImportedSuite `json:"-"`
+	Contracts      []string        `json:"contracts"`
+	APISurfaces    []APISurface    `json:"apiSurfaces"`
+}
+
+// ImportedSuite is a suite another suite runs with suite.run, and the mock
+// surfaces it declares.
+type ImportedSuite struct {
+	ID          string
+	APISurfaces []APISurface
 }

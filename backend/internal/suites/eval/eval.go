@@ -1,60 +1,22 @@
-package suites
+package eval
 
 import (
 	"fmt"
 	"io/fs"
-	"sort"
 	"strings"
 	"sync"
 
 	"github.com/babelsuite/babelsuite/internal/stdlib"
+	"github.com/babelsuite/babelsuite/internal/suites/model"
+	"github.com/babelsuite/babelsuite/internal/suites/starkit"
 	"go.starlark.net/starlark"
-	"go.starlark.net/syntax"
 )
 
-const starlarkMaxSteps uint64 = 1_000_000
-
-var starlarkFileOptions = &syntax.FileOptions{
-	Set:             true,
-	GlobalReassign:  true,
-	Recursion:       false,
-	TopLevelControl: true,
-	While:           false,
-}
-
+// starlarkNode is a step a suite.star call created: the fields every step has,
+// and the spec of its kind (stepkind.go).
 type starlarkNode struct {
-	id              string
-	name            string
-	explicitName    bool
-	kind            string
-	variant         string
-	image    string
-	file     string
-	commands []string
-	ref      string
-	plan            string
-	target          string
-	technique       string
-	floodPath       string
-	floodRate       float64
-	floodDuration   float64
-	floodThrottle   bool
-	failOn          string
-	rps             float64
-	arrivalRate     float64
-	minUsers        float64
-	message         string
-	harden          bool
-	after           []*starlarkNode
-	resetMocks      []*starlarkNode
-	onFailure       []*starlarkNode
-	continueOnFail  bool
-	pluginOp        string
-	pluginConfig    map[string]any
-	evaluation      *StepEvaluation
-	exports         []ArtifactExport
-	env             map[string]string
-	order           int
+	stepCommon
+	spec stepSpec
 }
 
 func (n *starlarkNode) String() string        { return n.name }
@@ -70,7 +32,11 @@ func (n *starlarkNode) Attr(attr string) (starlark.Value, error) {
 	case "env":
 		// What the node was created with, read-only, so a helper reads the port and
 		// credentials a service was given instead of guessing its defaults.
-		return frozenEnvDict(n.env), nil
+		var env map[string]string
+		if r, ok := n.spec.(runner); ok {
+			env = r.runPart().env
+		}
+		return starkit.FrozenEnv(env), nil
 	}
 	return nil, nil
 }
@@ -87,14 +53,14 @@ func (r *starlarkRegistry) register(n *starlarkNode) {
 	r.mu.Unlock()
 }
 
-func evalStarlarkTopology(suiteStar string, resolve ModuleResolver) ([]rawTopologyNode, error) {
-	return evalStarlarkTopologyWithEnv(suiteStar, resolve, nil)
+func Eval(suiteStar string, resolve ModuleResolver) ([]RawNode, error) {
+	return EvalWithEnv(suiteStar, resolve, nil)
 }
 
-// evalStarlarkTopologyWithEnv evaluates suite.star with env as the `env` global:
+// EvalWithEnv evaluates suite.star with env as the `env` global:
 // the environment the run's profile gives, so `env.get("COUNT", "1")` reads the
 // profile instead of always answering its default.
-func evalStarlarkTopologyWithEnv(suiteStar string, resolve ModuleResolver, env map[string]string) (nodes []rawTopologyNode, retErr error) {
+func EvalWithEnv(suiteStar string, resolve ModuleResolver, env map[string]string) (nodes []RawNode, retErr error) {
 	defer func() {
 		if r := recover(); r != nil {
 			retErr = fmt.Errorf("starlark evaluation panicked: %v", r)
@@ -114,9 +80,9 @@ func evalStarlarkTopologyWithEnv(suiteStar string, resolve ModuleResolver, env m
 			return resolveStarlarkModule(module, reg, resolve)
 		},
 	}
-	thread.SetMaxExecutionSteps(starlarkMaxSteps)
+	thread.SetMaxExecutionSteps(starkit.MaxSteps)
 
-	globals, err := starlark.ExecFileOptions(starlarkFileOptions, thread, "suite.star", suiteStar, predeclared)
+	globals, err := starlark.ExecFileOptions(starkit.FileOptions, thread, "suite.star", suiteStar, predeclared)
 	if err != nil {
 		return nil, fmt.Errorf("starlark: %w", err)
 	}
@@ -144,7 +110,7 @@ func buildRuntimePredeclared(reg *starlarkRegistry, env map[string]string) (star
 		"security": runtimeModule["security"],
 		"log":      runtimeModule["log"],
 		"plugin":   runtimeModule["plugin"],
-		"env":      frozenEnvDict(env),
+		"env":      starkit.FrozenEnv(env),
 		"utils":    buildUtilsModule(),
 	}, nil
 }
@@ -377,8 +343,8 @@ func loadModuleDir(suffix string, reg *starlarkRegistry, resolve ModuleResolver)
 			return nil, fmt.Errorf("cannot load %q: %w", mod, err)
 		}
 		t := &starlark.Thread{Name: mod, Load: loader}
-		t.SetMaxExecutionSteps(starlarkMaxSteps)
-		return starlark.ExecFileOptions(starlarkFileOptions, t, mod, content, modulePredeclared)
+		t.SetMaxExecutionSteps(starkit.MaxSteps)
+		return starlark.ExecFileOptions(starkit.FileOptions, t, mod, content, modulePredeclared)
 	}
 
 	entries, err := fs.ReadDir(moduleFS, ".")
@@ -397,8 +363,8 @@ func loadModuleDir(suffix string, reg *starlarkRegistry, resolve ModuleResolver)
 			continue
 		}
 		t := &starlark.Thread{Name: "@babelsuite/" + suffix + "/" + name, Load: loader}
-		t.SetMaxExecutionSteps(starlarkMaxSteps)
-		globals, err := starlark.ExecFileOptions(starlarkFileOptions, t, name, content, modulePredeclared)
+		t.SetMaxExecutionSteps(starkit.MaxSteps)
+		globals, err := starlark.ExecFileOptions(starkit.FileOptions, t, name, content, modulePredeclared)
 		if err != nil {
 			return nil, fmt.Errorf("module @babelsuite/%s: error in %s: %w", suffix, name, err)
 		}
@@ -448,50 +414,39 @@ func (e mapDirEntry) Info() (fs.FileInfo, error) { return nil, fmt.Errorf("not s
 func buildRuntimeModule(reg *starlarkRegistry) (starlark.StringDict, error) {
 	// service.run starts a container and keeps it running until the suite
 	// ends; mock.api is a fake API the sidecar answers, with no container.
-	service := &starlarkNamespace{
-		reg: reg,
-		methods: map[string]starlarkBuilderFunc{
+	service := &starkit.Namespace{
+		Methods: map[string]starkit.Builder{
 			"run": buildServiceRunFunc(reg),
 		},
-		renamed: map[string]string{"mock": "mock.api"},
+		Renamed: map[string]string{"mock": "mock.api"},
 	}
-	mock := &starlarkNamespace{
-		reg: reg,
-		methods: map[string]starlarkBuilderFunc{
-			"api": buildNodeFunc(reg, VariantMockAPI),
+	mock := &starkit.Namespace{
+		Methods: map[string]starkit.Builder{
+			"api": buildNodeFunc(reg, model.VariantMockAPI),
 		},
 	}
-	task := &starlarkNamespace{
-		reg: reg,
-		methods: map[string]starlarkBuilderFunc{
+	task := &starkit.Namespace{
+		Methods: map[string]starkit.Builder{
 			"run": buildNodeFunc(reg, "task.run"),
 		},
 	}
-	test := &starlarkNamespace{
-		reg: reg,
-		methods: map[string]starlarkBuilderFunc{
+	test := &starkit.Namespace{
+		Methods: map[string]starkit.Builder{
 			"run": buildNodeFunc(reg, "test.run"),
 		},
 	}
-	trafficVariants := []string{
-		"smoke", "baseline", "stress", "spike", "soak",
-		"scalability", "step", "wave", "staged",
-		"constant_throughput", "constant_pacing", "open_model",
-	}
-	trafficMethods := make(map[string]starlarkBuilderFunc, len(trafficVariants))
+	trafficMethods := make(map[string]starkit.Builder, len(trafficVariants))
 	for _, v := range trafficVariants {
 		trafficMethods[v] = buildNodeFunc(reg, "traffic."+v)
 	}
-	traffic := &starlarkNamespace{reg: reg, methods: trafficMethods}
-	suite := &starlarkNamespace{
-		reg: reg,
-		methods: map[string]starlarkBuilderFunc{
+	traffic := &starkit.Namespace{Methods: trafficMethods}
+	suite := &starkit.Namespace{
+		Methods: map[string]starkit.Builder{
 			"run": buildNodeFunc(reg, "suite.run"),
 		},
 	}
-	security := &starlarkNamespace{
-		reg: reg,
-		methods: map[string]starlarkBuilderFunc{
+	security := &starkit.Namespace{
+		Methods: map[string]starkit.Builder{
 			"probe":   buildNodeFunc(reg, "security.probe"),
 			"fuzz":    buildNodeFunc(reg, "security.fuzz"),
 			"auth":    buildNodeFunc(reg, "security.auth"),
@@ -502,9 +457,8 @@ func buildRuntimeModule(reg *starlarkRegistry) (starlark.StringDict, error) {
 			"cors":    buildNodeFunc(reg, "security.cors"),
 		},
 	}
-	log := &starlarkNamespace{
-		reg: reg,
-		methods: map[string]starlarkBuilderFunc{
+	log := &starkit.Namespace{
+		Methods: map[string]starkit.Builder{
 			"info":  buildNodeFunc(reg, "log.info"),
 			"warn":  buildNodeFunc(reg, "log.warn"),
 			"error": buildNodeFunc(reg, "log.error"),
@@ -536,21 +490,11 @@ func buildRuntimeModule(reg *starlarkRegistry) (starlark.StringDict, error) {
 	}, nil
 }
 
-type starlarkBuilderFunc func(thread *starlark.Thread, fn *starlark.Builtin, args starlark.Tuple, kwargs []starlark.Tuple) (starlark.Value, error)
-
-type starlarkNamespace struct {
-	reg     *starlarkRegistry
-	methods map[string]starlarkBuilderFunc
-	// renamed maps a method that no longer exists to the call that replaced
-	// it, so a suite still using it fails saying what to write instead.
-	renamed map[string]string
-}
-
 // buildServiceRunFunc is service.run(...), which starts a container and keeps
 // it running, so it needs image=. Without one it used to start nothing and
 // report healthy anyway — a stand-in nobody could tell from a real service.
-func buildServiceRunFunc(reg *starlarkRegistry) starlarkBuilderFunc {
-	build := buildNodeFunc(reg, VariantServiceRun)
+func buildServiceRunFunc(reg *starlarkRegistry) starkit.Builder {
+	build := buildNodeFunc(reg, model.VariantServiceRun)
 	return func(thread *starlark.Thread, fn *starlark.Builtin, args starlark.Tuple, kwargs []starlark.Tuple) (starlark.Value, error) {
 		hasImage := false
 		for _, kv := range kwargs {
@@ -566,41 +510,17 @@ func buildServiceRunFunc(reg *starlarkRegistry) starlarkBuilderFunc {
 	}
 }
 
-func (ns *starlarkNamespace) String() string        { return "babelsuite.Namespace" }
-func (ns *starlarkNamespace) Type() string          { return "babelsuite.Namespace" }
-func (ns *starlarkNamespace) Freeze()               {}
-func (ns *starlarkNamespace) Truth() starlark.Bool  { return starlark.True }
-func (ns *starlarkNamespace) Hash() (uint32, error) { return 0, fmt.Errorf("namespace is not hashable") }
-
-func (ns *starlarkNamespace) Attr(name string) (starlark.Value, error) {
-	fn, ok := ns.methods[name]
+func buildNodeFunc(reg *starlarkRegistry, variant string) starkit.Builder {
+	declared, ok := stepKinds[variant]
 	if !ok {
-		if replacement, renamed := ns.renamed[name]; renamed {
-			return nil, fmt.Errorf("%s was renamed to %s", name, replacement)
-		}
-		return nil, nil
-	}
-	return starlark.NewBuiltin(name, fn), nil
-}
-
-func (ns *starlarkNamespace) AttrNames() []string {
-	names := make([]string, 0, len(ns.methods))
-	for k := range ns.methods {
-		names = append(names, k)
-	}
-	return names
-}
-
-func buildNodeFunc(reg *starlarkRegistry, variant string) starlarkBuilderFunc {
-	kind, _ := topologyKind(variant)
-	if kind == "" {
-		kind = variant
+		panic("suites: no step kind declared for " + variant)
 	}
 	return func(thread *starlark.Thread, fn *starlark.Builtin, args starlark.Tuple, kwargs []starlark.Tuple) (starlark.Value, error) {
 		node := &starlarkNode{
-			kind:    kind,
-			variant: variant,
+			stepCommon: stepCommon{kind: declared.kind, variant: variant},
+			spec:       declared.newSpec(),
 		}
+		call := &stepCall{variant: variant, common: &node.stepCommon, spec: node.spec}
 
 		if len(args) > 0 {
 			if s, ok := starlark.AsString(args[0]); ok {
@@ -608,242 +528,16 @@ func buildNodeFunc(reg *starlarkRegistry, variant string) starlarkBuilderFunc {
 			}
 		}
 
-		var expectExit *int
-		var expectLogs []string
-		var failOnLogs []string
-
 		for _, kwarg := range kwargs {
 			key := string(kwarg[0].(starlark.String))
-			val := kwarg[1]
-
-			// A misspelled option on a security call used to be dropped, and
-			// the check then ran without it: expect_throtle=True asked for a
-			// rate limit to be required and required nothing.
-			if kind == NodeKindSecurity && !securityKeyAllowed(variant, key) {
-				return nil, fmt.Errorf("%s: unknown argument %q; allowed: %s", variant, key, securityKeyList(variant))
+			// A keyword the call does not read used to be dropped, and the step
+			// then ran without it: expect_throtle=True asked for a rate limit to
+			// be required and required nothing.
+			if !declared.allowed[key] {
+				return nil, fmt.Errorf("%s: unknown argument %q; allowed: %s", variant, key, declared.keyList())
 			}
-
-			switch key {
-			case "name", "name_or_id", "id":
-				s, ok := starlark.AsString(val)
-				if !ok {
-					return nil, fmt.Errorf("%s: %s must be a string", variant, key)
-				}
-				node.name = strings.TrimSpace(s)
-				node.explicitName = true
-
-			case "message":
-				s, ok := starlark.AsString(val)
-				if !ok {
-					return nil, fmt.Errorf("%s: message must be a string", variant)
-				}
-				node.message = strings.TrimSpace(s)
-
-			case "image":
-				s, ok := starlark.AsString(val)
-				if !ok {
-					return nil, fmt.Errorf("%s: image must be a string", variant)
-				}
-				node.image = strings.TrimSpace(s)
-
-			case "file":
-				s, ok := starlark.AsString(val)
-				if !ok {
-					return nil, fmt.Errorf("%s: file must be a string", variant)
-				}
-				node.file = strings.TrimSpace(s)
-
-			case "commands":
-				list, ok := val.(*starlark.List)
-				if !ok {
-					return nil, fmt.Errorf("%s: commands must be a list of strings", variant)
-				}
-				cmds := make([]string, list.Len())
-				for i := range list.Len() {
-					s, ok := starlark.AsString(list.Index(i))
-					if !ok {
-						return nil, fmt.Errorf("%s: commands entries must be strings", variant)
-					}
-					cmds[i] = s
-				}
-				node.commands = cmds
-
-			case "ref":
-				s, ok := starlark.AsString(val)
-				if !ok {
-					return nil, fmt.Errorf("%s: ref must be a string", variant)
-				}
-				node.ref = strings.TrimSpace(s)
-
-			case "after":
-				deps, err := extractNodeList(val, variant, "after")
-				if err != nil {
-					return nil, err
-				}
-				node.after = deps
-
-			case "reset_mocks":
-				deps, err := extractNodeList(val, variant, "reset_mocks")
-				if err != nil {
-					return nil, err
-				}
-				node.resetMocks = deps
-
-			case "on_failure":
-				deps, err := extractNodeList(val, variant, "on_failure")
-				if err != nil {
-					return nil, err
-				}
-				node.onFailure = deps
-
-			case "continue_on_failure":
-				b, ok := val.(starlark.Bool)
-				if !ok {
-					return nil, fmt.Errorf("%s: continue_on_failure must be a bool", variant)
-				}
-				node.continueOnFail = bool(b)
-
-			case "plan":
-				s, ok := starlark.AsString(val)
-				if !ok {
-					return nil, fmt.Errorf("%s: plan must be a string", variant)
-				}
-				node.plan = strings.TrimSpace(s)
-
-			case "target":
-				s, ok := starlark.AsString(val)
-				if !ok {
-					return nil, fmt.Errorf("%s: target must be a string", variant)
-				}
-				node.target = strings.TrimSpace(s)
-
-			case "rps", "target_rps":
-				if f, ok := starlark.AsFloat(val); ok {
-					node.rps = f
-				}
-
-			case "arrival_rate":
-				if f, ok := starlark.AsFloat(val); ok {
-					node.arrivalRate = f
-				}
-
-			case "min_users":
-				f, ok := starlark.AsFloat(val)
-				if !ok {
-					return nil, fmt.Errorf("%s: min_users must be a number", variant)
-				}
-				node.minUsers = f
-
-			case "expect_exit":
-				code, ok := val.(starlark.Int)
-				if !ok {
-					return nil, fmt.Errorf("%s: expect_exit must be an int", variant)
-				}
-				n64, _ := code.Int64()
-				n := int(n64)
-				expectExit = &n
-
-			case "expect_logs":
-				matchers, err := extractStringOrList(val, variant, "expect_logs")
-				if err != nil {
-					return nil, err
-				}
-				expectLogs = matchers
-
-			case "fail_on_logs":
-				matchers, err := extractStringOrList(val, variant, "fail_on_logs")
-				if err != nil {
-					return nil, err
-				}
-				failOnLogs = matchers
-
-			case "exports":
-				exports, err := extractArtifactExports(val, variant)
-				if err != nil {
-					return nil, err
-				}
-				node.exports = exports
-
-			case "env":
-				d, ok := val.(*starlark.Dict)
-				if !ok {
-					return nil, fmt.Errorf("%s: env must be a dict", variant)
-				}
-				envMap := make(map[string]string, d.Len())
-				for _, kv := range d.Items() {
-					k, ok1 := starlark.AsString(kv[0])
-					v, ok2 := starlark.AsString(kv[1])
-					if ok1 && ok2 {
-						envMap[k] = v
-					}
-				}
-				node.env = envMap
-
-			case "technique":
-				s, ok := starlark.AsString(val)
-				if !ok {
-					return nil, fmt.Errorf("%s: technique must be a string", variant)
-				}
-				node.technique = strings.ToLower(strings.TrimSpace(s))
-				if node.technique != "" && !containsString(SecurityTechniques, node.technique) {
-					return nil, fmt.Errorf("%s: technique %q is not one of %s", variant, s, strings.Join(SecurityTechniques, ", "))
-				}
-
-			case "path":
-				s, ok := starlark.AsString(val)
-				if !ok {
-					return nil, fmt.Errorf("%s: path must be a string", variant)
-				}
-				node.floodPath = strings.TrimSpace(s)
-
-			case "rate":
-				if f, ok := starlark.AsFloat(val); ok {
-					if kind == NodeKindSecurity && (f <= 0 || f > MaxSecurityFloodRate) {
-						return nil, fmt.Errorf("%s: rate must be above 0 and at most %g requests per second, got %g", variant, MaxSecurityFloodRate, f)
-					}
-					node.floodRate = f
-				}
-
-			case "duration":
-				if f, ok := starlark.AsFloat(val); ok {
-					if kind == NodeKindSecurity && (f <= 0 || f > MaxSecurityFloodDuration) {
-						return nil, fmt.Errorf("%s: duration must be above 0 and at most %g seconds, got %g", variant, MaxSecurityFloodDuration, f)
-					}
-					node.floodDuration = f
-				}
-
-			case "expect_throttle":
-				b, ok := val.(starlark.Bool)
-				if !ok {
-					return nil, fmt.Errorf("%s: expect_throttle must be a bool", variant)
-				}
-				node.floodThrottle = bool(b)
-
-			case "fail_on":
-				s, ok := starlark.AsString(val)
-				if !ok {
-					return nil, fmt.Errorf("%s: fail_on must be a string", variant)
-				}
-				level := strings.ToLower(strings.TrimSpace(s))
-				if !containsString(SecurityFailLevels, level) {
-					return nil, fmt.Errorf("%s: fail_on %q is not one of %s", variant, s, strings.Join(SecurityFailLevels, ", "))
-				}
-				node.failOn = level
-
-			case "harden":
-				b, ok := val.(starlark.Bool)
-				if !ok {
-					return nil, fmt.Errorf("%s: harden must be a bool", variant)
-				}
-				node.harden = bool(b)
-			}
-		}
-
-		if expectExit != nil || len(expectLogs) > 0 || len(failOnLogs) > 0 {
-			node.evaluation = &StepEvaluation{
-				ExpectExit: expectExit,
-				ExpectLogs: expectLogs,
-				FailOnLogs: failOnLogs,
+			if err := stepArgs[key].apply(call, kwarg[1]); err != nil {
+				return nil, err
 			}
 		}
 
@@ -859,11 +553,13 @@ type starlarkPluginRef struct {
 	pluginName string
 }
 
-func (p *starlarkPluginRef) String() string        { return "plugin(" + p.pluginName + ")" }
-func (p *starlarkPluginRef) Type() string          { return "babelsuite.PluginRef" }
-func (p *starlarkPluginRef) Freeze()               {}
-func (p *starlarkPluginRef) Truth() starlark.Bool  { return starlark.True }
-func (p *starlarkPluginRef) Hash() (uint32, error) { return 0, fmt.Errorf("plugin ref is not hashable") }
+func (p *starlarkPluginRef) String() string       { return "plugin(" + p.pluginName + ")" }
+func (p *starlarkPluginRef) Type() string         { return "babelsuite.PluginRef" }
+func (p *starlarkPluginRef) Freeze()              {}
+func (p *starlarkPluginRef) Truth() starlark.Bool { return starlark.True }
+func (p *starlarkPluginRef) Hash() (uint32, error) {
+	return 0, fmt.Errorf("plugin ref is not hashable")
+}
 func (p *starlarkPluginRef) AttrNames() []string {
 	return []string{"run", "watch", "monitor", "check", "assert", "probe"}
 }
@@ -880,11 +576,10 @@ func (p *starlarkPluginRef) AttrNames() []string {
 // continue_on_failure=True.
 func (p *starlarkPluginRef) Attr(op string) (starlark.Value, error) {
 	return starlark.NewBuiltin(op, func(_ *starlark.Thread, _ *starlark.Builtin, args starlark.Tuple, kwargs []starlark.Tuple) (starlark.Value, error) {
+		plugin := &pluginCall{op: op, config: make(map[string]any)}
 		node := &starlarkNode{
-			kind:         NodeKindPlugin,
-			variant:      p.pluginName,
-			pluginOp:     op,
-			pluginConfig: make(map[string]any),
+			stepCommon: stepCommon{kind: model.NodeKindPlugin, variant: p.pluginName},
+			spec:       plugin,
 		}
 		var expectLogs, failOnLogs []string
 		call := "plugin." + op
@@ -932,14 +627,14 @@ func (p *starlarkPluginRef) Attr(op string) (starlark.Value, error) {
 			case "expect_exit":
 				return nil, fmt.Errorf("%s: expect_exit does not apply to a plugin step, which has no exit code; use expect_logs or fail_on_logs", call)
 			default:
-				node.pluginConfig[key] = starlarkToGo(val)
+				plugin.config[key] = starlarkToGo(val)
 			}
 		}
 		if node.name == "" {
 			return nil, fmt.Errorf("plugin.%s: name is required", op)
 		}
 		if len(expectLogs) > 0 || len(failOnLogs) > 0 {
-			node.evaluation = &StepEvaluation{ExpectLogs: expectLogs, FailOnLogs: failOnLogs}
+			plugin.evaluation = &model.StepEvaluation{ExpectLogs: expectLogs, FailOnLogs: failOnLogs}
 		}
 		p.reg.register(node)
 		return node, nil
@@ -963,18 +658,18 @@ func extractNodeList(val starlark.Value, call, param string) ([]*starlarkNode, e
 	return out, nil
 }
 
-func extractArtifactExports(val starlark.Value, call string) ([]ArtifactExport, error) {
+func extractArtifactExports(val starlark.Value, call string) ([]model.ArtifactExport, error) {
 	list, ok := val.(*starlark.List)
 	if !ok {
 		return nil, fmt.Errorf("%s: exports must be a list of dicts", call)
 	}
-	out := make([]ArtifactExport, 0, list.Len())
+	out := make([]model.ArtifactExport, 0, list.Len())
 	for i := 0; i < list.Len(); i++ {
 		d, ok := list.Index(i).(*starlark.Dict)
 		if !ok {
 			return nil, fmt.Errorf("%s: exports elements must be dicts", call)
 		}
-		export := ArtifactExport{On: "success"}
+		export := model.ArtifactExport{On: "success"}
 		enforceSet := false
 		for _, item := range d.Items() {
 			k, ok := starlark.AsString(item[0])
@@ -1089,41 +784,6 @@ func assignIDs(reg *starlarkRegistry, globals starlark.StringDict) {
 	}
 }
 
-func buildStarlarkArguments(node *starlarkNode) string {
-	var parts []string
-	if node.plan != "" {
-		parts = append(parts, fmt.Sprintf(`plan="%s"`, node.plan))
-	}
-	if node.target != "" {
-		parts = append(parts, fmt.Sprintf(`target="%s"`, node.target))
-	}
-	if node.rps > 0 {
-		parts = append(parts, fmt.Sprintf(`rps=%g`, node.rps))
-	}
-	if node.arrivalRate > 0 {
-		parts = append(parts, fmt.Sprintf(`arrival_rate=%g`, node.arrivalRate))
-	}
-	if node.minUsers > 0 {
-		parts = append(parts, fmt.Sprintf(`min_users=%g`, node.minUsers))
-	}
-	if node.technique != "" {
-		parts = append(parts, fmt.Sprintf(`technique="%s"`, node.technique))
-	}
-	if node.floodPath != "" {
-		parts = append(parts, fmt.Sprintf(`path="%s"`, node.floodPath))
-	}
-	if node.floodRate > 0 {
-		parts = append(parts, fmt.Sprintf(`rate=%g`, node.floodRate))
-	}
-	if node.floodDuration > 0 {
-		parts = append(parts, fmt.Sprintf(`duration=%g`, node.floodDuration))
-	}
-	if node.floodThrottle {
-		parts = append(parts, `expect_throttle=True`)
-	}
-	return strings.Join(parts, ", ")
-}
-
 func starlarkToGo(val starlark.Value) any {
 	switch v := val.(type) {
 	case starlark.String:
@@ -1150,64 +810,26 @@ func starlarkToGo(val starlark.Value) any {
 	}
 }
 
-// frozenEnvDict is the `env` global: read-only, so a suite cannot reach
-// around the profile by assigning to it. It holds only what the profile's env:
-// section and the platform's overrides give; secrets are never in it, because
-// they must not shape a topology or end up in node names.
-func frozenEnvDict(env map[string]string) *starlark.Dict {
-	d := starlark.NewDict(len(env))
-	keys := make([]string, 0, len(env))
-	for key := range env {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	for _, key := range keys {
-		_ = d.SetKey(starlark.String(key), starlark.String(env[key]))
-	}
-	d.Freeze()
-	return d
-}
-
-func buildRawNodes(reg *starlarkRegistry) []rawTopologyNode {
-	raw := make([]rawTopologyNode, 0, len(reg.nodes))
+func buildRawNodes(reg *starlarkRegistry) []RawNode {
+	raw := make([]RawNode, 0, len(reg.nodes))
 	for _, node := range reg.nodes {
-		rn := rawTopologyNode{
+		rn := RawNode{
 			Assignment:        node.id,
 			ID:                node.id,
 			Name:              node.name,
 			Kind:              node.kind,
 			Variant:           node.variant,
-			Image:             node.image,
-			File:              node.file,
-			Commands:          append([]string{}, node.commands...),
-			Ref:               node.ref,
-			Target:            node.target,
-			Technique:         node.technique,
-			FloodPath:         node.floodPath,
-			FloodRate:         node.floodRate,
-			FloodDuration:     node.floodDuration,
-			FloodThrottle:     node.floodThrottle,
-			FailOn:            node.failOn,
 			Message:           node.message,
-			Harden:            node.harden,
-			Arguments:         buildStarlarkArguments(node),
 			ContinueOnFailure: node.continueOnFail,
-			Evaluation:        node.evaluation,
-			Exports:           append([]ArtifactExport{}, node.exports...),
-			Env:               cloneStringMap(node.env),
-			PluginOp:          node.pluginOp,
-			PluginConfig:      node.pluginConfig,
 			Order:             node.order,
+		}
+		if node.spec != nil {
+			node.spec.fill(&rn)
 		}
 
 		for _, dep := range node.after {
 			if dep.id != "" {
 				rn.DependsOn = append(rn.DependsOn, dep.id)
-			}
-		}
-		for _, dep := range node.resetMocks {
-			if dep.id != "" {
-				rn.ResetMocks = append(rn.ResetMocks, dep.id)
 			}
 		}
 		for _, dep := range node.onFailure {
@@ -1219,4 +841,41 @@ func buildRawNodes(reg *starlarkRegistry) []rawTopologyNode {
 		raw = append(raw, rn)
 	}
 	return raw
+}
+
+// RawNode is a step as the evaluator read it, before the resolver orders it and
+// expands imports.
+type RawNode struct {
+	Assignment        string
+	ID                string
+	Name              string
+	Kind              string
+	Variant           string
+	Image             string
+	File              string
+	Commands          []string
+	Ref               string
+	Target            string
+	Plan              string
+	RPS               float64
+	ArrivalRate       float64
+	MinUsers          float64
+	Technique         string
+	FloodPath         string
+	FloodRate         float64
+	FloodDuration     float64
+	FloodThrottle     bool
+	FailOn            string
+	Message           string
+	Harden            bool
+	DependsOn         []string
+	ResetMocks        []string
+	OnFailure         []string
+	ContinueOnFailure bool
+	Evaluation        *model.StepEvaluation
+	Exports           []model.ArtifactExport
+	Env               map[string]string
+	PluginOp          string
+	PluginConfig      map[string]any
+	Order             int
 }

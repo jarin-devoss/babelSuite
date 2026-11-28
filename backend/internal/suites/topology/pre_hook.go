@@ -1,4 +1,4 @@
-package suites
+package topology
 
 import (
 	"fmt"
@@ -7,7 +7,6 @@ import (
 
 // PreHookFile is the suite-relative path that, when present in a suite package,
 // is evaluated and run to completion before any suite.star step starts.
-const PreHookFile = "pre-hook.star"
 
 // preHookNamespace prefixes every pre-hook step id so it can never collide with
 // a suite.star step. Starlark identifiers cannot contain "/" or "-", so neither
@@ -36,7 +35,7 @@ func resolvePreHookNodes(suite Definition, resolve ModuleResolver, env map[strin
 		if raw.Kind == "suite" {
 			return nil, fmt.Errorf("invalid pre-hook: %s cannot import other suites", PreHookFile)
 		}
-		node, err := topologyNodeFromRaw(raw, suite, nil)
+		node, err := topologyNodeFromRaw(raw, suite, nil, env)
 		if err != nil {
 			return nil, fmt.Errorf("invalid pre-hook: %w", err)
 		}

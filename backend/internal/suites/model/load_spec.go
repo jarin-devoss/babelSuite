@@ -1,19 +1,19 @@
-package suites
+package model
 
 import "time"
 
 type LoadSpec struct {
-	Variant      string          `json:"variant,omitempty"`
-	PlanPath     string          `json:"planPath,omitempty"`
-	Target       string          `json:"target,omitempty"`
-	RequestsPerS float64         `json:"requestsPerSecond,omitempty"`
-	ArrivalRate  float64         `json:"arrivalRate,omitempty"`
+	Variant      string  `json:"variant,omitempty"`
+	PlanPath     string  `json:"planPath,omitempty"`
+	Target       string  `json:"target,omitempty"`
+	RequestsPerS float64 `json:"requestsPerSecond,omitempty"`
+	ArrivalRate  float64 `json:"arrivalRate,omitempty"`
 	// MinUsers is the user count a traffic.scalability step must sustain to pass.
 	// Zero means the step only has to run its first probe without breaking.
-	MinUsers int `json:"minUsers,omitempty"`
-	Users        []LoadUser      `json:"users,omitempty"`
-	Stages       []LoadStage     `json:"stages,omitempty"`
-	Thresholds   []LoadThreshold `json:"thresholds,omitempty"`
+	MinUsers   int             `json:"minUsers,omitempty"`
+	Users      []LoadUser      `json:"users,omitempty"`
+	Stages     []LoadStage     `json:"stages,omitempty"`
+	Thresholds []LoadThreshold `json:"thresholds,omitempty"`
 }
 
 type LoadUser struct {
@@ -62,7 +62,8 @@ type LoadThreshold struct {
 	Sampler string  `json:"sampler,omitempty"`
 }
 
-func cloneLoadSpec(input *LoadSpec) *LoadSpec {
+// CloneLoadSpec copies a spec so a caller can change it.
+func CloneLoadSpec(input *LoadSpec) *LoadSpec {
 	if input == nil {
 		return nil
 	}
@@ -82,4 +83,15 @@ func cloneLoadSpec(input *LoadSpec) *LoadSpec {
 	output.Stages = append([]LoadStage{}, input.Stages...)
 	output.Thresholds = append([]LoadThreshold{}, input.Thresholds...)
 	return &output
+}
+
+func cloneStringMap(input map[string]string) map[string]string {
+	if input == nil {
+		return nil
+	}
+	output := make(map[string]string, len(input))
+	for key, value := range input {
+		output[key] = value
+	}
+	return output
 }

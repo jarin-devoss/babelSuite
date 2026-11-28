@@ -1,4 +1,4 @@
-package suites
+package model
 
 // PluginSpec carries the registered plugin name and operation used in a plugin step.
 type PluginSpec struct {
@@ -33,24 +33,24 @@ type VerilogSimSpec struct {
 
 // ControlSimSpec holds config for a control-sim plugin step.
 type ControlSimSpec struct {
-	SimURL         string    `json:"simUrl"`
-	Numerator      []float64 `json:"numerator"`
-	Denominator    []float64 `json:"denominator"`
-	Analysis       string    `json:"analysis"`
-	TimeEnd        float64   `json:"timeEnd"`
-	MaxSettlingS   float64   `json:"maxSettlingS,omitempty"`
-	MaxOvershootPct float64  `json:"maxOvershootPct,omitempty"`
-	MinDCGain      float64   `json:"minDcGain,omitempty"`
-	MaxDCGain      float64   `json:"maxDcGain,omitempty"`
-	Severity       string    `json:"severity"`
+	SimURL          string    `json:"simUrl"`
+	Numerator       []float64 `json:"numerator"`
+	Denominator     []float64 `json:"denominator"`
+	Analysis        string    `json:"analysis"`
+	TimeEnd         float64   `json:"timeEnd"`
+	MaxSettlingS    float64   `json:"maxSettlingS,omitempty"`
+	MaxOvershootPct float64   `json:"maxOvershootPct,omitempty"`
+	MinDCGain       float64   `json:"minDcGain,omitempty"`
+	MaxDCGain       float64   `json:"maxDcGain,omitempty"`
+	Severity        string    `json:"severity"`
 }
 
 // ConsumerLagSpec holds config for a consumer-lag plugin step.
 type ConsumerLagSpec struct {
-	KafkaRestURL string  `json:"kafkaRestUrl"`
-	Group        string  `json:"group"`
-	MaxLag       int     `json:"maxLag"`
-	Severity     string  `json:"severity"`
+	KafkaRestURL string `json:"kafkaRestUrl"`
+	Group        string `json:"group"`
+	MaxLag       int    `json:"maxLag"`
+	Severity     string `json:"severity"`
 }
 
 // DLQInspectorSpec holds config for a dlq-inspector plugin step.

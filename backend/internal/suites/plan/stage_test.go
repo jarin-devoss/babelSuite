@@ -1,10 +1,25 @@
-package suites
+package plan
 
 import (
+	"github.com/babelsuite/babelsuite/internal/suites/model"
+	"github.com/babelsuite/babelsuite/internal/suites/starkit"
 	"strings"
 	"testing"
 	"time"
+
+	"go.starlark.net/starlark"
 )
+
+// parseLoadStage runs traffic.stage(<arguments>) in a plan and returns its stage.
+func parseLoadStage(arguments string) (model.LoadStage, error) {
+	build := &planBuild{decl: &planDecl{}}
+	globals, err := starlark.ExecFileOptions(starkit.FileOptions, &starlark.Thread{Name: "stage"}, "stage.star",
+		"stage = traffic.stage("+arguments+")\n", starlark.StringDict{"traffic": buildPlanNamespace(build)})
+	if err != nil {
+		return model.LoadStage{}, err
+	}
+	return globals["stage"].(*planValue).v.(model.LoadStage), nil
+}
 
 func TestParseLoadStage_RampUp(t *testing.T) {
 	// C1: ramp-up stage
@@ -13,7 +28,7 @@ func TestParseLoadStage_RampUp(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	want := LoadStage{Duration: 30 * time.Second, Users: 10, SpawnRate: 2.0, Stop: false}
+	want := model.LoadStage{Duration: 30 * time.Second, Users: 10, SpawnRate: 2.0, Stop: false}
 	if got != want {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
@@ -22,11 +37,11 @@ func TestParseLoadStage_RampUp(t *testing.T) {
 func TestParseLoadStage_StopStage(t *testing.T) {
 	// C3: stop stage
 	t.Parallel()
-	got, err := parseLoadStage(`duration="30s", stop=true`)
+	got, err := parseLoadStage(`duration="30s", stop=True`)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	want := LoadStage{Duration: 30 * time.Second, Users: 0, SpawnRate: 0, Stop: true}
+	want := model.LoadStage{Duration: 30 * time.Second, Users: 0, SpawnRate: 0, Stop: true}
 	if got != want {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
@@ -39,7 +54,7 @@ func TestParseLoadStage_PositionalDuration(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	want := LoadStage{Duration: time.Minute, Users: 5, SpawnRate: 0, Stop: false}
+	want := model.LoadStage{Duration: time.Minute, Users: 5, SpawnRate: 0, Stop: false}
 	if got != want {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
@@ -88,7 +103,7 @@ func TestParseLoadStage_C2_SteadyState(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	want := LoadStage{Duration: 2 * time.Minute, Users: 10}
+	want := model.LoadStage{Duration: 2 * time.Minute, Users: 10}
 	if got != want {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
@@ -101,7 +116,7 @@ func TestParseLoadStage_C5_NamedDurationOnly(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	want := LoadStage{Duration: 45 * time.Second}
+	want := model.LoadStage{Duration: 45 * time.Second}
 	if got != want {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
@@ -114,7 +129,7 @@ func TestParseLoadStage_C9_ZeroUsers(t *testing.T) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	want := LoadStage{Duration: time.Minute, Users: 0}
+	want := model.LoadStage{Duration: time.Minute, Users: 0}
 	if got != want {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
@@ -132,32 +147,31 @@ func TestParseLoadStage_NegativeDurationRejectedAtBoundary(t *testing.T) {
 	}
 }
 
-func TestParseLoadStage_NamedBeforePositional(t *testing.T) {
+// A duration given both by position and by name is an error, as it is in any
+// Starlark call, instead of one of the two being dropped.
+func TestParseLoadStage_DurationGivenTwiceIsAnError(t *testing.T) {
 	t.Parallel()
-	got, err := parseLoadStage(`"10s", duration="45s"`)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if got.Duration != 45*time.Second {
-		t.Errorf("named arg should win: got %v, want 45s", got.Duration)
+	_, err := parseLoadStage(`"10s", duration="45s"`)
+	if err == nil || !strings.Contains(err.Error(), "given more than once") {
+		t.Fatalf("err = %v, want a duration-given-twice error", err)
 	}
 }
 
 func TestValidateLoadSpec_MaxLoadDurationEnforced(t *testing.T) {
 	t.Parallel()
-	spec := &LoadSpec{
+	spec := &model.LoadSpec{
 		PlanPath: "test/plan.star",
 		Target:   "http://localhost:8080",
-		Users: []LoadUser{{
+		Users: []model.LoadUser{{
 			Name:  "u1",
-			Tasks: []LoadTask{{Name: "t1", Request: LoadRequest{Method: "GET", Path: "/"}}},
+			Tasks: []model.LoadTask{{Name: "t1", Request: model.LoadRequest{Method: "GET", Path: "/"}}},
 		}},
-		Stages: []LoadStage{
+		Stages: []model.LoadStage{
 			{Duration: 3 * time.Minute, Users: 1},
 			{Duration: 3 * time.Minute, Users: 1},
 		},
 	}
-	err := validateLoadSpec(spec)
+	err := Validate(spec)
 	if err == nil {
 		t.Fatal("expected error, got nil")
 	}

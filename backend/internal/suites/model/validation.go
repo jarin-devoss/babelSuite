@@ -1,4 +1,4 @@
-package suites
+package model
 
 import (
 	"fmt"
@@ -151,7 +151,7 @@ func validateSuiteFolder(folder FolderEntry) error {
 		return fmt.Errorf("top-level folder %q is not allowed in a suite package", name)
 	}
 	for _, file := range folder.Files {
-		normalized, err := validateSuiteSourcePath(normalizeSourcePath(name, file))
+		normalized, err := validateSuiteSourcePath(NormalizeSourcePath(name, file))
 		if err != nil {
 			return err
 		}
