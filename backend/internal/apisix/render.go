@@ -58,31 +58,15 @@ func RenderStandaloneConfig(suite SuiteConfig) string {
 // route; an operation the gateway cannot serve gets none (see UnservedSurfaces).
 func buildRoutes(suite SuiteConfig) []routeBlock {
 	routes := make([]routeBlock, 0)
-	for _, surface := range suite.APISurfaces {
-		for _, operation := range surface.Operations {
-			switch transport := transportKind(surface, operation); {
-			case isHTTPCompatibleTransport(transport):
-				routes = append(routes, httpCompatibleRoute(suite, surface, operation, transport))
-			case transport == "websocket":
-				routes = append(routes, websocketRoute(suite, surface, operation))
-			}
-		}
-	}
 	// A suite this one imports has its HTTP-family and WebSocket mocks served by
 	// the same gateway, each on hosts of its own, so a step of the suite being run
 	// reaches them by host or by the node's name.
-	for _, imported := range suite.Imported {
-		scoped := imported
-		scoped.hostScoped = true
-		for _, surface := range scoped.APISurfaces {
-			for _, operation := range surface.Operations {
-				switch transport := transportKind(surface, operation); {
-				case isHTTPCompatibleTransport(transport):
-					routes = append(routes, httpCompatibleRoute(scoped, surface, operation, transport))
-				case transport == "websocket":
-					routes = append(routes, websocketRoute(scoped, surface, operation))
-				}
-			}
+	for op := range servedOperations(suite) {
+		switch {
+		case isHTTPCompatibleTransport(op.Transport):
+			routes = append(routes, httpCompatibleRoute(op.Suite, op.Surface, op.Operation, op.Transport))
+		case op.Transport == "websocket":
+			routes = append(routes, websocketRoute(op.Suite, op.Surface, op.Operation))
 		}
 	}
 	if ServesGRPC(suite) {
@@ -129,41 +113,27 @@ func buildPluginCatalog(suite SuiteConfig) []pluginSpec {
 	for _, p := range userPlugins(suite) {
 		seen[p.Name] = pluginSpec{Name: p.Name}
 	}
-	for _, surface := range suite.APISurfaces {
-		for _, operation := range surface.Operations {
-			transport := transportKind(surface, operation)
-			switch {
-			case isHTTPCompatibleTransport(transport):
-				seen[MockPluginName] = pluginSpec{Name: MockPluginName}
-			case transport == "websocket":
-				seen["proxy-rewrite"] = pluginSpec{Name: "proxy-rewrite"}
-			case transport == "grpc":
-				seen[MockPluginName] = pluginSpec{Name: MockPluginName}
-				seen["proxy-rewrite"] = pluginSpec{Name: "proxy-rewrite"}
-				seen["grpc-web"] = pluginSpec{Name: "grpc-web"}
-			case transport == "tcp":
-				seen[TCPMockPluginName] = pluginSpec{Name: TCPMockPluginName, Stream: true}
-			case transport == "udp":
-				seen[UDPMockPluginName] = pluginSpec{Name: UDPMockPluginName, Stream: true}
-			case IsAsyncBroker(transport):
-				seen[AsyncMockPluginName] = pluginSpec{Name: AsyncMockPluginName}
-			}
-		}
-	}
-
 	// An imported suite's HTTP-family and WebSocket mocks are served too, so the
 	// plugins they need are loaded even when the suite being run has no such mock.
-	for _, imported := range suite.Imported {
-		for _, surface := range imported.APISurfaces {
-			for _, operation := range surface.Operations {
-				transport := transportKind(surface, operation)
-				switch {
-				case isHTTPCompatibleTransport(transport):
-					seen[MockPluginName] = pluginSpec{Name: MockPluginName}
-				case transport == "websocket":
-					seen["proxy-rewrite"] = pluginSpec{Name: "proxy-rewrite"}
-				}
-			}
+	for op := range servedOperations(suite) {
+		if op.Imported && !servedForImport(op.Transport) {
+			continue
+		}
+		switch transport := op.Transport; {
+		case isHTTPCompatibleTransport(transport):
+			seen[MockPluginName] = pluginSpec{Name: MockPluginName}
+		case transport == "websocket":
+			seen["proxy-rewrite"] = pluginSpec{Name: "proxy-rewrite"}
+		case transport == "grpc":
+			seen[MockPluginName] = pluginSpec{Name: MockPluginName}
+			seen["proxy-rewrite"] = pluginSpec{Name: "proxy-rewrite"}
+			seen["grpc-web"] = pluginSpec{Name: "grpc-web"}
+		case transport == "tcp":
+			seen[TCPMockPluginName] = pluginSpec{Name: TCPMockPluginName, Stream: true}
+		case transport == "udp":
+			seen[UDPMockPluginName] = pluginSpec{Name: UDPMockPluginName, Stream: true}
+		case IsAsyncBroker(transport):
+			seen[AsyncMockPluginName] = pluginSpec{Name: AsyncMockPluginName}
 		}
 	}
 
