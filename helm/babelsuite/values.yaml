@@ -109,7 +109,7 @@ secrets:
 ## ── Database ────────────────────────────────────────────────────────────────
 mongodb:
   enabled: true
-  uri: ""  # MONGODB_URI — overrides the bundled MongoDB address when set
+  uri: ""  # MONGO_URI — required: the chart does not install MongoDB
   database: babelsuite
 
 ## ── Redis (optional) ────────────────────────────────────────────────────────
@@ -181,6 +181,17 @@ extraVolumeMounts: []
 # - name: smtp
 #   mountPath: /run/secrets/smtp
 #   readOnly: true
+
+## ── Settings storage ────────────────────────────────────────────────────────
+## The server keeps its settings, saved profiles and agent state under /config.
+## Without persistence they start from the image's demo settings and are lost
+## when the pod is recreated. With replicaCount above 1 the claim must be one
+## every node can mount.
+persistence:
+  enabled: false
+  existingClaim: ""
+  storageClass: ""
+  size: 1Gi
 
 ## ── Platform configuration volume ───────────────────────────────────────────
 ## Mount a ConfigMap or Secret as /config so the server can read
