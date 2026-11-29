@@ -76,7 +76,8 @@ func (s *Service) Stream(ctx context.Context, request StepRequest, emit func(Str
 		emit(StreamMessage{Type: "log", JobID: request.JobID, Line: &lineCopy})
 	})
 	if err != nil {
-		span.SetStatus(codes.Error, err.Error())
+		// Not the message: it may hold a secret, and this agent does not know which.
+		span.SetStatus(codes.Error, "step failed")
 		emit(StreamMessage{Type: "done", JobID: request.JobID, Error: err.Error()})
 		return
 	}
