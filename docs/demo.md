@@ -8,7 +8,7 @@ title: Demo
 
 `demo/` brings up a local BabelSuite you can launch suites in, from a clean
 checkout: the infrastructure in containers, and the bundled examples loaded into
-it — 14 suites, 5 modules, and 11 Lua plugins.
+it — the example suites, modules and Lua plugins.
 
 ## What runs where
 

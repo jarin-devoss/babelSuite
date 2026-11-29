@@ -149,10 +149,11 @@ example packages pushed into it before anything is launchable:
 
 ```bash
 python scripts/push-to-zot.py        # suites and modules
-python scripts/install-plugins.py    # the 11 example Lua plugins
+python scripts/install-plugins.py    # the example Lua plugins
 ```
 
-Restart the backend afterwards — the catalog is read at startup. [`demo/`](demo.md)
+A running backend picks the push up when you add `--sync http://localhost:8090` (with `ADMIN_EMAIL` and
+`ADMIN_PASSWORD` set), and otherwise within a minute. [`demo/`](demo.md)
 does both of these, plus the registry itself.
 
 !!! tip

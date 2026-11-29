@@ -36,6 +36,7 @@ The control plane exposes both short and namespaced paths for each probe.
 | `agents` | No | At least one registered agent (when agent backends are configured) |
 | `cache` | No | Redis connectivity |
 | `telemetry` | No | OTLP exporter reachable |
+| `launch-suites` | No | How many suites can be launched |
 
 These are the names `/readyz/{subsystem}` accepts.
 
@@ -201,7 +202,7 @@ Set `TRUSTED_PROXIES=127.0.0.1` so BabelSuite reads the real client IP and proto
 
 ### mTLS between control plane and agents
 
-Set the `AGENT_SHARED_SECRET` environment variable on both the control plane and each agent. Requests without a valid shared-secret header are rejected before any processing. For full mTLS, place each component behind a service mesh (e.g. Istio, Linkerd) that handles certificate rotation automatically.
+Set the `AGENT_SHARED_SECRET` environment variable on both the control plane and each agent. With it set, requests without a valid shared-secret header are rejected before any processing. **Without it, those routes accept anyone who can reach the server.** For full mTLS, place each component behind a service mesh (e.g. Istio, Linkerd) that handles certificate rotation automatically.
 
 ---
 

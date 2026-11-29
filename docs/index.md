@@ -103,12 +103,15 @@ When a step fails, logs are live in the UI immediately — not buried in CI outp
 | `/` | Home dashboard — execution overview and active runs |
 | `/catalog` | Registry-backed package discovery |
 | `/suites` | Runnable suite explorer |
+| `/suites/:suiteId` | One suite: its files, topology and profiles |
 | `/profiles` | Suite profile management |
+| `/sandbox` | A suite's mocks and files, to read and try without a run |
 | `/executions/:executionId` | Live execution detail with event and log streams |
-| `/environments` | Runtime inventory — containers, networks, volumes |
+| `/environments` | Runtime inventory — containers, networks, volumes (`/sandboxes` redirects here) |
 | `/cron-jobs` | Scheduled suite execution and notification rules |
-| `/settings/*` | Platform configuration — agents, registries, secrets, notifications, Lua plugins (admin only) |
+| `/settings`, `/settings/*` | Platform configuration — agents, registries, secrets, notifications, Lua plugins (admin only) |
 | `/sign-in`, `/sign-up`, `/auth/callback` | Authentication |
+| `/change-password`, `/forgot-password`, `/reset-password` | Changing and recovering a password |
 
 ## Repository Layout
 

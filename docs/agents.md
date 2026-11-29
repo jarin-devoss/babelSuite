@@ -39,11 +39,14 @@ cd backend
 go run ./cmd/agent
 ```
 
-The worker listens on port `8091` by default. Set `AGENT_SHARED_SECRET` on both the control plane and the agent to authenticate registrations.
+The worker listens on port `8091` by default. Set `AGENT_SHARED_SECRET` on both the control plane and the agent to authenticate registrations. **Without it, the control plane accepts agent requests from anyone who can reach it.**
 
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `AGENT_ID` | hostname | Identity; must match the `agentId` of the `remote-agent` entry in platform settings, because claims are matched to that backend by id |
+| `AGENT_NAME` | `BabelSuite Worker` | Display name |
+| `AGENT_PORT` | `8091` | Port the worker listens on |
+| `AGENT_PUBLIC_URL` | `http://127.0.0.1:<AGENT_PORT>` | Address the control plane reaches this worker at. Set it when the two are on different hosts |
 | `AGENT_CONTROL_PLANE_URL` | *(empty)* | Control plane base URL; without it the agent only serves its own HTTP API |
 | `AGENT_MAX_JOBS` | `1` | Steps this agent runs at once. It is sent with the registration, and the agent runs that many claim loops |
 | `AGENT_POLL_INTERVAL` | `1s` | Wait between claims when no step is pending |
@@ -136,7 +139,7 @@ When `type: kubernetes` is set in platform settings, the control plane runs each
 4. `service.run(image=...)` pods are **detached**: the step returns once the container is running and has survived a 500 ms crash window, and the pod keeps running for later steps. Image pull back-off, an unschedulable pod, or an immediate exit fail the step at once instead of waiting out the 15-minute start timeout.
 5. A service pod's hostname is its network alias and its subdomain the execution's headless Service; every pod of the execution searches that subdomain, so `db:5432` resolves to that execution's `db` only. Kubernetes tries the namespace's own domain before that search entry, so keep the namespace for BabelSuite runs: a Service named `db` there would answer for every execution's `db`.
 6. Ports a plugin references on a service (`http://broker:8082`) are port-forwarded to `127.0.0.1` on the control plane host, and the plugin config is rewritten to `host.docker.internal:<port>`, the way Docker-published ports are.
-7. Pods run as the image's own user, with the profile's `services.<name>.memory` as their memory limit and no CPU limit, and `imagePullPolicy: IfNotPresent`.
+7. Pods run as the image's own user, with the profile's `services.<name>.memory` and `services.<name>.cpu` as their limits (no CPU limit when the profile sets none), and `imagePullPolicy: IfNotPresent`.
 8. Artifact collection uses an `emptyDir` volume shared between the step container and a `busybox` sidecar. After the step container exits, every declared export is read through the pod exec API before the pod is deleted, with the same file and size limits as the Docker backend.
 
 !!! note "Reaching the host"
@@ -152,7 +155,6 @@ agents:
     enabled: true
     kubeconfigPath: /etc/babelsuite/kubeconfig   # omit to use in-cluster config
     targetNamespace: babelsuite-jobs
-    serviceAccountToken: ""                       # leave empty for kubeconfig auth
     apisixSidecar:
       image: apache/apisix:3.9.0-debian
       listenPort: 9080
@@ -163,7 +165,7 @@ agents:
 |-------|-------------|
 | `kubeconfigPath` | Absolute path to a kubeconfig file. Omit when running the control plane inside the target cluster — the in-cluster service account is used automatically. |
 | `targetNamespace` | Namespace where step pods are created. The service account needs, in this namespace: `create`/`get`/`list`/`watch`/`delete` on pods, `get` on `pods/log`, `create` on `pods/exec` and `pods/portforward`, and `create`/`delete` on services and persistentvolumeclaims. |
-| `serviceAccountToken` | Explicit token for service-account auth. Leave empty when using kubeconfig or in-cluster config. |
+| `serviceAccountToken` | Stored, but no backend uses it yet: authentication comes from `kubeconfigPath` or the in-cluster service account. |
 
 !!! note
     The Kubernetes backend does not fall back to a simulation when the cluster is unreachable. A missing client or missing step image returns a real error so failures are visible in the execution log.
@@ -178,7 +180,7 @@ Agents appear in `configuration.yaml` under the `agents` list. Fields specific t
 |-------|-------------|
 | `type` | `remote-agent` |
 | `hostUrl` | Base URL of the worker process (e.g. `http://agent-host:8091`) |
-| `tlsCert` / `tlsKey` | TLS credentials for encrypted connections |
+| `tlsCert` / `tlsKey` | Stored, but not used yet: put TLS in front of the worker, or use an `https` `hostUrl` with a certificate the control plane trusts |
 
 !!! note
     Agents registered at runtime via `POST /api/v1/agents/register` are tracked in memory. Platform settings entries describe the *configured* backend targets — runtime registration is how a worker announces its current availability.

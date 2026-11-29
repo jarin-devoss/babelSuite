@@ -123,8 +123,10 @@ The control plane wiring currently reports readiness around areas such as:
 - `cache`
 - `platform`
 - `profiles`
+- `catalog`
 - `telemetry`
 - `agents`
+- `launch-suites`
 
 Those are the names `/readyz/{subsystem}` accepts. Exact enabled probes can vary with configuration.
 

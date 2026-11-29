@@ -70,10 +70,10 @@ Execution agents are the backends where suite steps run. The control plane route
 | `routingTags` | Tags this agent carries. A launch that names no backend goes to one carrying every tag in its profile's [`agent.tags`](profiles.md#agenttags) |
 | `dockerSocket` | Docker socket path for `local` type |
 | `hostUrl` | Base URL for remote agent connections |
-| `tlsCert` / `tlsKey` | TLS certificate and key for secure remote connections |
+| `tlsCert` / `tlsKey` | Stored, but no backend uses them yet |
 | `kubeconfigPath` | Path to kubeconfig for `kubernetes` type |
 | `targetNamespace` | Kubernetes namespace to dispatch step pods into |
-| `serviceAccountToken` | Kubernetes service account token |
+| `serviceAccountToken` | Stored, but no backend uses it yet |
 | `apisixSidecar` | APISIX gateway sidecar configuration — required for all agents |
 
 The `apisixSidecar` object:
@@ -119,11 +119,11 @@ The secrets section configures how the control plane sources runtime secrets and
 
 | Field | Description |
 |-------|-------------|
-| `provider` | `none`, `vault`, or `aws-secrets-manager` |
+| `provider` | `none` or `vault`. `aws-secrets-manager` is not resolved yet |
 | `vaultAddress` | Vault server URL |
 | `vaultNamespace` | Vault namespace |
-| `vaultRole` | Vault AppRole or Kubernetes role |
-| `awsRegion` | AWS region for Secrets Manager |
+| `vaultRole` | Not used yet: Vault is reached with the `BABELSUITE_VAULT_TOKEN` or `VAULT_TOKEN` environment variable |
+| `awsRegion` | Not used yet |
 | `secretPrefix` | Path prefix for secret lookups (e.g. `kv/platform`) |
 | `globalOverrides` | List of key-value pairs injected into every execution as environment variables |
 

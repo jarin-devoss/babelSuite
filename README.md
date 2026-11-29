@@ -144,8 +144,7 @@ checkout_smoke   = test.run(
     file="checkout_smoke.py",
     image="python:3.12",
     after=[checkout_traffic],
-    exports=[{"path": "reports/junit.xml", "name": "test-report", "format": "junit"}],
-)
+).export("reports/junit.xml", name="test-report", format="junit")
 ```
 
 BabelSuite reads the file, builds the dependency graph, and executes each step in topological order — running independent branches in parallel:
@@ -178,7 +177,7 @@ Write your environment in a Python-like syntax that is readable, version-control
 Declare what depends on what with `after=[]`. BabelSuite builds a DAG, executes in topological order, and parallelizes independent branches without any additional configuration.
 
 ### Multi-Backend Execution
-The same suite runs on local Docker, Kubernetes, or distributed remote agent pools. Switch environments by selecting a different backend at launch time — no changes to the suite file.
+The same suite file runs on local Docker, Kubernetes, or remote agent pools, selected at launch time. The backends are not equal: [see what each one supports](docs/backends.md).
 
 ### Profile System
 Define `local`, `ci`, `staging`, and `production` profiles that overlay different env vars, secrets, module configurations, and resource limits. Launch the right configuration for the right environment without branching your topology.
@@ -190,7 +189,7 @@ Reuse infrastructure building blocks — Kafka, Postgres, Redis, MongoDB, Playwr
 
 Suites travel the same way, and the catalog is the registry read back:
 
-![The catalog listing fourteen suites discovered from a Zot registry, with filters by kind, registry source and capability](docs/images/catalog.png)
+![The catalog listing the example suites discovered from a Zot registry, with filters by kind, registry source and capability](docs/images/catalog.png)
 
 ### Stateful Mocks
 Define service mocks with per-operation request/response examples, routing rules, and state machine transitions. Reset mock state between test steps, inject latency, and specify fallback behavior — all in metadata, not code.
@@ -250,26 +249,13 @@ See the [Getting Started guide](https://jarin-devoss.github.io/babelSuite/gettin
 
 ## Example Suites
 
-Fourteen production-realistic examples are included under [`examples/oci-suites/`](examples/oci-suites/). Each ships with a `suite.star` topology, environment profiles, OpenAPI contracts, mock schemas, seed fixtures, and test scripts. Any of them can be read without being run:
+Runnable examples live under [`examples/oci-suites/`](examples/oci-suites/). Each ships with a `suite.star` topology, environment profiles, contracts, mocks and tests, and can be read without being run:
 
 ![The payment-suite package inspected: its whole file tree beside the suite.star body, with the pull and fork commands](docs/images/suite-inspect.png)
 
-| Suite | What it exercises |
-|-------|-------------------|
-| [`payment-suite`](examples/oci-suites/payment-suite/) | Postgres, Kafka, Stripe mock, fraud worker, checkout traffic, smoke tests |
-| [`identity-broker`](examples/oci-suites/identity-broker/) | OIDC mock, SAML mock, realm seeding, session worker, login flows |
-| [`storefront-browser-lab`](examples/oci-suites/storefront-browser-lab/) | Kafka event streams, Playwright browser journeys, promo traffic |
-| [`returns-control-plane`](examples/oci-suites/returns-control-plane/) | Refund state machines, pricing service, event-schema validation |
-| [`soap-claims-hub`](examples/oci-suites/soap-claims-hub/) | Legacy SOAP/XML service integration |
-| [`fleet-control-room`](examples/oci-suites/fleet-control-room/) | Fleet management with traffic phases and telemetry |
-| [`composite-readiness`](examples/oci-suites/composite-readiness/) | Nested suite composition across multiple registries |
-| [`notification-hub`](examples/oci-suites/notification-hub/) | Redis and Postgres, mock email provider, migrations, template seeding, dispatcher worker |
-| [`security-suite`](examples/oci-suites/security-suite/) | Passive surface checks, active injection tests, rate-limit validation, findings export |
-| [`electronics-lab`](examples/oci-suites/electronics-lab/) | Three Lua plugins — analog circuit (SPICE), digital logic (Verilog), control systems |
-| [`kafka-consumer-health`](examples/oci-suites/kafka-consumer-health/) | A module that loads a plugin internally, to assert consumer group lag |
-| [`llm-judge-live`](examples/oci-suites/llm-judge-live/) | A real model served as a suite step, graded by the `llm-judge` plugin |
-| [`plugin-span-demo`](examples/oci-suites/plugin-span-demo/) | Plugin-reported span attributes, backed entirely by mocks — starts no containers |
-| [`gateway-check`](examples/oci-suites/gateway-check/) | The smallest complete package: one mock, one test step through the sidecar |
+Start with [`gateway-check`](examples/oci-suites/gateway-check/), the smallest complete package. The others are [`ai-skill-eval`](examples/oci-suites/ai-skill-eval/), [`ai-skill-eval-live`](examples/oci-suites/ai-skill-eval-live/), [`composite-readiness`](examples/oci-suites/composite-readiness/), [`electronics-lab`](examples/oci-suites/electronics-lab/), [`fleet-control-room`](examples/oci-suites/fleet-control-room/), [`identity-broker`](examples/oci-suites/identity-broker/), [`kafka-consumer-health`](examples/oci-suites/kafka-consumer-health/), [`llm-judge-live`](examples/oci-suites/llm-judge-live/), [`notification-hub`](examples/oci-suites/notification-hub/), [`payment-suite`](examples/oci-suites/payment-suite/), [`plugin-span-demo`](examples/oci-suites/plugin-span-demo/), [`returns-control-plane`](examples/oci-suites/returns-control-plane/), [`security-suite`](examples/oci-suites/security-suite/), [`soap-claims-hub`](examples/oci-suites/soap-claims-hub/), [`storefront-browser-lab`](examples/oci-suites/storefront-browser-lab/).
+
+[What each example shows](docs/examples.md) describes them one by one.
 
 ---
 
@@ -311,7 +297,7 @@ backend/
   internal/         All packages — execution, auth, catalog, profiles, cronjobs…
 frontend/           React 19 + TypeScript UI (Vite)
 examples/
-  oci-suites/       Seven runnable example suite packages
+  oci-suites/       Runnable example suite packages
   oci-modules/      Reusable Starlark modules (Kafka, Postgres, Redis, MongoDB)
 proto/              Protocol Buffer definitions
 docs/               Full documentation (MkDocs Material)

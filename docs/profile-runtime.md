@@ -18,36 +18,28 @@ Workspace files drive suite discovery, runtime env overlays, and inline `secretR
 
 ## Workspace Profile Shape
 
-The common checked-in profile shape looks like this:
+The `local.yaml` of the `identity-broker` example:
 
 ```yaml
 name: Local Debug
-description: Verbose logs, local secrets, and relaxed timeouts.
+description: Debug logs, hour-long sessions, a local signing key.
 default: true
-runtime:
-  suite: payment-suite
-  repository: localhost:5000/core-platform/payment-suite
-  profileFile: local.yaml
-modules:
-  - postgres
-  - kafka
-observability:
-  logs: structured
-  traces: enabled
-  metrics: enabled
-secretRefs:
-  - key: DB_PASSWORD
-    provider: Vault
-    ref: kv/payment-suite/staging-db-password
+
 env:
-  PAYMENTS_API_BASE_URL: https://payments.staging.company.test
+  LOG_LEVEL: debug
+
 services:
-  payment_gateway:
+  broker-api:
     env:
-      API_PORT: 8080
+      SESSION_TTL_SECONDS: "3600"   # only broker-api reads it
+
+secretRefs:
+  - key: JWT_SIGNING_KEY
+    provider: Local Secret
+    ref: secrets://developer/jwt-signing-key
 ```
 
-Workspace suite discovery currently uses these fields directly:
+Workspace suite discovery uses these fields, and ignores a key nothing reads:
 
 - `name`
 - `description`
@@ -80,7 +72,7 @@ The managed YAML payload is validated as YAML and can carry fields like:
 
 - `secretRefs`
 - `env`
-- `services` (per-node `env:` and `devices:`)
+- `services` (per-node `env:`, `devices:`, `memory:` and `cpu:`)
 - `network`
 
 Example:

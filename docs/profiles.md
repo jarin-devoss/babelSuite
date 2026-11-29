@@ -35,36 +35,28 @@ Workspace files drive the initial profile list for each suite. Managed records s
 
 ## Workspace Profile Shape
 
-Common checked-in profile shape:
+The `local.yaml` of the `identity-broker` example:
 
 ```yaml
 name: Local Debug
-description: Verbose logs, local secrets, and relaxed timeouts.
+description: Debug logs, hour-long sessions, a local signing key.
 default: true
-runtime:
-  suite: payment-suite
-  repository: localhost:5000/core-platform/payment-suite
-  profileFile: local.yaml
-modules:
-  - postgres
-  - kafka
-observability:
-  logs: structured
-  traces: enabled
-  metrics: enabled
-secretRefs:
-  - key: DB_PASSWORD
-    provider: Vault
-    ref: kv/payment-suite/staging-db-password
+
 env:
-  PAYMENTS_API_BASE_URL: https://payments.staging.company.test
+  LOG_LEVEL: debug
+
 services:
-  payment_gateway:
+  broker-api:
     env:
-      API_PORT: 8080
+      SESSION_TTL_SECONDS: "3600"   # only broker-api reads it
+
+secretRefs:
+  - key: JWT_SIGNING_KEY
+    provider: Local Secret
+    ref: secrets://developer/jwt-signing-key
 ```
 
-Workspace suite discovery uses `name`, `description`, `default`, `runtime.repository`, `runtime.profileFile`, and `modules` from this structure. Profile loading and execution also consume optional `env`, `services.<step>.env`, and `secretRefs` blocks from the same YAML body.
+Workspace suite discovery uses `name`, `description` and `default`, and `runtime.repository`, `runtime.profileFile` and `modules` when a profile has them. A key nothing reads is ignored. Profile loading and execution also consume optional `env`, `services.<step>.env`, and `secretRefs` blocks from the same YAML body.
 
 ## Where A Value Goes
 

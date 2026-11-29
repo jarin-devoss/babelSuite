@@ -17,7 +17,7 @@ var pythonFence = regexp.MustCompile("(?s)```python\n(.*?)```")
 // reads, then fails here instead of failing for the first reader who copies it.
 func TestDocsStarlarkExamplesEvaluate(t *testing.T) {
 	var files []string
-	for _, pattern := range []string{"../../../docs/*.md", "../../../examples/oci-modules/*/README.md"} {
+	for _, pattern := range []string{"../../../README.md", "../../../docs/*.md", "../../../examples/oci-modules/*/README.md", "../../../examples/oci-suites/*/README.md"} {
 		matches, err := filepath.Glob(pattern)
 		if err != nil {
 			t.Fatal(err)

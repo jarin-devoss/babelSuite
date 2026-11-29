@@ -146,7 +146,7 @@ User plugins are the right tool when the check is **domain-specific** and not co
 
 ## Example Plugins
 
-Eleven plugins ship under `examples/oci-plugins/`. They cover five domains: hardware simulation, application security, event-streaming health, deployment validation, and output grading.
+The example plugins ship under `examples/oci-plugins/`. They cover five domains: hardware simulation, application security, event-streaming health, deployment validation, and grading what a model says or does.
 
 ---
 
@@ -246,14 +246,6 @@ Reads a consumer group's lag from the **Confluent REST Proxy's v3 API** (`/v3/cl
 
 Required config: `kafka_rest_url`, `group`. Optional: `max_lag` (default `1000`), `cluster_id` (read from `/v3/clusters` when omitted), `timeout_s` / `interval_s` (`wait_caught_up`, defaults `60` / `2`), `interval_s` / `max_growth` (`check_trend`, defaults `10` / `0`), `severity`.
 
------------|--------------|
-| `check_lag` | Checks every partition in the group. Fails with `critical` if any partition lag exceeds `max_lag`. |
-| `watch_lag` | Same check but always `warn`-level — use for continuous observability. |
-| `wait_caught_up` | Polls until the group's total lag drops to `max_lag` or `timeout_s` passes. A load test ends long before its consumers drain, so a single `check_lag` right after it reports lag that would have cleared. |
-| `check_trend` | Samples the total lag twice, `interval_s` apart, and fails if it grew by more than `max_growth`. A high but shrinking lag is a consumer catching up; a growing one cannot keep pace with its producers. |
-
-Required config: `kafka_rest_url`, `group`. Optional: `max_lag` (default `1000`), `timeout_s` / `interval_s` (`wait_caught_up`, defaults `60` / `2`), `interval_s` / `max_growth` (`check_trend`, defaults `10` / `0`), `severity`.
-
 ---
 
 ### `dlq-inspector` — Dead Letter Queue Inspector
@@ -267,14 +259,6 @@ Counts the messages waiting in a Kafka DLQ topic through the **Confluent REST Pr
 |-----------|--------------|
 | `inspect` | Fails the step if the DLQ topic has more messages than `max_messages`. |
 | `watch_dlq` | Same check but always `warn`-level — it reports and never blocks. |
-| `check_growth` | Samples the DLQ's message count twice, `interval_s` apart, and fails if it grew by more than `max_growth`. The absolute count includes everything dead-lettered before the run; growth isolates what is being dead-lettered right now. |
-| `inspect_topics` | Runs `inspect` over a list of `topics` in one step, each over-limit topic its own finding — no need for an `inspect` step per DLQ. |
-
-Required config: `kafka_rest_url`, `topic` (or `topics` for `inspect_topics`). Optional: `max_messages` (default `0`), `interval_s` / `max_growth` (`check_growth`, defaults `10` / `0`), `severity`.
-
------------|--------------|
-| `inspect` | Fails the step if the DLQ topic has more messages than `max_messages`. |
-| `watch_dlq` | Same check but always `warn`-level — never blocks the suite. |
 | `check_growth` | Samples the DLQ's message count twice, `interval_s` apart, and fails if it grew by more than `max_growth`. The absolute count includes everything dead-lettered before the run; growth isolates what is being dead-lettered right now. |
 | `inspect_topics` | Runs `inspect` over a list of `topics` in one step, each over-limit topic its own finding — no need for an `inspect` step per DLQ. |
 
@@ -367,6 +351,25 @@ be reached or answers unusably, the step reports a `judge.unavailable` finding
 with `judge.status=unavailable` rather than failing as a transport error, so the
 reason survives into the run and the trace — and `monitor` keeps its promise not
 to block the suite.
+
+---
+
+### `skill-eval` — Does An Agent Use Its Skills Well
+
+Sends each case's prompt to an OpenAI-compatible chat-completions endpoint, offering your skills as tools, and checks what the model does with them. Describe the skills (`name`, `description`, `instructions`, `parameters`) and the cases (`prompt`, `expect`, `args`, `criteria`, `sequence`) as lists of dicts; the [`ai-skill-eval`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/ai-skill-eval) example runs every operation against a mocked model.
+
+| Operation | What it checks |
+|-----------|----------------|
+| `trigger` | the model picks the skill the case expects, or none |
+| `arguments` | it calls the skill with the expected arguments, which also fit the skill's parameter schema |
+| `outcome` | its answer, following the skill's instructions, meets the case's criteria as a judge model grades them |
+| `uplift` | the answer meets at least `min_gain` more criteria with the instructions than without them |
+| `consistency` | it picks the same skill in each of `samples` tries |
+| `sequence` | it calls several skills in the expected order (`sequence_match` `exact` or `in_order`) |
+| `latency` | each answer arrives within `max_latency_ms` |
+| `monitor` | the `trigger` check at `warn` level, so it never fails the suite |
+
+Required: `skills`, `cases`, `model_url`. Optional: `model` (default `gpt-4o-mini`), `api_key`, `system`, `threshold` (the fraction of cases that must pass, default `1.0`), `timeout_ms` (default `30000`), `severity`, and for `outcome` and `uplift` `judge_url`, `judge_model`, `judge_api_key` (each defaulting to its `model_*` counterpart) and `structured`.
 
 ---
 

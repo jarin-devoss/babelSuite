@@ -3,7 +3,7 @@
 A local BabelSuite you can launch suites in, from a clean checkout.
 
 This folder brings up the infrastructure — datastore, cache, OCI registry — and
-loads the bundled examples into it: 14 suites, 5 modules, and 11 Lua plugins.
+loads the bundled examples into it: the suites, the modules and the Lua plugins.
 
 ## What runs where
 
@@ -72,7 +72,7 @@ Three idempotent steps, no database and no running backend required:
    `plugins:` list of `configuration.yaml`
 
 **The backend reads the catalog at startup.** Editing anything under
-`examples/` has no effect on a run until you push it and restart the backend:
+`examples/` has no effect on a run until you push it. `--sync` makes a running backend read it at once:
 
 ```bash
 python demo/bootstrap.py                      # or: --skip-plugins

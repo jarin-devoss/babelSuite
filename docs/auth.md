@@ -67,13 +67,12 @@ OIDC_CLIENT_ID=0oa...
 OIDC_CLIENT_SECRET=...
 OIDC_REDIRECT_URL=http://localhost:8090/api/v1/auth/oidc/callback
 OIDC_FRONTEND_CALLBACK_URL=http://localhost:5173/auth/callback
-OIDC_SCOPES=openid email profile
+OIDC_SCOPES=openid,profile,email,groups
 OIDC_PKCE_ENABLED=true
 OIDC_EMAIL_CLAIM=email
 OIDC_NAME_CLAIM=name
 OIDC_GROUPS_CLAIM=groups
 OIDC_ADMIN_GROUPS=platform-admins,devops
-AUTH_STATE_SECRET=random-32-char-string
 ```
 
 ### Environment Variables
@@ -88,13 +87,13 @@ AUTH_STATE_SECRET=random-32-char-string
 | `OIDC_CLIENT_SECRET` | — | Client secret registered with the provider |
 | `OIDC_REDIRECT_URL` | — | Backend callback URL — must match the provider |
 | `OIDC_FRONTEND_CALLBACK_URL` | — | Frontend route that receives the token after login |
-| `OIDC_SCOPES` | `openid email profile` | Space-separated scopes to request |
+| `OIDC_SCOPES` | `openid,profile,email,groups` | Comma-separated scopes to request |
 | `OIDC_PKCE_ENABLED` | `true` | Use PKCE (recommended) |
 | `OIDC_EMAIL_CLAIM` | `email` | Token claim for the user's email |
 | `OIDC_NAME_CLAIM` | `name` | Token claim for the user's display name |
 | `OIDC_GROUPS_CLAIM` | `groups` | Token claim that lists the user's group memberships |
 | `OIDC_ADMIN_GROUPS` | — | Comma-separated list of groups that grant admin access |
-| `AUTH_STATE_SECRET` | — | Secret used to sign the OIDC state cookie |
+| `AUTH_STATE_SECRET` | derived from `JWT_SECRET` | Secret used to sign the OIDC state cookie. Set it only to choose the value |
 
 !!! note
     `OIDC_REDIRECT_URL` is the backend callback — it must be registered in your identity provider's allowed redirect URIs. `OIDC_FRONTEND_CALLBACK_URL` is where the browser lands after the backend finishes — it must match the frontend's `/auth/callback` route.
