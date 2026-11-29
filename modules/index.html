@@ -2186,9 +2186,9 @@ pins another.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>browser_test(spec, base_url, browsers, devices, after, env, collect_traces, collect_video, extra_exports, image, playwright_version)</code></td>
+<td><code>browser_test(spec, base_url, browsers, devices, after, env, collect_traces, collect_video, image, playwright_version)</code></td>
 <td>list of nodes</td>
-<td>Run a Playwright spec across a browser × device matrix. Returns one node per combination. Supported browsers: <code>chromium</code>, <code>firefox</code>, <code>webkit</code>. Supported devices: <code>desktop</code>, <code>mobile</code>, <code>tablet</code>. The spec is run by <code>npx playwright test</code> with the JUnit reporter (the report is exported), with <code>@playwright/test</code> installed at the image's version, so the step needs the npm registry once. A spec is a <code>@playwright/test</code> spec: it must <code>import { test } from "@playwright/test"</code>.</td>
+<td>Run a Playwright spec across a browser × device matrix. Returns one node per combination. Supported browsers: <code>chromium</code>, <code>firefox</code>, <code>webkit</code>. Supported devices: <code>desktop</code>, <code>mobile</code>, <code>tablet</code>. The spec is run by <code>npx playwright test</code> with the JUnit reporter (the report is exported), with <code>@playwright/test</code> installed at the image's version, so the step needs the npm registry once. A spec is a <code>@playwright/test</code> spec: it must <code>import { test } from "@playwright/test"</code>. To keep more files, call <code>.export()</code> on the returned nodes.</td>
 </tr>
 <tr>
 <td><code>a11y_audit(url, after, wcag_level, fail_on_critical)</code></td>

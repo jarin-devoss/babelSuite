@@ -1342,6 +1342,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-suite-is-rejected-for-exports" class="md-nav__link">
+    <span class="md-ellipsis">
+      A Suite Is Rejected For exports=
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-test-step-fails-on-its-report" class="md-nav__link">
     <span class="md-ellipsis">
       A Test Step Fails On Its Report
@@ -1565,6 +1574,15 @@
   <a href="#a-plugin-step-fails" class="md-nav__link">
     <span class="md-ellipsis">
       A Plugin Step Fails
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a-suite-is-rejected-for-exports" class="md-nav__link">
+    <span class="md-ellipsis">
+      A Suite Is Rejected For exports=
     </span>
   </a>
   
@@ -1926,8 +1944,10 @@
 </tbody>
 </table>
 <hr />
+<h2 id="a-suite-is-rejected-for-exports">A Suite Is Rejected For <code>exports=</code><a class="headerlink" href="#a-suite-is-rejected-for-exports" title="Permanent link">&para;</a></h2>
+<p><code>test.run: unknown argument "exports"; write .export(path, ...) after the call</code> means the suite uses a keyword that was removed. Declare each report with its own call after the step: <code>test.run(...).export("reports/junit.xml", format="junit")</code>. See <a href="../runtime-library/#artifact-exports">Artifact Exports</a>.</p>
 <h2 id="a-test-step-fails-on-its-report">A Test Step Fails On Its Report<a class="headerlink" href="#a-test-step-fails-on-its-report" title="Permanent link">&para;</a></h2>
-<p>A <code>test.run</code> step whose <code>exports=</code> declare a <code>junit</code> or <code>ctrf</code> report is checked against that report after its own checks pass, so it can fail although the test command exited 0. The step's log names the report and the reason:</p>
+<p>A <code>test.run</code> step that declares a <code>junit</code> or <code>ctrf</code> report with <code>.export()</code> is checked against that report after its own checks pass, so it can fail although the test command exited 0. The step's log names the report and the reason:</p>
 <table>
 <thead>
 <tr>
@@ -1962,11 +1982,11 @@
 </tr>
 <tr>
 <td><code>report "x" (path) was not collected: remote agents do not return reports yet</code></td>
-<td>The step ran on a remote agent. Add <code>"enforce": False</code> to the export.</td>
+<td>The step ran on a remote agent. Add <code>enforce=False</code> to the <code>.export()</code>.</td>
 </tr>
 </tbody>
 </table>
-<p>To show a report without letting it fail the step, add <code>"enforce": False</code> to its entry in <code>exports=</code>. See <a href="../runtime-library/#artifact-exports">Artifact Exports</a>.</p>
+<p>To show a report without letting it fail the step, add <code>enforce=False</code> to its <code>.export()</code> call. See <a href="../runtime-library/#artifact-exports">Artifact Exports</a>.</p>
 <hr />
 <h2 id="cli-error-no-saved-session">CLI: <code>error: no saved session</code><a class="headerlink" href="#cli-error-no-saved-session" title="Permanent link">&para;</a></h2>
 <p>Run <code>babelctl login</code> first. If you've set <code>--server</code> but not logged in, the token won't exist.</p>
