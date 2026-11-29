@@ -6,12 +6,14 @@ on:
       - main
     paths:
       - "backend/**"
+      - "scripts/install-plugins.py"
       - ".github/workflows/backend-ci.yml"
   push:
     branches:
       - main
     paths:
       - "backend/**"
+      - "scripts/install-plugins.py"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
