@@ -53,6 +53,7 @@ The backend loads `.env` automatically on startup. A `#` after a space, or at th
 | `AUTH_SIGNUP_ENABLED` | `false` | Allow new accounts to be created via the sign-up page. Anyone who can reach the server can then create one |
 | `MOCK_SHARED_SECRET` | *(empty)* | The token a suite's gateway presents to the mock engine, which requires it on every mock call. When empty it is derived from `JWT_SECRET`, so it differs for every deployment and survives a restart. Set it to choose the value, or to keep gateways valid across a `JWT_SECRET` rotation |
 | `AGENT_SHARED_SECRET` | *(empty)* | Shared secret used to authenticate remote agent workers |
+| `BABELSUITE_SECRET_DIR` | `/run/secrets` | The one directory whose files a settings reference `${file:...}` may name |
 | `BABELSUITE_ENGINE_ADDR` | `host.docker.internal:<PORT>` | Where a suite's gateway reaches this control plane's mock engine from inside its container. Set from `PORT` when not given, so only a control plane behind a different address needs it |
 | `BABELSUITE_GRPC_MOCK_PORT` | `8095` | The port of the gRPC mock front end, which a suite's gateway forwards every gRPC call to. It is a port of its own because gRPC is HTTP/2 and the API's listener does not speak it without TLS |
 | `BABELSUITE_ENGINE_GRPC_ADDR` | `host.docker.internal:<BABELSUITE_GRPC_MOCK_PORT>` | Where a suite's gateway reaches that front end, for a control plane behind a different address |
@@ -228,7 +229,7 @@ Each entry in `registries` is an OCI registry that the catalog scans for suite a
 
 ### Secrets
 
-Secret fields anywhere in this file may be a `${env:NAME}` or `${file:/path}` reference, and the API never returns them. See [Secrets In The Settings File](platform.md#secrets-in-the-settings-file).
+Secret fields anywhere in this file may be a `${env:BABELSUITE_SECRET_NAME}` or `${file:/run/secrets/key}` reference, and the API never returns them. See [Secrets In The Settings File](platform.md#secrets-in-the-settings-file).
 
 | Field | Description |
 |-------|-------------|

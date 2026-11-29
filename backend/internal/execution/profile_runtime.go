@@ -957,25 +957,25 @@ func scalarString(value any) (string, bool) {
 	}
 }
 
+// localSecretEnvCandidates names the server variables a local reference may
+// read. Any signed-in user can edit a profile, so only the operator's secrets
+// namespace is looked in: never the server's own variables.
 func localSecretEnvCandidates(ref profiles.SecretReference) []string {
 	pathRef := strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(ref.Ref), "secrets://"))
-	candidates := []string{
-		strings.TrimSpace(ref.Key),
-		sanitizeEnvToken(pathRef),
-		"BABELSUITE_SECRET_" + sanitizeEnvToken(pathRef),
-	}
-
+	names := []string{sanitizeEnvToken(ref.Key), sanitizeEnvToken(pathRef)}
 	if slash := strings.LastIndex(pathRef, "/"); slash >= 0 && slash+1 < len(pathRef) {
-		candidates = append(candidates, sanitizeEnvToken(pathRef[slash+1:]))
+		names = append(names, sanitizeEnvToken(pathRef[slash+1:]))
+	}
+	var candidates []string
+	for _, name := range names {
+		if name = strings.Trim(name, "_"); name != "" {
+			candidates = append(candidates, platform.SecretVariablePrefix+name)
+		}
 	}
 
 	ordered := make([]string, 0, len(candidates))
 	seen := map[string]struct{}{}
 	for _, candidate := range candidates {
-		candidate = strings.Trim(candidate, "_")
-		if candidate == "" {
-			continue
-		}
 		if _, ok := seen[candidate]; ok {
 			continue
 		}

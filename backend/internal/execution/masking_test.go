@@ -42,6 +42,9 @@ type leakBackend struct{ reportBackend }
 
 func (b *leakBackend) Run(_ context.Context, step runner.StepSpec, emit func(logstream.Line)) error {
 	token := step.Env["API_TOKEN"]
+	if step.Redact == nil || step.Redact(token) != maskedSecret {
+		return errors.New("the step was not given the run's redaction")
+	}
 	emit(logstream.Line{Text: "connecting with " + token})
 	step.OnArtifact(runner.ArtifactResult{Export: "r.xml", Files: []runner.ArtifactFile{{
 		Path: "r.xml", Content: []byte(`<testsuite tests="1"><testcase name="` + token + `"/></testsuite>`),
@@ -153,7 +156,7 @@ func TestARunMasksASensitiveValueTheSuiteUses(t *testing.T) {
 }
 
 func TestResolvedSecretRefsAreMasked(t *testing.T) {
-	t.Setenv("DB_PASSWORD", "from-the-environment")
+	t.Setenv("BABELSUITE_SECRET_DB_PASSWORD", "from-the-environment")
 	profileService, _ := servicesSuite(t, "checkout = test.run(name=\"checkout\", image=\"busybox\")\n",
 		"secretRefs:\n  - key: DB_PASSWORD\n    provider: Local\n    ref: db/password\n")
 	service := NewServiceWithPlatform(profileService, stubPlatformSource{settings: &platform.PlatformSettings{

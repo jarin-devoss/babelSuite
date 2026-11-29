@@ -65,7 +65,7 @@ const (
 // runner.run span for this step. The span otherwise carries only what the
 // runner knows — execution, suite, node and backend — so this is how a plugin
 // reports what it actually did, such as the tool it called or the score it gave.
-func recordPluginSpanAttributes(ctx context.Context, attributes map[string]string) {
+func recordPluginSpanAttributes(ctx context.Context, attributes map[string]string, redact func(string) string) {
 	if len(attributes) == 0 {
 		return
 	}
@@ -89,7 +89,7 @@ func recordPluginSpanAttributes(ctx context.Context, attributes map[string]strin
 		if len(recorded) >= maxPluginSpanAttributes {
 			break
 		}
-		value := truncatePluginSpanValue(attributes[key])
+		value := truncatePluginSpanValue(redacted(redact, attributes[key]))
 		recorded = append(recorded, attribute.String(pluginSpanAttributePrefix+key, value))
 	}
 
@@ -113,9 +113,17 @@ func truncatePluginSpanValue(value string) string {
 	return value[:cut]
 }
 
+func redacted(redact func(string) string, text string) string {
+	if redact == nil {
+		return text
+	}
+	return redact(text)
+}
+
 func finishStepSpan(ctx context.Context, span trace.Span, step StepSpec, err error) {
 	if err != nil {
-		span.SetStatus(codes.Error, err.Error())
+		// Exported to a collector, so a secret in the message must not go along.
+		span.SetStatus(codes.Error, redacted(step.Redact, err.Error()))
 		attrs := []attribute.KeyValue{
 			attribute.String("runner.node_kind", step.Node.Kind),
 		}

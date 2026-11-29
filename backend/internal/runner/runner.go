@@ -74,7 +74,10 @@ type StepSpec struct {
 	// finishes, with what the backend found for it. May be nil when the caller
 	// does not collect artifacts.
 	OnArtifact func(ArtifactResult)
-	Node       StepNode
+	// Redact hides the run's secrets in text a backend records itself, such as a
+	// trace. The caller sets it; nil changes nothing.
+	Redact func(string) string
+	Node   StepNode
 	// NetworkName is the Docker network all step containers in this execution share.
 	// Empty means no dedicated network (default Docker bridge).
 	NetworkName string

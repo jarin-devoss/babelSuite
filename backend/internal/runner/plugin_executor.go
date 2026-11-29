@@ -140,7 +140,7 @@ func executePlugin(ctx context.Context, step StepSpec, emit func(logstream.Line)
 	}
 	passed := *result.Passed
 
-	recordPluginSpanAttributes(ctx, result.Attributes)
+	recordPluginSpanAttributes(ctx, result.Attributes, step.Redact)
 
 	if result.Stderr != "" {
 		emit(line(step, "warn", fmt.Sprintf("[%s] Plugin stderr: %s", step.Node.Name, strings.TrimSpace(result.Stderr))))

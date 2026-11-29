@@ -1,8 +1,10 @@
 package platform
 
 import (
+	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -11,9 +13,21 @@ import (
 // A secret field may name where the server finds the secret instead of holding
 // it, so that the settings file never contains it:
 //
-//	${env:NAME}           an environment variable of the server
-//	${file:/path/to/key}  a file the server can read, such as a mounted secret
+//	${env:BABELSUITE_SECRET_NAME}  a variable of the server
+//	${file:/run/secrets/key}       a file under the secrets directory
+//
+// An admin of the app writes these, and the value then goes where they choose, so
+// only what the operator put in these two places can be named.
 var secretReference = regexp.MustCompile(`^\$\{(env|file):([^{}]+)\}$`)
+
+const (
+	// SecretVariablePrefix marks the variables the operator lets the settings,
+	// and a profile's local secret references, name.
+	SecretVariablePrefix = "BABELSUITE_SECRET_"
+	// secretDirVariable names the directory whose files may be referred to.
+	secretDirVariable = "BABELSUITE_SECRET_DIR"
+	defaultSecretDir  = "/run/secrets"
+)
 
 // IsSecretReference reports whether value names where a secret is.
 func IsSecretReference(value string) bool {
@@ -29,18 +43,60 @@ func readSecretReference(value string) (secret string, ok bool, err error) {
 	}
 	source, name := match[1], strings.TrimSpace(match[2])
 	if source == "env" {
+		if !strings.HasPrefix(name, SecretVariablePrefix) || name == secretDirVariable {
+			return "", true, fmt.Errorf("only variables starting %s can be referred to, not %s", SecretVariablePrefix, name)
+		}
 		secret, found := os.LookupEnv(name)
 		if !found {
 			return "", true, fmt.Errorf("the environment variable %s is not set", name)
 		}
 		return secret, true, nil
 	}
-	data, err := os.ReadFile(name)
+	resolved, err := secretFilePath(name)
+	if err != nil {
+		return "", true, err
+	}
+	data, err := os.ReadFile(resolved)
 	if err != nil {
 		return "", true, fmt.Errorf("the file %s cannot be read: %w", name, err)
 	}
 	// Files written by an editor or a secret mount often end in a newline.
 	return strings.TrimRight(string(data), "\r\n"), true, nil
+}
+
+// secretFilePath is the file name refers to, if it lies in the secrets
+// directory. Links are followed first, so none leads out of it. A path outside
+// is refused before the file system is asked about it.
+func secretFilePath(name string) (string, error) {
+	dir := strings.TrimSpace(os.Getenv(secretDirVariable))
+	if dir == "" {
+		dir = defaultSecretDir
+	}
+	outside := fmt.Errorf("only files under %s can be referred to, not %s", dir, name)
+	if !within(filepath.Clean(name), filepath.Clean(dir)) {
+		return "", outside
+	}
+	resolved, err := filepath.EvalSymlinks(name)
+	if err != nil {
+		return "", fmt.Errorf("the file %s cannot be read: %w", name, err)
+	}
+	root, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return "", errors.Join(outside, err)
+	}
+	if !within(resolved, root) {
+		return "", outside
+	}
+	return resolved, nil
+}
+
+// within reports whether path lies below dir.
+func within(path, dir string) bool {
+	relative, err := filepath.Rel(dir, path)
+	if err != nil {
+		return false
+	}
+	return relative != "." && relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator))
 }
 
 // ResolveSecret is the secret a settings field stands for: what a reference

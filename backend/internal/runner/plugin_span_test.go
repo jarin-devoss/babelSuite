@@ -42,7 +42,7 @@ func TestPluginAttributesLandOnTheStepSpan(t *testing.T) {
 		recordPluginSpanAttributes(ctx, map[string]string{
 			"tool.name":   "search",
 			"judge.score": "0.75",
-		})
+		}, nil)
 	})
 
 	if got, ok := attrValue(attrs, "runner.plugin.tool.name"); !ok || got != "search" {
@@ -57,7 +57,7 @@ func TestPluginAttributeValuesAreTruncated(t *testing.T) {
 	// A plugin echoing a whole prompt back would otherwise bloat every span.
 	long := strings.Repeat("x", maxPluginSpanValueLength*3)
 	attrs := recordSpan(t, func(ctx context.Context) {
-		recordPluginSpanAttributes(ctx, map[string]string{"prompt": long})
+		recordPluginSpanAttributes(ctx, map[string]string{"prompt": long}, nil)
 	})
 
 	got, ok := attrValue(attrs, "runner.plugin.prompt")
@@ -77,7 +77,7 @@ func TestPluginAttributeCountIsCapped(t *testing.T) {
 	}
 
 	attrs := recordSpan(t, func(ctx context.Context) {
-		recordPluginSpanAttributes(ctx, supplied)
+		recordPluginSpanAttributes(ctx, supplied, nil)
 	})
 
 	plugin := 0
@@ -93,7 +93,7 @@ func TestPluginAttributeCountIsCapped(t *testing.T) {
 
 func TestPluginAttributesIgnoreEmptyAndBlankKeys(t *testing.T) {
 	attrs := recordSpan(t, func(ctx context.Context) {
-		recordPluginSpanAttributes(ctx, map[string]string{"  ": "ignored", "kept": "yes"})
+		recordPluginSpanAttributes(ctx, map[string]string{"  ": "ignored", "kept": "yes"}, nil)
 	})
 
 	if _, ok := attrValue(attrs, pluginSpanAttributePrefix+"  "); ok {
@@ -106,8 +106,8 @@ func TestPluginAttributesIgnoreEmptyAndBlankKeys(t *testing.T) {
 
 func TestNoAttributesIsANoOp(t *testing.T) {
 	attrs := recordSpan(t, func(ctx context.Context) {
-		recordPluginSpanAttributes(ctx, nil)
-		recordPluginSpanAttributes(ctx, map[string]string{})
+		recordPluginSpanAttributes(ctx, nil, nil)
+		recordPluginSpanAttributes(ctx, map[string]string{}, nil)
 	})
 
 	for _, a := range attrs {
@@ -131,7 +131,7 @@ func TestAttributesLandOnTheRunnerStepSpan(t *testing.T) {
 	step.Node.Kind = "plugin"
 
 	spanCtx, span := startStepSpan(context.Background(), step, "local")
-	recordPluginSpanAttributes(spanCtx, map[string]string{"judge.score": "0.80"})
+	recordPluginSpanAttributes(spanCtx, map[string]string{"judge.score": "0.80"}, nil)
 	span.End()
 
 	ended := recorder.Ended()
