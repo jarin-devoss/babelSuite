@@ -25,7 +25,27 @@ type Claims struct {
 	IsAdmin     bool     `json:"isAdmin"`
 	Groups      []string `json:"groups,omitempty"`
 	Provider    string   `json:"provider,omitempty"`
+	SessionFlags
 	jwt.RegisteredClaims
+}
+
+// SessionFlags is what a session says about its password.
+type SessionFlags struct {
+	// PasswordChangeRequired limits the session to reading itself, signing out
+	// and choosing a new password.
+	PasswordChangeRequired bool `json:"passwordChangeRequired,omitempty"`
+	// WeakAdminPassword is set when an admin signed in with a weak password, so
+	// that the UI can say so until it is changed.
+	WeakAdminPassword bool `json:"weakAdminPassword,omitempty"`
+}
+
+func mergeFlags(flags []SessionFlags) SessionFlags {
+	var merged SessionFlags
+	for _, flag := range flags {
+		merged.PasswordChangeRequired = merged.PasswordChangeRequired || flag.PasswordChangeRequired
+		merged.WeakAdminPassword = merged.WeakAdminPassword || flag.WeakAdminPassword
+	}
+	return merged
 }
 
 type JWTService struct {
@@ -41,14 +61,15 @@ func NewJWT(secret string) *JWTService {
 	}
 }
 
-func (j *JWTService) Sign(userID, workspaceID string, isAdmin bool, groups []string, provider string) (string, time.Time, error) {
+func (j *JWTService) Sign(userID, workspaceID string, isAdmin bool, groups []string, provider string, flags ...SessionFlags) (string, time.Time, error) {
 	expiresAt := time.Now().UTC().Add(TokenTTL)
 	claims := Claims{
-		UserID:      userID,
-		WorkspaceID: workspaceID,
-		IsAdmin:     isAdmin,
-		Groups:      groups,
-		Provider:    provider,
+		UserID:       userID,
+		WorkspaceID:  workspaceID,
+		IsAdmin:      isAdmin,
+		Groups:       groups,
+		Provider:     provider,
+		SessionFlags: mergeFlags(flags),
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(expiresAt),
 			IssuedAt:  jwt.NewNumericDate(time.Now().UTC()),
@@ -66,13 +87,14 @@ func (j *JWTService) Sign(userID, workspaceID string, isAdmin bool, groups []str
 	return token, expiresAt, nil
 }
 
-func (j *JWTService) SignRefresh(userID, workspaceID string, isAdmin bool, provider string) (string, time.Time, error) {
+func (j *JWTService) SignRefresh(userID, workspaceID string, isAdmin bool, provider string, flags ...SessionFlags) (string, time.Time, error) {
 	expiresAt := time.Now().UTC().Add(RefreshTokenTTL)
 	claims := Claims{
-		UserID:      userID,
-		WorkspaceID: workspaceID,
-		IsAdmin:     isAdmin,
-		Provider:    provider,
+		UserID:       userID,
+		WorkspaceID:  workspaceID,
+		IsAdmin:      isAdmin,
+		Provider:     provider,
+		SessionFlags: mergeFlags(flags),
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(expiresAt),
 			IssuedAt:  jwt.NewNumericDate(time.Now().UTC()),

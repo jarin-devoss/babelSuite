@@ -134,7 +134,14 @@ export default function AppShell({ section, sectionTo, title, description, actio
           {actions && <div className='app-shell__actions'>{actions}</div>}
         </header>
 
-        <main className='app-shell__body'>{children}</main>
+        <main className='app-shell__body'>
+          {session?.weakAdminPassword && (
+            <div className='app-shell__warning' role='alert'>
+              Your admin password is weak. <Link to='/change-password'>Change it</Link>
+            </div>
+          )}
+          {children}
+        </main>
       </div>
     </div>
   )

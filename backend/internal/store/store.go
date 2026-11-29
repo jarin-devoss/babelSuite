@@ -23,6 +23,11 @@ type Store interface {
 	GetUserByID(ctx context.Context, id string) (*domain.User, error)
 	GetUserByEmail(ctx context.Context, email string) (*domain.User, error)
 	GetUserByUsername(ctx context.Context, username string) (*domain.User, error)
+	// HasAdmin reports whether any account is an admin.
+	HasAdmin(ctx context.Context) (bool, error)
+	// UpdatePassword stores a password its owner chose, which ends any
+	// requirement to change it.
+	UpdatePassword(ctx context.Context, userID, passHash string) error
 	StorePasswordResetToken(ctx context.Context, userID, tokenHash string, expiresAt time.Time) error
 	ConsumePasswordResetToken(ctx context.Context, tokenHash, newPassHash string) error
 	ListFavoritePackageIDs(ctx context.Context, userID string) ([]string, error)

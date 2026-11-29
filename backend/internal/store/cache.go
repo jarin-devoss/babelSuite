@@ -95,6 +95,14 @@ func (s *cacheStore) GetUserByUsername(ctx context.Context, username string) (*d
 	return s.base.GetUserByUsername(ctx, username)
 }
 
+func (s *cacheStore) HasAdmin(ctx context.Context) (bool, error) {
+	return s.base.HasAdmin(ctx)
+}
+
+func (s *cacheStore) UpdatePassword(ctx context.Context, userID, passHash string) error {
+	return s.base.UpdatePassword(ctx, userID, passHash)
+}
+
 func (s *cacheStore) ListFavoritePackageIDs(ctx context.Context, userID string) ([]string, error) {
 	var cached []string
 	if ok, err := s.hub.ReadJSON(ctx, s.favoritesKey(userID), &cached); err == nil && ok {

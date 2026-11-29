@@ -2,6 +2,7 @@ package authcmd
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/babelsuite/babelsuite/cli/ctl/internal/support"
@@ -35,6 +36,12 @@ func RunLogin(ctx context.Context, rt *support.Runtime, opts support.GlobalOptio
 	response, err := client.SignIn(ctx, email, password)
 	if err != nil {
 		rt.Fail(err)
+		return 1
+	}
+
+	// Such a session can do nothing, so it is not worth saving.
+	if response.PasswordChangeRequired {
+		rt.Fail(errors.New("this account still has the generated password: choose your own in the web UI, then sign in again"))
 		return 1
 	}
 

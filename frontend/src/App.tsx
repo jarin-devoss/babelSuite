@@ -5,6 +5,7 @@ import { getSession } from './lib/api'
 import { useRouteTracking } from './hooks/useRouteTracking'
 import AuthCallback from './pages/AuthCallback'
 import Catalog from './pages/Catalog'
+import ChangePassword from './pages/ChangePassword'
 import CronJobs from './pages/CronJobs'
 import ForgotPassword from './pages/ForgotPassword'
 import Home from './pages/Home'
@@ -24,11 +25,19 @@ import SignIn from './pages/SignIn'
 import SignUp from './pages/Signup'
 import Suites from './pages/Suites'
 
+/** Pages for a signed-in user, whatever their password still owes. */
+function SignedIn({ children }: { children: ReactNode }) {
+  return getSession() ? <>{children}</> : <Navigate to='/sign-in' replace />
+}
+
 function Guard({ children }: { children: ReactNode }) {
   const location = useLocation()
   if (!getSession()) {
     const returnTo = encodeURIComponent(location.pathname + location.search)
     return <Navigate to={`/sign-in?returnTo=${returnTo}`} replace />
+  }
+  if (getSession()?.passwordChangeRequired) {
+    return <Navigate to='/change-password' replace />
   }
   return <>{children}</>
 }
@@ -39,6 +48,9 @@ function AdminGuard({ children }: { children: ReactNode }) {
   if (!session) {
     const returnTo = encodeURIComponent(location.pathname + location.search)
     return <Navigate to={`/sign-in?returnTo=${returnTo}`} replace />
+  }
+  if (session.passwordChangeRequired) {
+    return <Navigate to='/change-password' replace />
   }
   return session.user.isAdmin ? <>{children}</> : <Navigate to='/' replace />
 }
@@ -76,6 +88,7 @@ export default function App() {
           <Route path='/settings/notifications' element={<AdminGuard><Notifications /></AdminGuard>} />
           <Route path='/settings/plugins' element={<AdminGuard><Plugins /></AdminGuard>} />
           <Route path='/auth/callback' element={<AuthCallback />} />
+          <Route path='/change-password' element={<SignedIn><ChangePassword /></SignedIn>} />
           <Route path='/sign-in' element={<GuestOnly><SignIn /></GuestOnly>} />
           <Route path='/sign-up' element={<GuestOnly><SignUp /></GuestOnly>} />
           <Route path='/forgot-password' element={<GuestOnly><ForgotPassword /></GuestOnly>} />

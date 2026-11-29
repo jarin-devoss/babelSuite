@@ -100,7 +100,9 @@ secrets:
   existingSecret: ""
   jwtSecret: ""       # JWT_SECRET — required; use a 32+ char random string
   adminEmail: ""      # ADMIN_EMAIL — seeded on first start
-  adminPassword: ""   # ADMIN_PASSWORD — seeded on first start
+  ## ADMIN_PASSWORD — at least 12 characters. Empty: the first start generates
+  ## one, prints it once in the pod log and requires it to be changed.
+  adminPassword: ""
   agentSharedSecret: ""
   mockSharedSecret: ""
 
@@ -124,7 +126,8 @@ config:
   publicAPIURL: ""          # PUBLIC_API_URL — defaults to frontendURL + /api
   port: "8090"
   passwordAuthEnabled: "true"
-  signUpEnabled: "true"
+  ## "true" lets anyone who can reach the server create an account.
+  signUpEnabled: "false"
   platformSettingsFile: /config/configuration.yaml
   profilesFile: /config/babelsuite-profiles.yaml
   agentRuntimeFile: /config/babelsuite-agents.yaml

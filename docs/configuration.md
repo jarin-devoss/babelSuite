@@ -47,10 +47,10 @@ The backend loads `.env` automatically on startup. Platform settings are read fr
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `ADMIN_EMAIL` | *(empty)* | Email address seeded as the initial admin account on first startup |
-| `ADMIN_PASSWORD` | *(empty)* | Password for the seeded admin account |
+| `ADMIN_EMAIL` | `admin@<host of FRONTEND_URL>` | Email address of the admin account created on the first start |
+| `ADMIN_PASSWORD` | *(empty)* | Password for that account. Empty: [one is generated](auth.md#setup), printed once, and must be changed |
 | `AUTH_PASSWORD_LOGIN_ENABLED` | `true` | Allow sign-in with email and password |
-| `AUTH_SIGNUP_ENABLED` | `true` | Allow new accounts to be created via the sign-up page |
+| `AUTH_SIGNUP_ENABLED` | `false` | Allow new accounts to be created via the sign-up page. Anyone who can reach the server can then create one |
 | `MOCK_SHARED_SECRET` | *(empty)* | The token a suite's gateway presents to the mock engine, which requires it on every mock call. When empty it is derived from `JWT_SECRET`, so it differs for every deployment and survives a restart. Set it to choose the value, or to keep gateways valid across a `JWT_SECRET` rotation |
 | `AGENT_SHARED_SECRET` | *(empty)* | Shared secret used to authenticate remote agent workers |
 | `BABELSUITE_ENGINE_ADDR` | `host.docker.internal:<PORT>` | Where a suite's gateway reaches this control plane's mock engine from inside its container. Set from `PORT` when not given, so only a control plane behind a different address needs it |
@@ -277,7 +277,7 @@ PLATFORM_SETTINGS_FILE=configuration.yaml
 PROFILES_FILE=babelsuite-profiles.yaml
 
 AUTH_PASSWORD_LOGIN_ENABLED=true
-AUTH_SIGNUP_ENABLED=true
+AUTH_SIGNUP_ENABLED=false
 ```
 
 ```yaml

@@ -24,6 +24,7 @@ The control plane API is grouped by responsibility.
 - `GET /api/v1/auth/config`
 - `POST /api/v1/auth/sign-up`
 - `POST /api/v1/auth/sign-in`
+- `POST /api/v1/auth/change-password`
 - `POST /api/v1/auth/sign-out`
 - `POST /api/v1/auth/refresh`
 - `POST /api/v1/auth/forgot-password`

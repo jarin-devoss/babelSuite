@@ -44,15 +44,17 @@ func (s *stubStore) StorePasswordResetToken(_ context.Context, _, _ string, _ ti
 	return s.err
 }
 func (s *stubStore) ConsumePasswordResetToken(_ context.Context, _, _ string) error { return s.err }
+func (s *stubStore) HasAdmin(_ context.Context) (bool, error)                       { return false, s.err }
+func (s *stubStore) UpdatePassword(_ context.Context, _, _ string) error            { return s.err }
 func (s *stubStore) ListFavoritePackageIDs(_ context.Context, _ string) ([]string, error) {
 	return nil, s.err
 }
 func (s *stubStore) SaveFavoritePackage(_ context.Context, _ *domain.FavoritePackage) error {
 	return s.err
 }
-func (s *stubStore) RemoveFavoritePackage(_ context.Context, _, _ string) error { return s.err }
+func (s *stubStore) RemoveFavoritePackage(_ context.Context, _, _ string) error  { return s.err }
 func (s *stubStore) WriteAuditLog(_ context.Context, _ *domain.AuditEntry) error { return s.err }
-func (s *stubStore) Close(_ context.Context) error                                { return s.err }
+func (s *stubStore) Close(_ context.Context) error                               { return s.err }
 
 func disabledHub(t *testing.T) *cachehub.Hub {
 	t.Helper()

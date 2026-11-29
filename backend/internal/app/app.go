@@ -78,8 +78,6 @@ func New(ctx context.Context, cfg Config) (*App, error) {
 		FavoritesTTL: cfg.CacheTTL.favoritesOr(2 * time.Minute),
 	})
 
-	auth.Seed(ctx, cachedStore, cfg.AdminEmail, cfg.AdminPassword)
-
 	jwtSvc := auth.NewJWT(cfg.JWTSecret)
 
 	// Platform settings are read here too: the SMTP settings that password-reset
@@ -234,6 +232,16 @@ func New(ctx context.Context, cfg Config) (*App, error) {
 			return nil, fmt.Errorf("cron: %w", err)
 		}
 	}
+
+	// Last, once nothing else can stop the start: a generated password is shown
+	// only when the account is created, so a start that then failed would leave
+	// an account whose password nobody has.
+	auth.Seed(ctx, cachedStore, auth.AdminSeed{
+		Email:        cfg.AdminEmail,
+		Password:     cfg.AdminPassword,
+		FrontendURL:  cfg.FrontendURL,
+		PasswordAuth: cfg.PasswordAuthEnabled,
+	})
 
 	return &App{
 		handler:            buildHandler(cfg.FrontendURL, jwtSvc, proxyTrust, mux, cachedStore),

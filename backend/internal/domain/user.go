@@ -24,6 +24,9 @@ type User struct {
 	IsAdmin     bool      `json:"isAdmin" bson:"is_admin"`
 	PassHash    string    `json:"-" bson:"pass_hash"`
 	CreatedAt   time.Time `json:"createdAt" bson:"created_at"`
+	// PasswordChangeRequired is set on an account whose password the server
+	// generated, until its owner chooses one.
+	PasswordChangeRequired bool `json:"passwordChangeRequired,omitempty" bson:"password_change_required"`
 }
 
 type Workspace struct {
