@@ -10,6 +10,7 @@ nav:
   - Home: index.md
   - Philosophy: philosophy.md
   - Getting Started: getting-started.md
+  - Your First Suite: first-suite.md
   - Demo: demo.md
   - Core:
     - Architecture: architecture.md

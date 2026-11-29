@@ -33,19 +33,20 @@ docker compose --env-file ../.env up -d
 
 # 2. settings + example content  (safe to re-run)
 cd ..
-cp demo/configuration.demo.yaml configuration.yaml   # optional: created from it if missing
-cp .env.example .env    # at the repo root; then set JWT_SECRET
-python demo/bootstrap.py
+cp .env.example .env    # at the repo root
+python demo/bootstrap.py   # fills in JWT_SECRET, loads the examples
 
 # 3. the app
 cd backend  && go run ./cmd/server             # http://localhost:8090
 cd frontend && npm install && npm run dev      # http://localhost:5173
 ```
 
-`JWT_SECRET` must be set or the server refuses to start — `openssl rand -hex 32`.
-Sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env`
-(`admin@babelsuite.test` / `admin` by default). The admin is seeded on first
-startup only, and only when both are set.
+The server refuses to start without a `JWT_SECRET`; `bootstrap.py` writes a
+random one when `.env` has none, and never replaces one you set. Sign in with
+`ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env` (`admin@babelsuite.test` / `admin`
+by default). [How the admin account is created](auth.md#setup).
+
+[Getting Started](getting-started.md) is the same path, step by step.
 
 ### One command instead of two
 

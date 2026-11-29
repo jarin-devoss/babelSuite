@@ -1,0 +1,8 @@
+name: Local
+description: Greets with "Hello".
+default: true
+
+services:
+  greeting-api:
+    env:
+      GREETING: Hello

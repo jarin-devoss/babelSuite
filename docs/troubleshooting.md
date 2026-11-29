@@ -40,6 +40,16 @@ mongosh "$MONGO_URI" --eval "db.adminCommand({ping:1})"
 
 ---
 
+## The Server Says It Is A Standby
+
+```
+standing by: another control plane is running  holder=<host>-<id>
+```
+
+Another server uses the same database and holds the control plane lease, so this one waits and answers `503`. Stop the other one, or point this one at its own database. After a server was killed, the next one waits up to 15 seconds for its lease to run out.
+
+---
+
 ## Readiness Probe Failing (`/readyz` returns 503)
 
 Check which subsystem is unhealthy:

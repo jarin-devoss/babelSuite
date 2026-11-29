@@ -8,6 +8,10 @@ spec:
   {{- if not .Values.autoscaling.enabled }}
   replicas: {{ include "babelsuite.singleControlPlane" . }}
   {{- end }}
+  # A new pod stands by until the running one stops, so an update that waited
+  # for the new one to be ready before stopping the old would never finish.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       {{- include "babelsuite.selectorLabels" . | nindent 6 }}

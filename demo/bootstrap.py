@@ -7,14 +7,16 @@ Three steps, each safe to repeat:
   2. push every examples/oci-suites and examples/oci-modules package into it
   3. install every examples/oci-plugins package into the platform settings file
 
+It also writes a random JWT_SECRET into .env when that has none.
+
 It touches no database and needs no running backend or session, so it can run
 before the control plane has ever started. Run it again after editing anything
-under examples/ — the backend reads the catalog at startup, so restart it
-afterwards.
+under examples/.
 """
 
 import argparse
 import pathlib
+import secrets
 import subprocess
 import sys
 import time
@@ -23,6 +25,30 @@ import urllib.request
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 SCRIPTS = REPO_ROOT / "scripts"
+
+
+def ensure_jwt_secret(env_file: pathlib.Path) -> None:
+    """Give .env a JWT_SECRET when it has none, so the server will start.
+
+    A value that is set is never touched. The server refuses an empty one.
+    """
+    if not env_file.exists():
+        print(f"no {env_file.name}: copy .env.example to .env first, or set JWT_SECRET yourself")
+        return
+    data = env_file.read_bytes().decode("utf-8")
+    lines = data.split("\n")
+    for index, line in enumerate(lines):
+        key, separator, value = line.partition("=")
+        if separator and key.strip() == "JWT_SECRET":
+            if value.strip():
+                return
+            ending = "\r" if value.endswith("\r") else ""
+            lines[index] = "JWT_SECRET=" + secrets.token_hex(32) + ending
+            break
+    else:
+        lines.append("JWT_SECRET=" + secrets.token_hex(32))
+    env_file.write_bytes("\n".join(lines).encode("utf-8"))
+    print(f"wrote a random JWT_SECRET into {env_file.name}")
 
 
 def wait_for_registry(url: str, timeout: float) -> bool:
@@ -81,6 +107,8 @@ def main() -> int:
     print(f"registry: {args.registry}")
     print(f"settings: {args.settings}")
 
+    ensure_jwt_secret(REPO_ROOT / ".env")
+
     if not args.skip_suites:
         if not wait_for_registry(args.registry, args.wait):
             return 1
@@ -95,9 +123,8 @@ def main() -> int:
         "\nDone. Next:\n"
         "  cd backend  && go run ./cmd/server\n"
         "  cd frontend && npm install && npm run dev\n"
-        "\nThe backend reads the catalog at startup, so start it after this — and if it was\n"
-        "already running, restart it. Removing any babel-sidecar-* container makes the\n"
-        "APISIX sidecar reload changed plugin Lua on the next run."
+        "\nA running backend re-reads the catalog within a minute. Removing any\n"
+        "babel-sidecar-* container makes the APISIX sidecar reload changed plugin Lua."
     )
     return 0
 

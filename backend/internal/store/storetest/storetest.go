@@ -26,6 +26,7 @@ func Run(t *testing.T, newStore func(t *testing.T) store.Store) {
 		"workspaces":            workspaces,
 		"users":                 users,
 		"admin accounts":        adminAccounts,
+		"leases":                leases,
 		"password reset tokens": passwordResetTokens,
 		"favorites":             favorites,
 		"audit log":             auditLog,
@@ -119,6 +120,31 @@ func users(t *testing.T, s store.Store) {
 	expect(t, s.CreateUser(ctx(), newUser("u2", "ada@example.com", "other")), store.ErrDuplicate, "a duplicate email")
 	expect(t, s.CreateUser(ctx(), newUser("u3", "other@example.com", "ada")), store.ErrDuplicate, "a duplicate username")
 	expect(t, s.CreateUser(ctx(), newUser("u1", "third@example.com", "third")), store.ErrDuplicate, "a duplicate user id")
+}
+
+func leases(t *testing.T, s store.Store) {
+	acquire := func(name, owner string, ttl time.Duration, held bool, holder, what string) {
+		t.Helper()
+		gotHeld, gotHolder, err := s.AcquireLease(ctx(), name, owner, ttl)
+		noError(t, err, what)
+		if gotHeld != held || gotHolder != holder {
+			t.Fatalf("%s: held = %v by %q, want %v by %q", what, gotHeld, gotHolder, held, holder)
+		}
+	}
+	acquire("a", "one", time.Minute, true, "one", "a free lease")
+	acquire("a", "two", time.Minute, false, "one", "a held lease")
+	acquire("a", "one", time.Minute, true, "one", "renewing your own")
+	acquire("b", "two", time.Minute, true, "two", "another name")
+
+	noError(t, s.ReleaseLease(ctx(), "a", "two"), "release by another")
+	acquire("a", "two", time.Minute, false, "one", "after another tried to release it")
+	noError(t, s.ReleaseLease(ctx(), "a", "one"), "release")
+	acquire("a", "two", time.Minute, true, "two", "a released lease")
+
+	acquire("c", "one", 200*time.Millisecond, true, "one", "a short lease")
+	time.Sleep(600 * time.Millisecond)
+	acquire("c", "two", time.Minute, true, "two", "a lease that ran out")
+	acquire("c", "one", time.Minute, false, "two", "its former owner")
 }
 
 func adminAccounts(t *testing.T, s store.Store) {
