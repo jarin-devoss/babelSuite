@@ -57,16 +57,16 @@ for provider in PROVIDERS:
         image   = PYTHON,
         after   = [login_load],
         env     = {"AUTH_PROVIDER": provider},
-        exports = [{"path": "reports/" + provider + "-junit.xml", "name": "login-smoke-" + provider, "on": "always", "format": "junit"}],
-    ))
+    ) \
+      .export("reports/" + provider + "-junit.xml", name="login-smoke-" + provider, format="junit", on="always"))
 
 expired = test.run(
     name    = "expired-session",
     file    = "expired_session.py",
     image   = PYTHON,
     after   = smoke_nodes,
-    exports = [{"path": "reports/expired-session.xml", "name": "expired-session", "on": "always", "format": "junit"}],
-)
+) \
+  .export("reports/expired-session.xml", name="expired-session", format="junit", on="always")
 
 # ── MFA (only when it is on) ────────────────────────────────────────────────
 mfa_after = [expired]
@@ -77,8 +77,8 @@ if ENABLE_MFA:
         image        = PYTHON,
         after        = [expired],
         fail_on_logs = ["MFA_BYPASS_ATTEMPTED", "TOKEN_REPLAY_DETECTED"],
-        exports      = [{"path": "reports/mfa-junit.xml", "name": "mfa-smoke", "on": "always", "format": "junit"}],
-    )]
+    ) \
+      .export("reports/mfa-junit.xml", name="mfa-smoke", format="junit", on="always")]
 
 # ── realm isolation — one per realm ─────────────────────────────────────────
 for i in range(REALM_COUNT):
@@ -88,5 +88,5 @@ for i in range(REALM_COUNT):
         image   = PYTHON,
         after   = mfa_after,
         env     = {"REALM_ID": "realm-" + str(i), "REALM_COUNT": str(REALM_COUNT)},
-        exports = [{"path": "reports/realm-" + str(i) + "-isolation.xml", "name": "realm-isolation-" + str(i), "on": "always", "format": "junit"}],
-    )
+    ) \
+      .export("reports/realm-" + str(i) + "-isolation.xml", name="realm-isolation-" + str(i), format="junit", on="always")

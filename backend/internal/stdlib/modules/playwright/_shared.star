@@ -27,9 +27,7 @@ DEVICE_PRESETS = {
     "desktop-hd": {"width": 1920, "height": 1080, "device_scale": 1, "is_mobile": False},
 }
 
-def default_exports(name):
-    return [
-        {"path": "reports/" + name + "-junit.xml",  "name": name,           "on": "always", "format": "junit"},
-        {"path": "traces/"  + name + ".zip",         "name": name + "-trace", "on": "failure"},
-        {"path": "screenshots/" + name,              "name": name + "-shots", "on": "failure"},
-    ]
+def add_default_reports(step, name):
+    step.export("reports/" + name + "-junit.xml", name = name, format = "junit", on = "always")
+    step.export("traces/" + name + ".zip", name = name + "-trace", on = "failure")
+    step.export("screenshots/" + name, name = name + "-shots", on = "failure")

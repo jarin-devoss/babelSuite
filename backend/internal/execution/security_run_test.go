@@ -49,7 +49,7 @@ func TestSecurityStepReachesAServiceOfTheSuiteAndLeavesItsReportInTheWorkspace(t
 				`vuln = service.run(name="vuln", image="python:3.12-alpine", file="vuln.py")`,
 				`ready = test.run(name="ready", image="python:3.12-alpine", commands=["until python -c \"import urllib.request; urllib.request.urlopen('http://vuln:8000/ready')\"; do sleep 1; done"], after=[vuln])`,
 				`probe = security.probe(name="probe", target="http://vuln:8000", continue_on_failure=True, after=[ready])`,
-				`headers = security.headers(name="headers", target="http://vuln:8000", continue_on_failure=True, exports=[{"path": "/findings/headers.json", "on": "always"}], after=[ready])`,
+				`headers = security.headers(name="headers", target="http://vuln:8000", continue_on_failure=True, after=[ready]).export("/findings/headers.json", on="always")`,
 				`gw = test.run(name="gw", image="python:3.12-alpine", commands=["echo GATEWAY-URL=$BABELSUITE_GATEWAY_URL", "wget -S -O /dev/null \"$BABELSUITE_GATEWAY_URL/\" 2>&1 | grep -m1 'HTTP/' | sed 's/^ */GATEWAY-STATUS /'"], after=[ready])`,
 				`read = task.run(name="read", image="python:3.12-alpine", commands=["cat findings/headers.json"], after=[headers, probe])`,
 			}, "\n"),

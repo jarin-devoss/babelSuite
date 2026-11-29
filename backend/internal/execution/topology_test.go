@@ -85,7 +85,7 @@ smoke_test = test.run(file="smoke_test.py", image="python:3.12", after=[seed_dat
 func TestParseSuiteTopologySupportsArtifactExportChains(t *testing.T) {
 	suiteStar := `load("@babelsuite/runtime", "test")
 
-smoke = test.run(file="smoke_test.py", image="python:3.12", exports=[{"path": "coverage/*.xml", "name": "go-coverage", "on": "always", "format": "cobertura"}, {"path": "logs/crash.dump", "name": "crash-debug", "on": "failure"}])`
+smoke = test.run(file="smoke_test.py", image="python:3.12").export("coverage/*.xml", name="go-coverage", format="cobertura", on="always").export("logs/crash.dump", name="crash-debug", on="failure")`
 
 	topology, err := parseSuiteTopology(suiteStar)
 	if err != nil {

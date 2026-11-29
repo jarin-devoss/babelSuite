@@ -47,16 +47,16 @@ returns_smoke = test.run(
     image   = PYTHON,
     file    = "returns_smoke.py",
     after   = [spike],
-    exports = [{"path": "reports/returns-smoke.xml", "name": "returns-smoke", "format": "junit", "on": "always"}],
-)
+) \
+  .export("reports/returns-smoke.xml", name="returns-smoke", format="junit", on="always")
 
 smoke = test.run(
     name                = "refund-smoke",
     image               = PYTHON,
     file                = "refund_smoke.py",
     after               = [returns_smoke],
-    exports             = [{"path": "reports/junit.xml", "name": "refund-tests", "format": "junit", "on": "always"}],
-)
+) \
+  .export("reports/junit.xml", name="refund-tests", format="junit", on="always")
 
 # on_failure= — rollback only runs if the smoke test fails
 rollback = test.run(
