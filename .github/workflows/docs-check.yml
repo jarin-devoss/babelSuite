@@ -12,6 +12,7 @@ on:
       - "demo/**"
       - "examples/**"
       - "frontend/src/App.tsx"
+      - ".env.example"
       - ".github/workflows/docs-check.yml"
   push:
     branches:
@@ -22,6 +23,7 @@ on:
       - "demo/**"
       - "examples/**"
       - "frontend/src/App.tsx"
+      - ".env.example"
       - ".github/workflows/docs-check.yml"
 
 concurrency:
@@ -43,4 +45,4 @@ jobs:
           cache-dependency-path: backend/go.sum
       - name: Test
         working-directory: backend
-        run: go test ./internal/docs ./cli/ctl ./internal/auth ./internal/suites
+        run: go test ./internal/docs ./cli/ctl ./internal/auth ./internal/suites ./internal/envloader
