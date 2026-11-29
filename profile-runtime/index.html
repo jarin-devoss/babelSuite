@@ -1761,11 +1761,10 @@
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">  </span><span class="nt">broker-api</span><span class="p">:</span>
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">    </span><span class="nt">env</span><span class="p">:</span>
 </span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">      </span><span class="nt">SESSION_TTL_SECONDS</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;3600&quot;</span><span class="w">   </span><span class="c1"># only broker-api reads it</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="nt">secretRefs</span><span class="p">:</span>
-</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">JWT_SIGNING_KEY</span>
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">    </span><span class="nt">provider</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Local Secret</span>
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">    </span><span class="nt">ref</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">secrets://developer/jwt-signing-key</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">    </span><span class="nt">secretRefs</span><span class="p">:</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">JWT_SIGNING_KEY</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">        </span><span class="nt">provider</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Local Secret</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">        </span><span class="nt">ref</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">secrets://developer/jwt-signing-key</span>
 </span></code></pre></div>
 <p>Workspace suite discovery uses these fields, and ignores a key nothing reads:</p>
 <ul>
@@ -1776,7 +1775,7 @@
 <li><code>runtime.profileFile</code></li>
 <li><code>modules</code></li>
 </ul>
-<p>Profile loading and execution also consume optional <code>env</code>, <code>services.&lt;step&gt;.env</code>, <code>services.&lt;step&gt;.devices</code>, <code>services.&lt;step&gt;.memory</code>, <code>services.&lt;step&gt;.cpu</code>, <code>network.mode</code>, <code>agent.tags</code>, and <code>secretRefs</code> blocks from the same YAML body. <code>agent.tags</code> is read when the run is launched, before secrets are resolved, because it decides which backend runs it.</p>
+<p>Profile loading and execution also consume optional <code>env</code>, <code>services.&lt;step&gt;.env</code>, <code>services.&lt;step&gt;.secretRefs</code>, <code>services.&lt;step&gt;.devices</code>, <code>services.&lt;step&gt;.memory</code>, <code>services.&lt;step&gt;.cpu</code>, <code>network.mode</code>, <code>agent.tags</code>, and <code>secretRefs</code> blocks from the same YAML body. <code>agent.tags</code> is read when the run is launched, before secrets are resolved, because it decides which backend runs it.</p>
 <p>A name under <code>services:</code> must be the id or name of a step that starts a container, or the run stops at boot. See <a href="../profiles/#where-a-value-goes">Where A Value Goes</a> for that rule and for which value wins when a key is set twice.</p>
 <h2 id="managed-profile-record-shape">Managed Profile Record Shape<a class="headerlink" href="#managed-profile-record-shape" title="Permanent link">&para;</a></h2>
 <p>Managed profiles stored through the API expose fields such as:</p>
@@ -1797,7 +1796,7 @@
 <ul>
 <li><code>secretRefs</code></li>
 <li><code>env</code></li>
-<li><code>services</code> (per-node <code>env:</code>, <code>devices:</code>, <code>memory:</code> and <code>cpu:</code>)</li>
+<li><code>services</code> (per-node <code>env:</code>, <code>secretRefs:</code>, <code>devices:</code>, <code>memory:</code> and <code>cpu:</code>)</li>
 <li><code>network</code></li>
 </ul>
 <p>Example:</p>

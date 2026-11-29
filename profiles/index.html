@@ -1934,11 +1934,10 @@
 </span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">  </span><span class="nt">broker-api</span><span class="p">:</span>
 </span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">    </span><span class="nt">env</span><span class="p">:</span>
 </span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">      </span><span class="nt">SESSION_TTL_SECONDS</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;3600&quot;</span><span class="w">   </span><span class="c1"># only broker-api reads it</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>
-</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="nt">secretRefs</span><span class="p">:</span>
-</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">JWT_SIGNING_KEY</span>
-</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">    </span><span class="nt">provider</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Local Secret</span>
-</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">    </span><span class="nt">ref</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">secrets://developer/jwt-signing-key</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">    </span><span class="nt">secretRefs</span><span class="p">:</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">key</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">JWT_SIGNING_KEY</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">        </span><span class="nt">provider</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Local Secret</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">        </span><span class="nt">ref</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">secrets://developer/jwt-signing-key</span>
 </span></code></pre></div>
 <p>Workspace suite discovery uses <code>name</code>, <code>description</code> and <code>default</code>, and <code>runtime.repository</code>, <code>runtime.profileFile</code> and <code>modules</code> when a profile has them. A key nothing reads is ignored. Profile loading and execution also consume optional <code>env</code>, <code>services.&lt;step&gt;.env</code>, and <code>secretRefs</code> blocks from the same YAML body.</p>
 <h2 id="where-a-value-goes">Where A Value Goes<a class="headerlink" href="#where-a-value-goes" title="Permanent link">&para;</a></h2>
@@ -1968,8 +1967,12 @@
 <td><code>env=</code> in <code>suite.star</code></td>
 </tr>
 <tr>
-<td>secret</td>
-<td><code>secretRefs</code></td>
+<td>a secret several containers read</td>
+<td><code>secretRefs</code>, which reaches every container</td>
+</tr>
+<tr>
+<td>a secret one container reads</td>
+<td><code>services.&lt;step&gt;.secretRefs</code></td>
 </tr>
 </tbody>
 </table>
@@ -1981,11 +1984,11 @@
 <li>secrets</li>
 </ol>
 <p>A profile that <code>extendsId</code> another overrides its parent key by key at each level.</p>
-<p><code>&lt;step&gt;</code> is the id or name of a step that starts a container: <code>service.run</code>, <code>task.run</code> or <code>test.run</code>. A name under <code>services:</code> that is none of them, such as a misspelling, a mock or a log step, stops the run when it boots with an error naming it. This covers <code>env</code>, <code>devices</code>, <code>memory</code> and <code>cpu</code> alike. An imported suite's profile is checked against its own steps.</p>
+<p><code>&lt;step&gt;</code> is the id or name of a step that starts a container: <code>service.run</code>, <code>task.run</code> or <code>test.run</code>. A name under <code>services:</code> that is none of them, such as a misspelling, a mock or a log step, stops the run when it boots with an error naming it. This covers <code>env</code>, <code>secretRefs</code>, <code>devices</code>, <code>memory</code> and <code>cpu</code> alike. An imported suite's profile is checked against its own steps.</p>
 <p>Two limits to know about:</p>
 <ul>
 <li>A module helper that reads <code>node.env</code> (a Postgres port, say) sees only the step's <code>env=</code> from <code>suite.star</code>, never the profile's <code>services:</code>. A value such a helper must know belongs in <code>env=</code>.</li>
-<li>Every resolved secret reaches every container of the run, not only the steps that read it.</li>
+<li>A top-level <code>secretRefs</code> entry reaches every container of the run. To give a secret to one step only, put it under <code>services.&lt;step&gt;.secretRefs</code>: the same <code>key</code>, <code>provider</code> and <code>ref</code>. It wins over a top-level entry with the same key, for that step.</li>
 </ul>
 <h2 id="managed-profile-record-fields">Managed Profile Record Fields<a class="headerlink" href="#managed-profile-record-fields" title="Permanent link">&para;</a></h2>
 <p>Profiles stored via the API expose:</p>

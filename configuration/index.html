@@ -2023,7 +2023,7 @@
 </tr>
 </tbody>
 </table>
-<p>The backend loads <code>.env</code> automatically on startup. Platform settings are read from disk at request time — changes take effect without restarting the server.</p>
+<p>The backend loads <code>.env</code> automatically on startup. A <code>#</code> after a space, or at the start of a value, begins a comment; quote a value that needs one. (Before this was so, a comment on the <code>JWT_SECRET</code> line became the secret: if you copied an <code>.env.example</code> that had one, set a new secret.) Platform settings are read from disk at request time — changes take effect without restarting the server.</p>
 <hr />
 <h2 id="environment-variables">Environment Variables<a class="headerlink" href="#environment-variables" title="Permanent link">&para;</a></h2>
 <h3 id="application">Application<a class="headerlink" href="#application" title="Permanent link">&para;</a></h3>
