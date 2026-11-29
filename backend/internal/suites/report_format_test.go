@@ -10,8 +10,8 @@ import (
 func TestControlPlaneStepsTakeNoReportFormat(t *testing.T) {
 	t.Parallel()
 	for call, body := range map[string]string{
-		"traffic.baseline": `traffic.baseline(name="t", target="http://x.example.test", exports=[{"path": "load.json", "format": "junit"}])`,
-		"security.headers": `security.headers(name="t", target="http://x.example.test", exports=[{"path": "scan.json", "format": "ctrf"}])`,
+		"traffic.baseline": `traffic.baseline(name="t", target="http://x.example.test").export("load.json", format="junit")`,
+		"security.headers": `security.headers(name="t", target="http://x.example.test").export("scan.json", format="ctrf")`,
 	} {
 		suite := Definition{ID: "s", SuiteStar: `load("@babelsuite/runtime", "security", "traffic")` + "\n" + body}
 		_, err := ResolveTopology(suite, []Definition{suite})
