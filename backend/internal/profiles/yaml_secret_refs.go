@@ -37,6 +37,23 @@ func ParseSecretRefs(list any) []SecretReference {
 	return ExtractSecretRefsFromYAML(string(data))
 }
 
+// stepSecretRefs is every secretRefs entry under services.<step> in a profile.
+func stepSecretRefs(source string) []SecretReference {
+	var document struct {
+		Services map[string]any `yaml:"services"`
+	}
+	if err := yaml.Unmarshal([]byte(source), &document); err != nil {
+		return nil
+	}
+	var refs []SecretReference
+	for _, service := range document.Services {
+		if settings, ok := service.(map[string]any); ok {
+			refs = append(refs, ParseSecretRefs(settings["secretRefs"])...)
+		}
+	}
+	return refs
+}
+
 func mergeSecretRefs(base []SecretReference, overlays ...[]SecretReference) []SecretReference {
 	total := len(base)
 	for _, overlay := range overlays {
