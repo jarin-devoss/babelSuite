@@ -28,24 +28,18 @@ docker compose --env-file ../.env up -d
 
 # 2. settings + example content  (safe to re-run)
 cd ..
-cp demo/configuration.demo.yaml configuration.yaml   # optional: created from it if missing
-cp .env.example .env    # at the repo root; then set JWT_SECRET
-python demo/bootstrap.py
+cp .env.example .env    # at the repo root
+python demo/bootstrap.py   # fills in JWT_SECRET, loads the examples
 
 # 3. the app
 cd backend  && go run ./cmd/server      # http://localhost:8090
 cd frontend && npm install && npm run dev   # http://localhost:5173
 ```
 
-`JWT_SECRET` must be set or the server refuses to start:
-
-```bash
-openssl rand -hex 32
-```
+The server refuses to start without a `JWT_SECRET`; `bootstrap.py` writes a random one when `.env` has none, and never replaces one you set.
 
 Sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env` — `admin@babelsuite.test`
-/ `admin` by default. The admin is seeded on first startup only, and only when
-both are set.
+/ `admin` by default. [How the admin account is created](../docs/auth.md#setup).
 
 ### One command instead of two
 
@@ -62,7 +56,7 @@ registry over the compose network.
 
 ## What bootstrap does
 
-Three idempotent steps, no database and no running backend required:
+After giving `.env` a `JWT_SECRET` if it has none, three idempotent steps, no database and no running backend required:
 
 1. waits for the registry to answer on `/v2/`
 2. `scripts/push-to-zot.py` — packs each `examples/oci-suites/<name>` and
