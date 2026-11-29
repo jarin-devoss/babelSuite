@@ -13,6 +13,8 @@ local schema = {
         operation = {type = "string"},
         engine    = {type = "string"},
         token     = {type = "string"},
+        -- the run this gateway serves, when it serves only one
+        execution = {type = "string"},
     },
     required = {"suite", "surface", "operation", "engine", "token"},
 }
@@ -39,6 +41,7 @@ local function ask(conf, datagram)
             ["Authorization"] = "Bearer " .. conf.token,
             ["Content-Type"] = "application/octet-stream",
             ["X-Babelsuite-Ingress"] = ngx.var.server_addr,
+            ["X-Babelsuite-Execution"] = conf.execution,
         },
     })
     if not res then

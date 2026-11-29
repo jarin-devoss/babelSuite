@@ -136,6 +136,7 @@ Their environment ids are `<backend>:<run>`. Neither has a pid to check, so one 
 - `POST /api/v1/agent-control/jobs/{jobId}/state`
 - `POST /api/v1/agent-control/jobs/{jobId}/logs`
 - `POST /api/v1/agent-control/jobs/{jobId}/complete`
+- `GET /api/v1/agent-control/executions/{executionId}/mock-gateway`: what an agent needs to [serve a run's mocks](backends.md#mocks-from-a-remote-agent) next to its steps, including the mock engine's secret. It answers `403` when the control plane has no `AGENT_SHARED_SECRET`, and `404` for a run that is over or has no mocks.
 
 ## Worker Runtime
 
@@ -182,6 +183,7 @@ Every HTTP route the code registers, generated from those registrations. The Con
 |--------|------|
 | `GET` | `/` |
 | `POST` | `/api/v1/agent-control/claims/next` |
+| `GET` | `/api/v1/agent-control/executions/{executionId}/mock-gateway` |
 | `POST` | `/api/v1/agent-control/jobs/{jobId}/complete` |
 | `POST` | `/api/v1/agent-control/jobs/{jobId}/lease` |
 | `POST` | `/api/v1/agent-control/jobs/{jobId}/logs` |

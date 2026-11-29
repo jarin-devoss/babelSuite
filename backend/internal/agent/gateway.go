@@ -68,6 +68,8 @@ func RegisterGateway(mux *http.ServeMux, registry *Registry, coordinator *Coordi
 
 	auth := agentSecretMiddleware(secret)
 
+	registerMockGateway(mux, coordinator, secret)
+
 	controlPath, controlHandler := agentv1connect.NewAgentControlServiceHandler(
 		&controlServiceServer{coordinator: coordinator},
 		connect.WithInterceptors(agentAuthInterceptor(secret)),

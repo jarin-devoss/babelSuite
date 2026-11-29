@@ -96,6 +96,9 @@ type StepSpec struct {
 	GatewayURL string
 	// GatewayURLs contains one address per mock node in topology order.
 	GatewayURLs []string
+	// GatewayInNetwork says a gateway is already on the run's network under
+	// GatewayAlias, as a remote agent's mock gateway is.
+	GatewayInNetwork bool
 	// ServiceHosts maps each hostname a service of this execution answers to
 	// onto the id of the node that provides it. A traffic step uses it to turn a
 	// target such as http://api:8080 into the address of that node's container.

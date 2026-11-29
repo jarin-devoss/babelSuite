@@ -28,6 +28,8 @@ local schema = {
         mode        = {type = "string", enum = {"answer", "grpc-check"}, default = "answer"},
         -- host:port of the gRPC front end, for grpc-check
         grpc_upstream = {type = "string"},
+        -- the run this gateway serves, when it serves only one
+        execution   = {type = "string"},
     },
     required = {"suite", "engine", "token"},
 }
@@ -109,6 +111,9 @@ local function answer(conf, ctx)
     -- run's network, so the engine can tell which run is asking. Set here, never
     -- taken from the client.
     headers["x-babelsuite-ingress"] = ngx.var.server_addr
+    if conf.execution then
+        headers["x-babelsuite-execution"] = conf.execution
+    end
     headers["host"] = nil
     headers["content-length"] = nil
     headers["connection"] = nil
