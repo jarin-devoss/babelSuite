@@ -16,6 +16,8 @@ What it asserts:
     that exist to fail (electronics-lab under broken.yaml, kafka-consumer-health
     under lagging.yaml), which must end Failed;
   * no step is skipped, so nothing hides behind a failure;
+  * every report a Healthy run declares was collected, so none is promised and
+    never delivered;
   * with --break, patching the one line each flagship service names makes its suite
     end Failed (a test that still passes with the service broken tests nothing).
 """
@@ -108,10 +110,14 @@ def push(suite):
 
 
 def run(suite, profile, timeout):
-    """Launches a run and waits for it. Returns (status, the steps that were skipped, the execution id)."""
+    """Launches a run and waits for it.
+
+    Returns (status, the steps that were skipped, the exports that never arrived,
+    the execution id).
+    """
     status, reply = call("POST", "/api/v1/executions", {"suiteId": suite, "profile": profile})
     if status not in (200, 201, 202):
-        return "launch failed: %s %s" % (status, reply), [], ""
+        return "launch failed: %s %s" % (status, reply), [], [], ""
     execution_id = reply.get("id") or reply.get("executionId")
     deadline = time.time() + timeout
     record = reply
@@ -121,9 +127,13 @@ def run(suite, profile, timeout):
             break
         time.sleep(3)
     else:
-        return "timed out", [], execution_id
+        return "timed out", [], [], execution_id
     skipped = sorted({event.get("id", "")[:-len("-skipped")] for event in record.get("events", []) if str(event.get("id", "")).endswith("-skipped")})
-    return record.get("status", "?"), skipped, execution_id
+    # an export kept only on failure is not expected of a run that went well
+    uncollected = ["%s %s (%s)" % (a.get("stepName"), a.get("path"), a.get("status"))
+                   for a in record.get("artifacts") or []
+                   if a.get("on") != "failure" and a.get("status") != "collected"]
+    return record.get("status", "?"), skipped, uncollected, execution_id
 
 
 def break_one(suite, timeout):
@@ -139,7 +149,7 @@ def break_one(suite, timeout):
     try:
         path.write_bytes(broken.encode("utf-8"))
         push(suite)
-        status, _, _ = run(suite, "local.yaml", timeout)
+        status, _, _, _ = run(suite, "local.yaml", timeout)
     finally:
         path.write_bytes(original.encode("utf-8"))
         push(suite)
@@ -166,7 +176,7 @@ def main():
     for suite in suites:
         push(suite)
         for profile, want in EXPECTED.get(suite, [("local.yaml", "Healthy")]):
-            ended, skipped, execution_id = run(suite, profile, args.timeout)
+            ended, skipped, uncollected, execution_id = run(suite, profile, args.timeout)
             verdict = "" if ended == want else "   <-- WRONG"
             print("%-26s %-14s %-9s %-9s %s%s" % (suite, profile, ended, want, execution_id, verdict))
             if ended != want:
@@ -174,6 +184,8 @@ def main():
             unexpected = [s for s in skipped if s not in EXPECTED_SKIPS.get(suite, set())]
             if want == "Healthy" and unexpected:
                 problems.append("%s under %s skipped %s: a step is hiding behind another" % (suite, profile, ", ".join(unexpected)))
+            if want == "Healthy" and uncollected:
+                problems.append("%s under %s declared reports it did not collect: %s" % (suite, profile, "; ".join(uncollected)))
 
     if args.break_rules:
         print("\nbreaking each service's named line:")
