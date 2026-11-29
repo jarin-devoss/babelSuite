@@ -14,7 +14,7 @@ BabelSuite is configured through three layers:
 | Platform settings | `configuration.yaml` | Agents, registries, secrets, notifications |
 | Profile store | `babelsuite-profiles.yaml` | Managed launch-time profile records |
 
-The backend loads `.env` automatically on startup. Platform settings are read from disk at request time — changes take effect without restarting the server.
+The backend loads `.env` automatically on startup. A `#` after a space, or at the start of a value, begins a comment; quote a value that needs one. (Before this was so, a comment on the `JWT_SECRET` line became the secret: if you copied an `.env.example` that had one, set a new secret.) Platform settings are read from disk at request time — changes take effect without restarting the server.
 
 ---
 
