@@ -37,7 +37,8 @@ def block(name):
 
 
 def shell(commands, **options):
-    return subprocess.Popen(["bash", "-e", "-c", commands], cwd=REPO, **options)
+    # By path: on Windows a bare "bash" can be another system's shell.
+    return subprocess.Popen([shutil.which("bash") or "bash", "-e", "-c", commands], cwd=REPO, **options)
 
 
 def wait(what, url, process, timeout):
