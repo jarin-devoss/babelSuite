@@ -18,7 +18,6 @@ import (
 	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp"
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc"
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp"
-	"go.opentelemetry.io/otel/log/global"
 	"go.opentelemetry.io/otel/propagation"
 	sdklog "go.opentelemetry.io/otel/sdk/log"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
@@ -120,7 +119,7 @@ func Start(ctx context.Context) (*Pipeline, error) {
 
 	otel.SetTracerProvider(traceProvider)
 	otel.SetMeterProvider(meterProvider)
-	global.SetLoggerProvider(logProvider)
+	otel.SetLoggerProvider(logProvider)
 
 	return &Pipeline{
 		traceProvider: traceProvider,

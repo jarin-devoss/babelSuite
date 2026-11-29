@@ -57,7 +57,22 @@ jobs:
         uses: golangci/golangci-lint-action@v9
         with:
           working-directory: backend
-          version: v2.5.0
+          version: v2.15.0
+
+  # Fails only on vulnerable code the repository actually calls, so a failure is
+  # real exposure rather than an advisory about an unused function.
+  vulnerabilities:
+    name: Vulnerabilities
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: backend/go.sum
+      - name: govulncheck
+        working-directory: backend
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 
   build:
     name: Build
