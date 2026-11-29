@@ -3,6 +3,7 @@ package profiles
 import (
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/babelsuite/babelsuite/internal/examplefs"
@@ -123,11 +124,13 @@ func TestServiceLoadsWorkspaceProfilesWhenDemoDisabled(t *testing.T) {
 		t.Fatal("expected canary.yaml in workspace-backed profiles")
 		return
 	}
-	if len(canary.SecretRefs) != 1 {
-		t.Fatalf("expected 1 inline secret ref in canary.yaml, got %d", len(canary.SecretRefs))
+	// The canary key belongs to one step, so it is not among the run's secrets:
+	// those reach every container.
+	if len(canary.SecretRefs) != 0 {
+		t.Fatalf("canary.yaml's step secret became a run-wide one: %#v", canary.SecretRefs)
 	}
-	if got := canary.SecretRefs[0]; got.Key != "JWT_SIGNING_KEY" || got.Provider != "Vault" || got.Ref != "kv/identity-broker/canary-jwt-key" {
-		t.Fatalf("unexpected workspace secret ref: %#v", got)
+	if !strings.Contains(canary.YAML, "kv/identity-broker/canary-jwt-key") {
+		t.Fatalf("canary.yaml lost its secret reference:\n%s", canary.YAML)
 	}
 }
 

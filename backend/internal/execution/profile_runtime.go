@@ -40,6 +40,10 @@ type serviceSpec struct {
 	// profile does not set one — and an unset limit is no limit, as on the
 	// Docker backend.
 	MilliCPU int64
+	// SecretRefs are secrets this step alone is given, and SecretEnv their
+	// values once resolved. A profile's top-level secretRefs reach every step.
+	SecretRefs []profiles.SecretReference
+	SecretEnv  map[string]string
 }
 
 type profileRuntimeDocument struct {
@@ -81,6 +85,21 @@ func (s *Service) resolveExecutionRuntimeOverlay(ctx context.Context, suiteID, p
 		}
 	}
 
+	for name, spec := range overlay.Services {
+		if len(spec.SecretRefs) == 0 {
+			continue
+		}
+		secretEnv, err := resolveProfileSecrets(ctx, settings, spec.SecretRefs)
+		if err != nil {
+			return executionRuntimeOverlay{}, err
+		}
+		spec.SecretEnv = secretEnv
+		overlay.Services[name] = spec
+		for _, value := range secretEnv {
+			overlay.Secrets = append(overlay.Secrets, value)
+		}
+	}
+
 	return overlay, nil
 }
 
@@ -110,6 +129,7 @@ func (s *Service) resolveNodeRuntimeEnv(executionID string, node topologyNode) m
 		node.RuntimeEnv,
 		serviceEnv,
 		item.runtime.SecretEnv,
+		item.runtime.serviceSecretEnv(node),
 	)
 }
 
@@ -175,6 +195,16 @@ func (o executionRuntimeOverlay) serviceEnv(node topologyNode) map[string]string
 	}
 	if spec, ok := o.Services[strings.TrimSpace(node.Name)]; ok && len(spec.Env) > 0 {
 		return cloneRuntimeMap(spec.Env)
+	}
+	return nil
+}
+
+// serviceSecretEnv is the secrets the profile gives this step alone.
+func (o executionRuntimeOverlay) serviceSecretEnv(node topologyNode) map[string]string {
+	for _, name := range []string{node.ID, node.Name} {
+		if spec, ok := o.Services[strings.TrimSpace(name)]; ok && len(spec.SecretEnv) > 0 {
+			return cloneRuntimeMap(spec.SecretEnv)
+		}
 	}
 	return nil
 }
@@ -278,7 +308,8 @@ func parseManagedProfileYAML(source string) (profileRuntimeDocument, error) {
 			}
 			entry.Memory = parseMemoryQuantity(svcMap["memory"])
 			entry.MilliCPU = parseCPUQuantity(svcMap["cpu"])
-			if len(entry.Env) > 0 || len(entry.Devices) > 0 || entry.Memory > 0 || entry.MilliCPU > 0 {
+			entry.SecretRefs = profiles.ParseSecretRefs(svcMap["secretRefs"])
+			if len(entry.Env) > 0 || len(entry.Devices) > 0 || entry.Memory > 0 || entry.MilliCPU > 0 || len(entry.SecretRefs) > 0 {
 				runtime.Services[strings.TrimSpace(name)] = entry
 			}
 		}
@@ -449,20 +480,16 @@ func mergeServiceSpecs(base, overlay map[string]serviceSpec) map[string]serviceS
 	}
 	result := make(map[string]serviceSpec, len(base)+len(overlay))
 	for k, v := range base {
-		result[k] = serviceSpec{
-			Env:      cloneRuntimeMap(v.Env),
-			Devices:  append([]string{}, v.Devices...),
-			Memory:   v.Memory,
-			MilliCPU: v.MilliCPU,
-		}
+		result[k] = v.clone()
 	}
 	for k, v := range overlay {
 		existing := result[k]
 		merged := serviceSpec{
-			Env:      mergeRuntimeMaps(existing.Env, v.Env),
-			Devices:  existing.Devices,
-			Memory:   existing.Memory,
-			MilliCPU: existing.MilliCPU,
+			Env:        mergeRuntimeMaps(existing.Env, v.Env),
+			Devices:    existing.Devices,
+			Memory:     existing.Memory,
+			MilliCPU:   existing.MilliCPU,
+			SecretRefs: mergeSecretRefs(existing.SecretRefs, v.SecretRefs),
 		}
 		if len(v.Devices) > 0 {
 			merged.Devices = append([]string{}, v.Devices...)
@@ -484,14 +511,19 @@ func cloneServiceMap(input map[string]serviceSpec) map[string]serviceSpec {
 	}
 	output := make(map[string]serviceSpec, len(input))
 	for name, spec := range input {
-		output[name] = serviceSpec{
-			Env:      cloneRuntimeMap(spec.Env),
-			Devices:  append([]string{}, spec.Devices...),
-			Memory:   spec.Memory,
-			MilliCPU: spec.MilliCPU,
-		}
+		output[name] = spec.clone()
 	}
 	return output
+}
+
+// clone copies a spec so that merging or resolving one run's never changes
+// another's.
+func (spec serviceSpec) clone() serviceSpec {
+	spec.Env = cloneRuntimeMap(spec.Env)
+	spec.Devices = append([]string{}, spec.Devices...)
+	spec.SecretRefs = append([]profiles.SecretReference(nil), spec.SecretRefs...)
+	spec.SecretEnv = cloneRuntimeMap(spec.SecretEnv)
+	return spec
 }
 
 func mergeRuntimeMaps(items ...map[string]string) map[string]string {

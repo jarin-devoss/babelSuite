@@ -376,6 +376,10 @@ func TestRunNodeInjectsWorkspaceProfileInlineSecretRefsIntoBackend(t *testing.T)
 	if got := backend.spec.Env["JWT_SIGNING_KEY"]; got != "workspace-signing-key" {
 		t.Fatalf("expected JWT_SIGNING_KEY from workspace inline secret ref, got %q", got)
 	}
+	// The canary key is the broker's alone.
+	if env := service.resolveNodeRuntimeEnv("run-identity-canary", topologyNode{ID: "session-smoke", Name: "session-smoke"}); env["JWT_SIGNING_KEY"] != "" {
+		t.Fatal("another step was given the broker's signing key")
+	}
 }
 
 func TestResolveExecutionRuntimeOverlaySkipsWorkspaceVaultRefsWhenPlatformDefaultsDoNotEnableVault(t *testing.T) {
@@ -398,7 +402,7 @@ func TestResolveExecutionRuntimeOverlaySkipsWorkspaceVaultRefsWhenPlatformDefaul
 	if got := overlay.Env["HTTPS_PROXY"]; got != "http://proxy.internal.company.com:8080" {
 		t.Fatalf("expected global override to remain available, got %q", got)
 	}
-	if _, ok := overlay.SecretEnv["JWT_SIGNING_KEY"]; ok {
+	if _, ok := overlay.Services["broker-api"].SecretEnv["JWT_SIGNING_KEY"]; ok {
 		t.Fatal("did not expect Vault-backed JWT_SIGNING_KEY to resolve when platform defaults leave Vault disabled")
 	}
 }
