@@ -632,6 +632,11 @@ func KeywordTable() string {
 		calls := strings.Join(r.calls, ", ")
 		out.WriteString("| " + calls + " | " + backtick(r.keywords) + " |\n")
 	}
+	params := make([]string, len(exportParams))
+	for i, p := range exportParams {
+		params[i] = strings.TrimSuffix(p, "?")
+	}
+	out.WriteString("| `.export(...)` on a step that runs something | " + backtick(strings.Join(params, ", ")) + " |\n")
 	return out.String()
 }
 

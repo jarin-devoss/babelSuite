@@ -17,6 +17,8 @@ import (
 type starlarkNode struct {
 	stepCommon
 	spec stepSpec
+	// frozen is set on a step created while a module loaded.
+	frozen bool
 }
 
 func (n *starlarkNode) String() string        { return n.name }
@@ -24,7 +26,12 @@ func (n *starlarkNode) Type() string          { return "babelsuite.Node" }
 func (n *starlarkNode) Freeze()               {}
 func (n *starlarkNode) Truth() starlark.Bool  { return starlark.True }
 func (n *starlarkNode) Hash() (uint32, error) { return 0, fmt.Errorf("node is not hashable") }
-func (n *starlarkNode) AttrNames() []string   { return []string{"env", "name"} }
+func (n *starlarkNode) AttrNames() []string {
+	if _, ok := n.spec.(runner); ok {
+		return []string{"env", exportMethod, "name"}
+	}
+	return []string{"env", "name"}
+}
 func (n *starlarkNode) Attr(attr string) (starlark.Value, error) {
 	switch attr {
 	case "name":
@@ -37,6 +44,11 @@ func (n *starlarkNode) Attr(attr string) (starlark.Value, error) {
 			env = r.runPart().env
 		}
 		return starkit.FrozenEnv(env), nil
+	case exportMethod:
+		if _, ok := n.spec.(runner); !ok {
+			return nil, n.noSuchExport()
+		}
+		return n.exportBuiltin(), nil
 	}
 	return nil, nil
 }
@@ -351,6 +363,15 @@ func loadModuleDir(suffix string, reg *starlarkRegistry, resolve ModuleResolver)
 	if err != nil {
 		return nil, fmt.Errorf("module @babelsuite/%s not found", suffix)
 	}
+
+	// A step created while the module loads belongs to the module: like any
+	// value a module hands out, the suite that loads it cannot change it.
+	before := len(reg.nodes)
+	defer func() {
+		for _, node := range reg.nodes[before:] {
+			node.frozen = true
+		}
+	}()
 
 	combined := make(starlark.StringDict)
 	for _, entry := range entries {
