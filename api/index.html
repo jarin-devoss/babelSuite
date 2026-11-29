@@ -2195,6 +2195,7 @@ registration. Suites using those must come from a registry instead.</p>
 <li><code>POST /api/v1/agent-control/jobs/{jobId}/state</code></li>
 <li><code>POST /api/v1/agent-control/jobs/{jobId}/logs</code></li>
 <li><code>POST /api/v1/agent-control/jobs/{jobId}/complete</code></li>
+<li><code>GET /api/v1/agent-control/executions/{executionId}/mock-gateway</code>: what an agent needs to <a href="../backends/#mocks-from-a-remote-agent">serve a run's mocks</a> next to its steps, including the mock engine's secret. It answers <code>403</code> when the control plane has no <code>AGENT_SHARED_SECRET</code>, and <code>404</code> for a run that is over or has no mocks.</li>
 </ul>
 <h2 id="worker-runtime">Worker Runtime<a class="headerlink" href="#worker-runtime" title="Permanent link">&para;</a></h2>
 <p>The standalone worker process exposes:</p>
@@ -2273,6 +2274,10 @@ registration. Suites using those must come from a registry instead.</p>
 <tr>
 <td><code>POST</code></td>
 <td><code>/api/v1/agent-control/claims/next</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/agent-control/executions/{executionId}/mock-gateway</code></td>
 </tr>
 <tr>
 <td><code>POST</code></td>

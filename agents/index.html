@@ -1938,6 +1938,16 @@
 <td><code>15s</code></td>
 <td>Heartbeat period</td>
 </tr>
+<tr>
+<td><code>AGENT_MOCK_ENGINE_ADDR</code></td>
+<td>from <code>AGENT_CONTROL_PLANE_URL</code></td>
+<td><code>host:port</code> where a <a href="../backends/#mocks-from-a-remote-agent">mock gateway</a> on this host reaches the control plane's mock engine</td>
+</tr>
+<tr>
+<td><code>AGENT_MOCK_GRPC_ADDR</code></td>
+<td>the same host, port <code>8095</code></td>
+<td><code>host:port</code> where it reaches the gRPC mock front end</td>
+</tr>
 </tbody>
 </table>
 <hr />
@@ -2119,8 +2129,8 @@
 </tbody>
 </table>
 <div class="admonition note">
-<p class="admonition-title">Mocks are reached through the control plane's loopback</p>
-<p>A suite's gateway (its APISIX sidecar) runs on the control plane's Docker host and publishes its ports on that host's loopback only. A remote agent's steps reach it only where the agent reaches that loopback, such as a VM behind NAT; across a network they do not. See <a href="../backends/#mocks-from-a-remote-agent">Mocks From A Remote Agent</a>. Run a suite whose steps call its mocks on the local Docker backend otherwise, or call a mock from a step that runs on the control plane's host.</p>
+<p class="admonition-title">Mocks</p>
+<p>For a suite with mocks, the agent runs a gateway for them next to the steps. It needs <code>AGENT_SHARED_SECRET</code> and a network path back to the control plane: see <a href="../backends/#mocks-from-a-remote-agent">Mocks From A Remote Agent</a>.</p>
 </div>
 <hr />
 <h2 id="kubernetes-backend">Kubernetes Backend<a class="headerlink" href="#kubernetes-backend" title="Permanent link">&para;</a></h2>
