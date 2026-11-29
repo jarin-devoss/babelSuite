@@ -1552,6 +1552,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-server-says-it-is-a-standby" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Server Says It Is A Standby
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#readiness-probe-failing-readyz-returns-503" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1845,6 +1856,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-server-says-it-is-a-standby" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Server Says It Is A Standby
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#readiness-probe-failing-readyz-returns-503" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2095,9 +2117,14 @@
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>mongosh<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$MONGO_URI</span><span class="s2">&quot;</span><span class="w"> </span>--eval<span class="w"> </span><span class="s2">&quot;db.adminCommand({ping:1})&quot;</span>
 </span></code></pre></div>
 <hr />
+<h2 id="the-server-says-it-is-a-standby">The Server Says It Is A Standby<a class="headerlink" href="#the-server-says-it-is-a-standby" title="Permanent link">&para;</a></h2>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>standing by: another control plane is running  holder=&lt;host&gt;-&lt;id&gt;
+</span></code></pre></div>
+<p>Another server uses the same database and holds the control plane lease, so this one waits and answers <code>503</code>. Stop the other one, or point this one at its own database. After a server was killed, the next one waits up to 15 seconds for its lease to run out.</p>
+<hr />
 <h2 id="readiness-probe-failing-readyz-returns-503">Readiness Probe Failing (<code>/readyz</code> returns 503)<a class="headerlink" href="#readiness-probe-failing-readyz-returns-503" title="Permanent link">&para;</a></h2>
 <p>Check which subsystem is unhealthy:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>curl<span class="w"> </span>-s<span class="w"> </span>http://localhost:8090/readyz<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>.
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>curl<span class="w"> </span>-s<span class="w"> </span>http://localhost:8090/readyz<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>.
 </span></code></pre></div>
 <table>
 <thead>
@@ -2411,7 +2438,7 @@
 <p>Run <code>babelctl login</code> first. If you've set <code>--server</code> but not logged in, the token won't exist.</p>
 <h2 id="cli-error-connection-refused">CLI: <code>error: connection refused</code><a class="headerlink" href="#cli-error-connection-refused" title="Permanent link">&para;</a></h2>
 <p>The <code>--server</code> URL is wrong or the control plane isn't running. Verify:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>curl<span class="w"> </span>http://localhost:8090/healthz
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>curl<span class="w"> </span>http://localhost:8090/healthz
 </span></code></pre></div>
 <h2 id="cli-error-unauthorized">CLI: <code>error: unauthorized</code><a class="headerlink" href="#cli-error-unauthorized" title="Permanent link">&para;</a></h2>
 <p>The session token has expired. Run <code>babelctl login</code> again to refresh it.</p>

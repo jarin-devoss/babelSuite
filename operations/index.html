@@ -1717,10 +1717,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#one-control-plane" class="md-nav__link">
+  <a href="#one-running-control-plane-and-standbys" class="md-nav__link">
     <span class="md-ellipsis">
       
-        One control plane
+        One running control plane, and standbys
       
     </span>
   </a>
@@ -2084,10 +2084,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#one-control-plane" class="md-nav__link">
+  <a href="#one-running-control-plane-and-standbys" class="md-nav__link">
     <span class="md-ellipsis">
       
-        One control plane
+        One running control plane, and standbys
       
     </span>
   </a>
@@ -2556,12 +2556,42 @@ new one is complete, then the two are swapped.</p>
 </span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="w">  </span>--set<span class="w"> </span>config.frontendURL<span class="o">=</span>https://babelsuite.example.com<span class="w"> </span><span class="se">\</span>
 </span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="w">  </span>--set<span class="w"> </span>mongodb.uri<span class="o">=</span>mongodb://mongo:27017
 </span></code></pre></div>
-<h3 id="one-control-plane">One control plane<a class="headerlink" href="#one-control-plane" title="Permanent link">&para;</a></h3>
-<p>BabelSuite runs <strong>one</strong> control plane. An execution runs inside the process that started it, and the step queue and the live event and log streams are in that process's memory. A second replica would not run, take over or stream another one's executions, and it would start runs of its own on the same Docker host. The chart therefore refuses <code>replicaCount</code> above 1, and autoscaling, at render time:</p>
+<h3 id="one-running-control-plane-and-standbys">One running control plane, and standbys<a class="headerlink" href="#one-running-control-plane-and-standbys" title="Permanent link">&para;</a></h3>
+<p><strong>One</strong> control plane runs at a time. An execution runs inside the process that started it, and the step queue and the live event and log streams are in that process's memory.</p>
+<p>Which one runs is decided by a <strong>lease</strong> in the primary store. A server that does not get it stands by: it loads and starts nothing, answers <code>/healthz</code> with <code>200</code> and everything else with <code>503</code>, and says on <code>/readyz</code> who is running. When the running one stops, a standby takes over and reads the saved executions from the store.</p>
+<table>
+<thead>
+<tr>
+<th>How the running one ends</th>
+<th>A standby takes over</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>An orderly stop (<code>SIGTERM</code>)</td>
+<td>within a few seconds</td>
+</tr>
+<tr>
+<td>It crashes or its host is lost</td>
+<td>after the lease runs out, 15 seconds</td>
+</tr>
+<tr>
+<td>It cannot reach the store</td>
+<td>it stops itself before the lease runs out, so that two never run</td>
+</tr>
+</tbody>
+</table>
+<p>Executions are not handed over: one that was running when its control plane stopped is over, and is listed as <code>Interrupted</code> or <code>Failed</code> (see <a href="../execution/#execution-status-and-restarts">Execution Status And Restarts</a>).</p>
+<p>With Helm:</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nt">replicaCount</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nt">allowMultipleReplicas</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w">   </span><span class="c1"># the chart fails to render with more than one replica unless this is true</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nt">allowMultipleReplicas</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span><span class="w">   </span><span class="c1"># true to run standbys with replicaCount above 1</span>
 </span></code></pre></div>
-<p>What a restart does is safe: executions are kept in the primary store, and one that was running when its control plane stopped is listed as <code>Interrupted</code> (see <a href="../execution/#execution-status-and-restarts">Execution Status And Restarts</a>). <code>allowMultipleReplicas: true</code> is for a deployment that keeps replicas for availability only, with a single one receiving traffic.</p>
+<ul>
+<li>The chart updates with <code>Recreate</code>: the old pod stops before the new one starts, so there is a short gap. A rolling update would never finish, because the new pod waits for the old one.</li>
+<li>A standby is never Ready. <code>kubectl rollout status</code> and <code>helm --wait</code> do not complete while there is one, and a PodDisruptionBudget that wants an available pod then keeps the running one from being evicted.</li>
+<li>The database's own clock times the lease, so the servers' clocks need not agree. MongoDB 4.2 or later is needed for this.</li>
+<li>On the local Docker backend, a standby on another host runs steps on that host's Docker. What the old host's runs left behind is removed only when a control plane starts there again. On Kubernetes, where steps are pods, this does not arise.</li>
+</ul>
 <h3 id="redis-telemetry">Redis + Telemetry<a class="headerlink" href="#redis-telemetry" title="Permanent link">&para;</a></h3>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nt">redis</span><span class="p">:</span>
 </span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>

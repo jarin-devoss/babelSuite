@@ -1115,6 +1115,24 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backends
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -1131,6 +1149,36 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#mocks-from-a-remote-agent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mocks From A Remote Agent
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -1499,6 +1547,25 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#mocks-from-a-remote-agent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mocks From A Remote Agent
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -1546,7 +1613,7 @@
 <td>A step calls the suite's mocks</td>
 <td>yes</td>
 <td>yes, where pods resolve <code>host.docker.internal</code> (Docker Desktop, kind)</td>
-<td>only when the agent runs on the control plane's host: the gateway listens on loopback</td>
+<td>only when the agent reaches the control plane host's loopback (see <a href="#mocks-from-a-remote-agent">below</a>)</td>
 </tr>
 <tr>
 <td><code>traffic.*</code> or <code>security.*</code> aimed at a service of the suite</td>
@@ -1580,6 +1647,13 @@
 </tr>
 </tbody>
 </table>
+<h2 id="mocks-from-a-remote-agent">Mocks From A Remote Agent<a class="headerlink" href="#mocks-from-a-remote-agent" title="Permanent link">&para;</a></h2>
+<p>A suite's gateway listens on the control plane host's loopback only. The agent hands steps that address with the host from its <code>AGENT_CONTROL_PLANE_URL</code> in place of <code>127.0.0.1</code>, so a step reaches the mocks when that host leads to the loopback:</p>
+<ul>
+<li>a VM behind NAT, such as VirtualBox's <code>10.0.2.2</code></li>
+<li>an agent in Docker Desktop reaching its host as <code>host.docker.internal</code></li>
+</ul>
+<p>An agent on another machine across a network does not reach them.</p>
 <p>See <a href="../agents/">Agents</a> for setting up Kubernetes and remote backends, and <a href="../configuration/#mode">deployment mode</a> for which of them a run may land on.</p>
 
 
