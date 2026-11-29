@@ -281,6 +281,7 @@ allowMultipleReplicas: false   # true to run standbys with replicaCount above 1
 ```
 
 - The chart updates with `Recreate`: the old pod stops before the new one starts, so there is a short gap. A rolling update would never finish, because the new pod waits for the old one.
+- Settings, saved profiles and agent state live under `/config`. Set `persistence.enabled=true` (or `configMount`) to keep them when the pod is recreated.
 - A standby is never Ready. `kubectl rollout status` and `helm --wait` do not complete while there is one, and a PodDisruptionBudget that wants an available pod then keeps the running one from being evicted.
 - The database's own clock times the lease, so the servers' clocks need not agree. MongoDB 4.2 or later is needed for this.
 - On the local Docker backend, a standby on another host runs steps on that host's Docker. What the old host's runs left behind is removed only when a control plane starts there again. On Kubernetes, where steps are pods, this does not arise.
