@@ -56,12 +56,25 @@ worker = task.run(
     commands = [KAFKA_BIN + "kafka-console-consumer.sh --bootstrap-server broker:9092 --topic orders --group order-workers --from-beginning --max-messages " + CONSUME + " --timeout-ms 60000 > /dev/null"],
 )
 
+# ── what the group has read, kept as a file ─────────────────────────────────
+describe = task.run(
+    name     = "describe-order-workers",
+    image    = KAFKA_IMAGE,
+    after    = [worker],
+    commands = [
+        "mkdir -p reports",
+        KAFKA_BIN + "kafka-consumer-groups.sh --bootstrap-server broker:9092 --describe --group order-workers > reports/order-workers-lag.txt",
+        "cat reports/order-workers-lag.txt",
+    ],
+) \
+  .export("reports/order-workers-lag.txt", name="order-workers-lag", on="always")
+
 # ── the check: the group's lag, read from the broker through the proxy ───────
 lag_check = assert_consumer_healthy(
     rest_proxy = rest_proxy,
     group      = "order-workers",
     max_lag    = MAX_LAG,
-    after      = [worker, proxy_ready],
+    after      = [describe, proxy_ready],
 )
 
 done = log.info("order-workers lag is within " + str(MAX_LAG), after = [lag_check])

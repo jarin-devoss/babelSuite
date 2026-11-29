@@ -123,6 +123,33 @@
       "sourceVersion": "workspace"
     },
     {
+      "id": "describe-order-workers",
+      "name": "describe-order-workers",
+      "kind": "task",
+      "variant": "task.run",
+      "image": "apache/kafka:3.9.0",
+      "commands": [
+        "mkdir -p reports",
+        "/opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server broker:9092 --describe --group order-workers \u003e reports/order-workers-lag.txt",
+        "cat reports/order-workers-lag.txt"
+      ],
+      "dependsOn": [
+        "order-worker"
+      ],
+      "artifactExports": [
+        {
+          "path": "reports/order-workers-lag.txt",
+          "name": "order-workers-lag",
+          "on": "always"
+        }
+      ],
+      "level": 4,
+      "sourceSuiteId": "kafka-consumer-health",
+      "sourceSuiteTitle": "# Kafka Consumer Health",
+      "sourceRepository": "workspace/kafka-consumer-health",
+      "sourceVersion": "workspace"
+    },
+    {
       "id": "order-workers-lag-check",
       "name": "order-workers-lag-check",
       "kind": "plugin",
@@ -138,10 +165,10 @@
         }
       },
       "dependsOn": [
-        "order-worker",
+        "describe-order-workers",
         "rest-proxy-ready"
       ],
-      "level": 4,
+      "level": 5,
       "sourceSuiteId": "kafka-consumer-health",
       "sourceSuiteTitle": "# Kafka Consumer Health",
       "sourceRepository": "workspace/kafka-consumer-health",
@@ -156,7 +183,7 @@
       "dependsOn": [
         "order-workers-lag-check"
       ],
-      "level": 5,
+      "level": 6,
       "sourceSuiteId": "kafka-consumer-health",
       "sourceSuiteTitle": "# Kafka Consumer Health",
       "sourceRepository": "workspace/kafka-consumer-health",
