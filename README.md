@@ -213,7 +213,7 @@ Traces and metrics export from both the control plane and the frontend via OTLP.
 
 ## Quick Start
 
-**Prerequisites:** Go 1.22+, Node.js 20+, Docker, MongoDB
+**Prerequisites:** Go 1.26+, Node.js 20.19+, Docker, MongoDB
 
 ```bash
 # 1. Clone
