@@ -75,6 +75,28 @@ for s in steps:
 	}
 }
 
+func TestExportAcceptsTheSupportedFormats(t *testing.T) {
+	t.Parallel()
+	for _, format := range []string{"junit", "ctrf", "cobertura", ""} {
+		if _, err := resolveSuiteStar(t, `test.run(name="s", image="busybox", commands=["true"]).export("r.xml", format="`+format+`")`+"\n"); err != nil {
+			t.Fatalf("format %q must be accepted: %v", format, err)
+		}
+	}
+}
+
+func TestExportEnforceFalseMarksTheExportNotEnforced(t *testing.T) {
+	t.Parallel()
+	nodes, err := resolveSuiteStar(t, `test.run(name="s", image="busybox", commands=["true"]).export("a.xml", format="junit", enforce=False).export("b.json", format="ctrf", enforce=True).export("c.xml", format="junit")
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	exports := nodeNamed(t, nodes, "s").ArtifactExports
+	if !exports[0].NotEnforced || exports[1].NotEnforced || exports[2].NotEnforced {
+		t.Fatalf("only enforce=False must mark an export not enforced: %+v", exports)
+	}
+}
+
 func TestExportRejectsWhatItCannotDeclare(t *testing.T) {
 	t.Parallel()
 	const step = `s = test.run(name="smoke", image="busybox", commands=["true"])` + "\n"
