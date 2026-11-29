@@ -27,6 +27,7 @@ type Store struct {
 	executions       *mongo.Collection
 	executionLogs    *mongo.Collection
 	cronJobs         *mongo.Collection
+	leases           *mongo.Collection
 }
 
 func New(uri, dbName string) (*Store, error) {
@@ -51,6 +52,7 @@ func New(uri, dbName string) (*Store, error) {
 		executions:       db.Collection("executions"),
 		executionLogs:    db.Collection("execution_logs"),
 		cronJobs:         db.Collection("cron_jobs"),
+		leases:           db.Collection("leases"),
 	}
 
 	// One options value per index: the driver names an index on the options it is
@@ -483,4 +485,45 @@ func (s *Store) DeleteCronJob(ctx context.Context, id string) error {
 		return cronjobs.ErrNotFound
 	}
 	return nil
+}
+
+// AcquireLease keeps one document per lease, named by its id. The update decides
+// by the database's clock, in one step, whether this owner takes it, so servers
+// whose clocks differ cannot both hold it.
+func (s *Store) AcquireLease(ctx context.Context, name, owner string, ttl time.Duration) (bool, string, error) {
+	mine := bson.M{"$literal": owner}
+	take := bson.M{"$or": bson.A{
+		bson.M{"$eq": bson.A{"$owner", mine}},
+		// A document just inserted has no expiry, so it counts as run out.
+		bson.M{"$lte": bson.A{bson.M{"$ifNull": bson.A{"$expires_at", time.Unix(0, 0)}}, "$$NOW"}},
+	}}
+	update := mongo.Pipeline{
+		{{Key: "$set", Value: bson.D{{Key: "taken", Value: take}}}},
+		{{Key: "$set", Value: bson.D{
+			{Key: "owner", Value: bson.M{"$cond": bson.A{"$taken", mine, "$owner"}}},
+			{Key: "expires_at", Value: bson.M{"$cond": bson.A{"$taken", bson.M{"$add": bson.A{"$$NOW", ttl.Milliseconds()}}, "$expires_at"}}},
+		}}},
+		{{Key: "$unset", Value: "taken"}},
+	}
+	var lease struct {
+		Owner string `bson:"owner"`
+	}
+	acquire := func() error {
+		return s.leases.FindOneAndUpdate(ctx, bson.M{"_id": name}, update,
+			options.FindOneAndUpdate().SetUpsert(true).SetReturnDocument(options.After)).Decode(&lease)
+	}
+	err := acquire()
+	// Two first attempts can both try to insert; the loser asks again.
+	if mongo.IsDuplicateKeyError(err) {
+		err = acquire()
+	}
+	if err != nil {
+		return false, "", wrap(err)
+	}
+	return lease.Owner == owner, lease.Owner, nil
+}
+
+func (s *Store) ReleaseLease(ctx context.Context, name, owner string) error {
+	_, err := s.leases.DeleteOne(ctx, bson.M{"_id": name, "owner": owner})
+	return wrap(err)
 }

@@ -34,6 +34,13 @@ type Store interface {
 	SaveFavoritePackage(ctx context.Context, favorite *domain.FavoritePackage) error
 	RemoveFavoritePackage(ctx context.Context, userID, packageID string) error
 
+	// AcquireLease takes the named lease for owner, or extends it if owner holds
+	// it already, until ttl from now. When another owner holds it, held is false
+	// and holder names that owner.
+	AcquireLease(ctx context.Context, name, owner string, ttl time.Duration) (held bool, holder string, err error)
+	// ReleaseLease ends the lease if owner holds it.
+	ReleaseLease(ctx context.Context, name, owner string) error
+
 	WriteAuditLog(ctx context.Context, entry *domain.AuditEntry) error
 
 	Close(ctx context.Context) error
