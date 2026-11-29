@@ -36,7 +36,7 @@ go build \
 | `babelctl logout` | Clear the saved session token |
 | `babelctl whoami` | Show the current signed-in user |
 | `babelctl catalog list \| inspect <package>` | Browse packages discovered from configured registries |
-| `babelctl create <name> [destination]` | Create a starter suite template on disk |
+| `babelctl create <name> [destination]` | Create a suite on disk to start from |
 | `babelctl suites list \| get <suite> \| inspect <suite>` | List and inspect available suites |
 | `babelctl profiles list <suite>` | List suite-scoped launch profiles |
 | `babelctl runs list \| get <id>` | List executions and inspect execution details |
@@ -120,7 +120,7 @@ babelctl create my-suite
 babelctl create payment-flow ./suites/payment-flow
 ```
 
-Scaffolds a starter suite layout on disk. Creates `suite.star`, `README.md`, and a `mock/` directory. Use `--force` to overwrite an existing destination.
+Writes a suite to start from: the one of [Your First Suite](first-suite.md), under your name and title. It has a small service, the weather API it calls as a mock, a test that writes a JUnit report and a local profile, and it runs as generated once published to a registry. `--title` sets the title, and `--force` overwrites files that exist.
 
 ### `suites list`
 

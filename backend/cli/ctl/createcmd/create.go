@@ -2,12 +2,15 @@ package createcmd
 
 import (
 	"context"
+	"embed"
 	"errors"
 	"fmt"
+	"io/fs"
 	"strings"
 
 	"github.com/babelsuite/babelsuite/cli/ctl/internal/support"
 	"github.com/babelsuite/babelsuite/pkg/apiclient"
+	"gopkg.in/yaml.v3"
 )
 
 func Run(_ context.Context, rt *support.Runtime, opts support.GlobalOptions, args []string) int {
@@ -22,7 +25,12 @@ func Run(_ context.Context, rt *support.Runtime, opts support.GlobalOptions, arg
 		return 0
 	}
 
-	written, err := support.WriteSuiteFiles(request.destination, templateFiles(request.name, request.title), request.force)
+	files, err := templateFiles(request.name, request.title)
+	if err != nil {
+		rt.Fail(err)
+		return 1
+	}
+	written, err := support.WriteSuiteFiles(request.destination, files, request.force)
 	if err != nil {
 		rt.Fail(err)
 		return 1
@@ -110,231 +118,42 @@ func parseCreateRequest(args []string) (createRequest, bool, error) {
 	return request, false, nil
 }
 
-func templateFiles(name string, title string) []apiclient.SuiteSourceFile {
-	return []apiclient.SuiteSourceFile{
-		{Path: "metadata.yaml", Language: "yaml", Content: renderMetadataYAML(name, title)},
-		{Path: "suite.star", Language: "starlark", Content: renderSuiteStar(name)},
-		{Path: "profiles/local.yaml", Language: "yaml", Content: renderLocalProfile(name, title)},
-		{Path: "api/openapi.yaml", Language: "yaml", Content: renderOpenAPI(title)},
-		{Path: "mock/catalog/get-item.cue", Language: "cue", Content: renderMockCue()},
-		{Path: "mock/catalog/get-item.metadata.yaml", Language: "yaml", Content: renderMockMetadata(name)},
-		{Path: "services/README.md", Language: "markdown", Content: "# Services\n\nUse this folder for background infrastructure assets, compatibility sidecars, and service-specific support files.\n"},
-		{Path: "tasks/bootstrap.sh", Language: "bash", Content: renderBootstrapScript()},
-		{Path: "traffic/smoke.star", Language: "starlark", Content: renderLoadPlan()},
-		{Path: "tests/http/smoke.hurl", Language: "hurl", Content: "GET {{BASE_URL}}/health\nHTTP 200\n"},
-		{Path: "docs/README.md", Language: "markdown", Content: renderDocsReadme(name, title)},
-		{Path: "resources/data/README.md", Language: "markdown", Content: "# Data Assets\n\nUse this folder for passive datasets, payload samples, and large static blobs.\n"},
-		{Path: "resources/certs/README.md", Language: "markdown", Content: "# Certificates\n\nUse this folder for local non-secret certificates that support TLS and mTLS flows.\n"},
+// template is the suite of the first-suite tutorial (docs/tutorial/hello-api):
+// a service, the mock it calls and a test, which runs as generated. A test
+// keeps the two the same.
+//
+//go:embed template
+var template embed.FS
+
+// templateFiles is that suite under the given name and title.
+func templateFiles(name string, title string) ([]apiclient.SuiteSourceFile, error) {
+	// A title may need quoting to stay one YAML string.
+	quoted, err := yaml.Marshal(strings.Join(strings.Fields(title), " "))
+	if err != nil {
+		return nil, err
 	}
-}
-
-func renderSuiteStar(name string) string {
-	return `load("@babelsuite/runtime", "service", "mock", "task", "test", "traffic")
-
-db = service.run(
-    image="postgres:16",
-)
-
-api = service.run(
-    image="ghcr.io/acme/sample-api:latest",
-    after=[db],
-    env={
-        "DATABASE_URL": "postgres://postgres:postgres@db:5432/app",
-    },
-)
-
-catalog = mock.api(
-    contract="api/openapi.yaml",
-    source="mock/catalog",
-    after=[api],
-)
-
-bootstrap = task.run(
-    file="bootstrap.sh",
-    image="bash:5.2",
-    after=[api],
-)
-
-smoke_traffic = traffic.smoke(
-    plan="smoke.star",
-    target="http://api:8080",
-    after=[bootstrap],
-)
-
-api_smoke = test.run(
-    image="curlimages/curl:8.7.1",
-    file="http/smoke.hurl",
-    env={
-        "BASE_URL": "http://api:8080",
-    },
-    after=[smoke_traffic, catalog],
-)
-`
-}
-
-func renderMetadataYAML(name string, title string) string {
-	return `name: ` + name + `
-title: ` + title + `
-labels:
-  owner: platform
-  tier: starter
-tags:
-  - starter
-  - local
-`
-}
-
-func renderLocalProfile(name string, title string) string {
-	return `name: Local
-description: Default local profile for ` + title + `.
-default: true
-runtime:
-  suite: ` + name + `
-  repository: localhost:5000/local/` + name + `
-  profileFile: local.yaml
-env:
-  BASE_URL: http://api:8080
-  SUITE_MODE: local
-observability:
-  logs: structured
-  traces: enabled
-  metrics: enabled
-services:
-  api:
-    env:
-      FEATURE_FLAG_SAMPLE: enabled
-`
-}
-
-func renderOpenAPI(title string) string {
-	return `openapi: 3.1.0
-info:
-  title: ` + title + ` API
-  version: 0.1.0
-paths:
-  /health:
-    get:
-      operationId: getHealth
-      summary: Health probe
-      responses:
-        "200":
-          description: healthy
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                  service:
-                    type: string
-`
-}
-
-func renderMockCue() string {
-	return `package catalog
-
-examples: {
-  GetItem: {
-    request: {
-      method: "GET"
-      path:   "/catalog/items/sku-123"
-    }
-    response: {
-      status:    "200"
-      mediaType: "application/json"
-      body: {
-        sku:      "sku-123"
-        name:     "Starter item"
-        price:    42
-        currency: "USD"
-        profile:  string @resolve(path="request.headers.x-suite-profile", fallback="local.yaml")
-      }
-    }
-  }
-}
-`
-}
-
-func renderMockMetadata(name string) string {
-	return `apiVersion: mocks.babelsuite.io/v1alpha1
-kind: MockOperation
-metadata:
-  metadataPath: mock/catalog/get-item.metadata.yaml
-  operationId: get-item
-  sourceArtifact: mock/catalog/get-item.cue
-  suite: ` + name + `
-spec:
-  adapter: rest
-  dispatcher: path
-  resolverUrl: /internal/mock-data/` + name + `/catalog/get-item
-  runtimeUrl: /mocks/rest/` + name + `/catalog/items/sku-123
-`
-}
-
-func renderBootstrapScript() string {
-	return "#!/usr/bin/env bash\nset -euo pipefail\n\necho \"Bootstrapping starter suite assets\"\n"
-}
-
-func renderLoadPlan() string {
-	return `load("@babelsuite/runtime", "traffic")
-
-probe = traffic.user(
-    name="probe",
-    weight=1,
-    wait=traffic.constant(1),
-    tasks=[
-        traffic.task(
-            name="health",
-            request=traffic.get("/health", name="health"),
-            checks=[
-                traffic.threshold("status", "==", 200),
-                traffic.threshold("latency.p95_ms", "<", 500, sampler="health"),
-            ],
-        ),
-    ],
-)
-
-traffic.plan(
-    users=[probe],
-    shape=traffic.stages([
-        traffic.stage(duration="30s", users=5, spawn_rate=2),
-        traffic.stage(duration="1m", users=10, spawn_rate=5),
-        traffic.stage(duration="90s", users=0, spawn_rate=5, stop=True),
-    ]),
-    thresholds=[
-        traffic.threshold("http.error_rate", "<", 0.01),
-        traffic.threshold("http.p95_ms", "<", 500, sampler="health"),
-    ],
-)
-`
-}
-
-func renderDocsReadme(name string, title string) string {
-	return `# ` + title + `
-
-This starter suite was generated by ` + "`babelctl create`" + `.
-
-## What is included
-
-- ` + "`metadata.yaml`" + `: optional suite metadata, labels, and tags
-- ` + "`suite.star`" + `: the runtime topology
-- ` + "`profiles/local.yaml`" + `: a launch profile with runtime env
-- ` + "`api/`" + `: starter contract assets
-- ` + "`mock/`" + `: native mock behavior
-- ` + "`services/`" + `: background infrastructure assets
-- ` + "`tasks/`" + `: short-lived setup jobs
-- ` + "`tests/`" + `: verification assets
-- ` + "`traffic/`" + `: a native traffic plan
-- ` + "`resources/`" + `: passive certs and data assets
-
-## Suggested next steps
-
-1. Replace the sample container image in ` + "`suite.star`" + `.
-2. Adjust the profile env values in ` + "`profiles/local.yaml`" + `.
-3. Replace the starter mock and test assets with your real suite behavior.
-4. Run the suite with ` + "`babelctl run " + name + "`" + ` once the package is available in your environment.
-`
+	// One pass, so a name holding a placeholder is not replaced again.
+	rename := strings.NewReplacer(
+		"tutorial/hello-api", "local/"+name,
+		"hello-api", name,
+		"Hello API", strings.TrimSpace(string(quoted)),
+	)
+	var files []apiclient.SuiteSourceFile
+	err = fs.WalkDir(template, "template", func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		content, err := template.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		files = append(files, apiclient.SuiteSourceFile{
+			Path:    strings.TrimPrefix(path, "template/"),
+			Content: rename.Replace(strings.ReplaceAll(string(content), "\r\n", "\n")),
+		})
+		return nil
+	})
+	return files, err
 }
 
 func normalizeTemplateName(value string) string {
@@ -380,5 +199,6 @@ func printHelp(rt *support.Runtime) {
   babelctl create <name> [destination] [--force] [--title <title>]
   babelctl create template <name> [destination] [--force] [--title <title>]
 
-Create a starter suite template on disk using BabelSuite's native suite layout.`)
+Create a suite on disk to start from: a small service, the mock it calls and a
+test. It runs as generated, once published to a registry.`)
 }

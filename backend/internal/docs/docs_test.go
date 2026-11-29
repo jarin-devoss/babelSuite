@@ -324,8 +324,8 @@ func TestCLIPageDescribesTheRealFlags(t *testing.T) {
 			t.Errorf("cli.md does not describe --%s", name)
 		}
 	}
-	// The options before a command are parsed by hand.
-	global := map[string]bool{"server": true, "output": true, "config": true, "help": true, "version": true}
+	// The options before a command, and create's title, are parsed by hand.
+	global := map[string]bool{"server": true, "output": true, "config": true, "help": true, "version": true, "title": true}
 	for _, match := range regexp.MustCompile(`(?:^|[\s\x60\[])--([a-z][a-z-]+)`).FindAllStringSubmatch(page, -1) {
 		if !real[match[1]] && !global[match[1]] {
 			t.Errorf("cli.md describes --%s, which the CLI does not have", match[1])
