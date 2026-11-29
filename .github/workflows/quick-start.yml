@@ -1,0 +1,56 @@
+name: Quick Start
+
+# Follows docs/getting-started.md on a clean machine, then the first-suite
+# tutorial, so neither can go stale unnoticed.
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "README.md"
+      - "docs/getting-started.md"
+      - "docs/first-suite.md"
+      - "docs/tutorial/**"
+      - "demo/**"
+      - "scripts/**"
+      - ".env.example"
+      - "backend/cmd/server/**"
+      - ".github/workflows/quick-start.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "docs/getting-started.md"
+      - "docs/first-suite.md"
+      - "docs/tutorial/**"
+      - "demo/**"
+      - "scripts/**"
+      - ".env.example"
+      - "backend/cmd/server/**"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  follow:
+    name: Follow the quick start
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Follow docs/getting-started.md and the tutorial
+        run: python -u scripts/check-quick-start.py
