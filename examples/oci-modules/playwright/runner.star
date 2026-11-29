@@ -1,5 +1,5 @@
 load("@babelsuite/runtime", "test")
-load("_shared.star", "SUPPORTED_BROWSERS", "DEVICE_PRESETS", "PLAYWRIGHT_IMAGE", "PLAYWRIGHT_VERSION", "default_exports", "playwright_commands")
+load("_shared.star", "SUPPORTED_BROWSERS", "DEVICE_PRESETS", "PLAYWRIGHT_IMAGE", "PLAYWRIGHT_VERSION", "add_default_reports", "playwright_commands")
 
 def browser_test(
         spec,
@@ -10,7 +10,6 @@ def browser_test(
         env = {},
         collect_traces = True,
         collect_video = False,
-        extra_exports = [],
         image = PLAYWRIGHT_IMAGE,
         playwright_version = PLAYWRIGHT_VERSION):
     nodes = []
@@ -38,10 +37,6 @@ def browser_test(
                 "COLLECT_VIDEO":   str(collect_video).lower(),
             }
 
-            exports = default_exports(test_name) + extra_exports
-            if collect_video:
-                exports.append({"path": "videos/" + test_name, "name": test_name + "-video", "on": "failure"})
-
             node = test.run(
                 name     = test_name,
                 file     = spec,
@@ -49,8 +44,10 @@ def browser_test(
                 after    = after,
                 env      = utils.merge(base_env, env),
                 commands = playwright_commands(spec, browser, "reports/" + test_name + "-junit.xml", version = playwright_version),
-                exports  = exports,
             )
+            add_default_reports(node, test_name)
+            if collect_video:
+                node.export("videos/" + test_name, name = test_name + "-video", on = "failure")
             nodes.append(node)
 
     return nodes
@@ -73,11 +70,9 @@ def a11y_audit(
         env          = {"TARGET_URL": url, "WCAG_LEVEL": wcag_level},
         commands     = playwright_commands("a11y_audit.spec.ts", "chromium", "reports/" + audit_name + ".xml", version = playwright_version),
         fail_on_logs = fail_logs,
-        exports = [
-            {"path": "reports/" + audit_name + ".xml",  "name": audit_name,          "on": "always", "format": "junit"},
-            {"path": "reports/" + audit_name + ".json", "name": audit_name + "-detail", "on": "always"},
-        ],
-    )
+    ) \
+      .export("reports/" + audit_name + ".xml", name = audit_name, format = "junit", on = "always") \
+      .export("reports/" + audit_name + ".json", name = audit_name + "-detail", on = "always")
 
 def visual_diff(
         spec,
@@ -105,10 +100,8 @@ def visual_diff(
                 "PLAYWRIGHT_MODE": "visual",
             },
             fail_on_logs = ["VISUAL_REGRESSION_DETECTED"],
-            exports = [
-                {"path": "snapshots/" + diff_name, "name": diff_name + "-snapshots", "on": "always"},
-                {"path": "diffs/"     + diff_name, "name": diff_name + "-diffs",     "on": "failure"},
-            ],
-        )
+        ) \
+          .export("snapshots/" + diff_name, name = diff_name + "-snapshots", on = "always") \
+          .export("diffs/" + diff_name, name = diff_name + "-diffs", on = "failure")
         nodes.append(node)
     return nodes

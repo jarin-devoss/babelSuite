@@ -158,7 +158,7 @@ func TestResolveTopologyParsesArtifactExportChains(t *testing.T) {
 	suite := Definition{
 		ID:    "artifact-suite",
 		Title: "Artifact Suite",
-		SuiteStar: `smoke = test.run(file="smoke_test.py", image="python:3.12", exports=[{"path": "coverage/*.xml", "name": "go-coverage", "on": "always", "format": "cobertura"}, {"path": "logs/crash.dump", "name": "crash-debug", "on": "failure"}])`,
+		SuiteStar: `smoke = test.run(file="smoke_test.py", image="python:3.12").export("coverage/*.xml", name="go-coverage", format="cobertura", on="always").export("logs/crash.dump", name="crash-debug", on="failure")`,
 	}
 
 	topology, err := ResolveTopology(suite, []Definition{suite})

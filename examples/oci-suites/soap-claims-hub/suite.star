@@ -81,8 +81,8 @@ for claim_type in CLAIM_TYPES:
         after        = traffic_nodes,
         env          = {"CLAIM_TYPE": claim_type, "CLAIM_CODE": CLAIM_TYPE_CODES.get(claim_type, "UNK")},
         fail_on_logs = fail_logs,
-        exports      = [{"path": "reports/" + claim_type + "-junit.xml", "name": "claims-smoke-" + claim_type, "on": "always", "format": "junit"}],
-    ))
+    ) \
+      .export("reports/" + claim_type + "-junit.xml", name="claims-smoke-" + claim_type, format="junit", on="always"))
 
 # ── SOAP fault injection tests ───────────────────────────────────────────────
 for scenario in SOAP_FAULT_SCENARIOS:
@@ -92,8 +92,8 @@ for scenario in SOAP_FAULT_SCENARIOS:
         image   = PYTHON,
         after   = smoke_nodes,
         env     = {"FAULT_SCENARIO": scenario, "SOAP_VERSIONS": ",".join(SOAP_VERSIONS)},
-        exports = [{"path": "reports/fault-" + scenario + ".xml", "name": "fault-" + scenario, "on": "always", "format": "junit"}],
-    )
+    ) \
+      .export("reports/fault-" + scenario + ".xml", name="fault-" + scenario, format="junit", on="always")
 
 # ── legacy mode: archived envelopes are handled as they always were ──────────
 if LEGACY_MODE:
@@ -103,8 +103,8 @@ if LEGACY_MODE:
         image        = PYTHON,
         after        = smoke_nodes,
         fail_on_logs = ["LEGACY_PARSE_ERROR", "ENVELOPE_REJECTED"],
-        exports      = [{"path": "reports/legacy-compat.xml", "name": "legacy-compat", "on": "always", "format": "junit"}],
-    )
+    ) \
+      .export("reports/legacy-compat.xml", name="legacy-compat", format="junit", on="always")
 
 # ── adapter contract: the WSDL's operations, against the bridge ──────────────
 test.run(
@@ -112,5 +112,5 @@ test.run(
     file    = "adapter_contract.py",
     image   = PYTHON,
     after   = smoke_nodes,
-    exports = [{"path": "reports/adapter-contract.xml", "name": "adapter-contract", "on": "always", "format": "junit"}],
-)
+) \
+  .export("reports/adapter-contract.xml", name="adapter-contract", format="junit", on="always")

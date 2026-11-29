@@ -340,7 +340,7 @@ func TestStepPassesWhenAMissingReportIsNotEnforced(t *testing.T) {
 
 // runReportSuite runs a one-step suite on the local Docker backend and returns
 // the finished record.
-func runReportSuite(t *testing.T, exports, script string) ExecutionRecord {
+func runReportSuite(t *testing.T, export, script string) ExecutionRecord {
 	t.Helper()
 	requireDocker(t)
 	source := staticSuiteSource{items: map[string]suites.Definition{
@@ -348,7 +348,7 @@ func runReportSuite(t *testing.T, exports, script string) ExecutionRecord {
 			ID:    "report-run",
 			Title: "Report Run",
 			SuiteStar: `load("@babelsuite/runtime", "test")
-report = test.run(name="report", image="bash:5.2", file="report.sh", exports=[` + exports + `])
+report = test.run(name="report", image="bash:5.2", file="report.sh")` + export + `
 `,
 			SourceFiles: []suites.SourceFile{{Path: "tests/report.sh", Content: script}},
 			Profiles:    []suites.ProfileOption{{FileName: "local.yaml", Default: true}},
@@ -371,7 +371,7 @@ report = test.run(name="report", image="bash:5.2", file="report.sh", exports=[` 
 
 func TestRunFailsWhenTheReportItsStepWroteListsFailures(t *testing.T) {
 	record := runReportSuite(t,
-		`{"path": "reports/junit.xml", "name": "tests", "format": "junit", "on": "always"}`,
+		`.export("reports/junit.xml", name="tests", format="junit", on="always")`,
 		"mkdir -p reports\ncat > reports/junit.xml <<'XML'\n"+junitFiveTwoFailed+"\nXML\necho written\n")
 	if record.Status != "Failed" {
 		t.Fatalf("a step whose report lists failures must fail the run, got %s", record.Status)
@@ -383,7 +383,7 @@ func TestRunFailsWhenTheReportItsStepWroteListsFailures(t *testing.T) {
 
 func TestRunWithAnUnenforcedMissingReportFinishesHealthy(t *testing.T) {
 	record := runReportSuite(t,
-		`{"path": "reports/junit.xml", "name": "tests", "format": "junit", "on": "always", "enforce": False}`,
+		`.export("reports/junit.xml", name="tests", format="junit", on="always", enforce=False)`,
 		"echo no report\n")
 	if record.Status != "Healthy" {
 		t.Fatalf("an unenforced missing report must not fail or stall the run, got %s", record.Status)
