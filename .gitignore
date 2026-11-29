@@ -8,6 +8,9 @@
 Thumbs.db
 
 # Local runtime files
+# Profiles and agent state saved by a local server.
+babelsuite-profiles.yaml
+babelsuite-agents.yaml
 # The live platform settings: the server rewrites this file whenever settings
 # change, so it is per-machine state. Start from demo/configuration.demo.yaml.
 /configuration.yaml
