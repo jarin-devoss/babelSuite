@@ -82,7 +82,7 @@ test.describe('Settings — Registries', () => {
 })
 
 test.describe('Settings — Secrets', () => {
-  test('@docker a global override is stored, shown as sensitive, and injected into a run', async ({ page, api, cleanup }) => {
+  test('@docker a sensitive global override is stored, injected into a run and masked in its logs', async ({ page, api, cleanup }) => {
     const original = await api.settings()
     cleanup.add(restoreSettings(api, original))
 
@@ -101,10 +101,14 @@ test.describe('Settings — Secrets', () => {
     await expect(row).toContainText('sensitive')
     await expect(row).not.toContainText('from-global')
 
-    // And it reaches the step environment of a new run.
+    // It reaches the step environment of a new run, and the log of a step that
+    // prints it hides it. Only the exact value is replaced, so the mask also
+    // shows that the step was given it.
     const runId = await api.launch('ui-env')
     await api.waitForRun(runId)
-    expect((await api.logs(runId)).some((line) => line.includes('GLOBAL_VAR=from-global'))).toBe(true)
+    const logs = await api.logs(runId)
+    expect(logs.some((line) => line.includes('GLOBAL_VAR=********'))).toBe(true)
+    expect(logs.some((line) => line.includes('from-global'))).toBe(false)
   })
 })
 

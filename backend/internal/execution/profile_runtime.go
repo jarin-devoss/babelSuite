@@ -67,6 +67,7 @@ func (s *Service) resolveExecutionRuntimeOverlay(ctx context.Context, suiteID, p
 		Env:          mergeRuntimeMaps(profileRuntime.Env, platformGlobalOverrideEnv(settings)),
 		Services:     cloneServiceMap(profileRuntime.Services),
 		ServiceNames: profileRuntime.ServiceNames,
+		Secrets:      platform.SecretValues(settings),
 	}
 
 	if len(profileRuntime.SecretRefs) > 0 {
@@ -75,6 +76,9 @@ func (s *Service) resolveExecutionRuntimeOverlay(ctx context.Context, suiteID, p
 			return executionRuntimeOverlay{}, err
 		}
 		overlay.SecretEnv = secretEnv
+		for _, value := range secretEnv {
+			overlay.Secrets = append(overlay.Secrets, value)
+		}
 	}
 
 	return overlay, nil
