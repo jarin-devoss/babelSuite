@@ -19,6 +19,7 @@ import (
 	"github.com/babelsuite/babelsuite/internal/environments"
 	"github.com/babelsuite/babelsuite/internal/execution"
 	"github.com/babelsuite/babelsuite/internal/httpserver"
+	"github.com/babelsuite/babelsuite/internal/leader"
 	"github.com/babelsuite/babelsuite/internal/mocking"
 	"github.com/babelsuite/babelsuite/internal/mocking/grpcmock"
 	"github.com/babelsuite/babelsuite/internal/platform"
@@ -322,6 +323,21 @@ func (a *App) Close(ctx context.Context) error {
 		combined = errors.Join(combined, a.primaryStore.Close(ctx))
 	}
 	return combined
+}
+
+// OpenElection opens what picks the one control plane that runs. It has its own
+// connection to the store, and is used before New, so that a standby loads and
+// starts nothing. close ends that connection.
+func OpenElection(cfg Config, owner string) (election *leader.Election, close func(context.Context) error, err error) {
+	driver, err := cfg.databaseDriver()
+	if err != nil {
+		return nil, nil, err
+	}
+	leases, err := newPrimaryStore(driver, cfg)
+	if err != nil {
+		return nil, nil, fmt.Errorf("store: %w", err)
+	}
+	return leader.New(leases, owner), leases.Close, nil
 }
 
 // newPrimaryStore opens the datastore the driver names.

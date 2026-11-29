@@ -54,6 +54,10 @@ func (s *stubStore) SaveFavoritePackage(_ context.Context, _ *domain.FavoritePac
 	return s.err
 }
 func (s *stubStore) RemoveFavoritePackage(_ context.Context, _, _ string) error  { return s.err }
+func (s *stubStore) AcquireLease(_ context.Context, _, owner string, _ time.Duration) (bool, string, error) {
+	return true, owner, s.err
+}
+func (s *stubStore) ReleaseLease(_ context.Context, _, _ string) error { return s.err }
 func (s *stubStore) WriteAuditLog(_ context.Context, _ *domain.AuditEntry) error { return s.err }
 func (s *stubStore) Close(_ context.Context) error                               { return s.err }
 

@@ -71,7 +71,7 @@ func validateRecord(record Record, current []Record, currentID string) error {
 		return errors.New("The selected base profile was not found.")
 	}
 
-	for _, secretRef := range record.SecretRefs {
+	for _, secretRef := range append(append([]SecretReference{}, record.SecretRefs...), stepSecretRefs(record.YAML)...) {
 		if secretRef.Key == "" || secretRef.Provider == "" || secretRef.Ref == "" {
 			return errors.New("Secret references need a key, provider, and reference.")
 		}

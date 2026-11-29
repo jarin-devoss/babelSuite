@@ -212,38 +212,19 @@ Traces and metrics export from both the control plane and the frontend via OTLP.
 
 ## Quick Start
 
-**Prerequisites:** Go 1.26+, Node.js 20.19+, Docker, MongoDB
+With Docker, Go 1.26+, Node.js 20.19+ and Python 3 with PyYAML:
 
 ```bash
-# 1. Clone
-git clone https://github.com/jarin-devoss/babelSuite.git
-cd babelSuite
-
-# 2. Start the control plane (port 8090)
-cd backend && go run ./cmd/server
-
-# 3. Start the UI (port 5173) — open a new terminal
-cd frontend && npm install && npm run dev
+cp .env.example .env
+docker compose --env-file .env -f demo/docker-compose.yml up -d
+python demo/bootstrap.py
+cd backend && go run ./cmd/server          # then, in a second terminal:
+cd frontend && npm install && npm run dev  # http://localhost:5173
 ```
 
-Open [http://localhost:5173](http://localhost:5173) and sign in:
-
-| Field    | Value                    |
-|----------|--------------------------|
-| Email    | `admin@babelsuite.test`  |
-| Password | `admin`                  |
-
-Populate the catalog with the bundled example suites:
-
-```bash
-python scripts/push-to-zot.py
-```
-
-Then open `/catalog`, pick a suite, select a profile, and launch your first run. Launching asks three questions — which suite, which profile, which backend:
+[Getting Started](docs/getting-started.md) walks through it, up to a passing run. Then [write your first suite](docs/first-suite.md).
 
 ![The new execution dialog: suite, profile and backend selection over the recent runs list](docs/images/new-execution.png)
-
-See the [Getting Started guide](https://jarin-devoss.github.io/babelSuite/getting-started) for full environment variable setup, PostgreSQL, Redis, remote agents, and SSO.
 
 ---
 

@@ -332,3 +332,29 @@ func TestCLIPageDescribesTheRealFlags(t *testing.T) {
 		}
 	}
 }
+
+// The tutorial page shows each of its finished files as it is.
+func TestTheTutorialShowsItsFiles(t *testing.T) {
+	page := read(t, "docs/first-suite.md")
+	checked := 0
+	err := filepath.WalkDir(filepath.Join(root, "docs", "tutorial", "hello-api"), func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		rel, err := filepath.Rel(root, path)
+		if err != nil {
+			return err
+		}
+		checked++
+		if content := strings.TrimRight(read(t, rel), "\n"); !strings.Contains(page, content) {
+			t.Errorf("first-suite.md does not show %s as it is", filepath.ToSlash(rel))
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if checked == 0 {
+		t.Fatal("no tutorial file was found")
+	}
+}

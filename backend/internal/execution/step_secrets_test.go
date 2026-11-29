@@ -11,8 +11,8 @@ import (
 // A secret under services.<step> reaches that step's container and no other,
 // and is hidden in what the run records like any secret.
 func TestAStepSecretReachesOnlyItsStep(t *testing.T) {
-	t.Setenv("SIGNING_KEY", "only-for-the-api")
-	t.Setenv("SHARED_TOKEN", "for-every-container")
+	t.Setenv("BABELSUITE_SECRET_SIGNING_KEY", "only-for-the-api")
+	t.Setenv("BABELSUITE_SECRET_SHARED_TOKEN", "for-every-container")
 	profileService, _ := servicesSuite(t, `api = service.run(name="api", image="busybox")
 tests = test.run(name="tests", image="busybox", after=[api])
 `, `secretRefs:

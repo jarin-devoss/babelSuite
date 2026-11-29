@@ -654,6 +654,7 @@ func (s *Service) runNode(ctx context.Context, executionID string, suite *suites
 		PublishPorts:   pluginHostPortRefs(suite)[node.Name],
 		ServiceHosts:   s.sidecarServiceHosts(executionID, suite, node),
 		MockHosts:      sidecarMockHosts(suite, node),
+		Redact:         s.maskerFor(executionID).mask,
 		StreamMocks:    streamMocksOf(suite),
 		Hardened:       suiteHardened(suite, node),
 		Node: runner.StepNode{

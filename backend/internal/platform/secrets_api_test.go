@@ -60,19 +60,22 @@ func secretsServer(t *testing.T) (*FileStore, func(method, body string, admin bo
 
 func TestSettingsAPINeverReturnsASecret(t *testing.T) {
 	_, call := secretsServer(t)
-	for label, admin := range map[string]bool{"a signed-in user": false, "an admin": true} {
-		response := call(http.MethodGet, "", admin)
-		if response.Code != http.StatusOK {
-			t.Fatalf("%s: GET = %d %s", label, response.Code, response.Body)
+	// The settings are an admin's: agent addresses, registry URLs and values not
+	// marked sensitive are not for every signed-in user.
+	if response := call(http.MethodGet, "", false); response.Code != http.StatusForbidden {
+		t.Errorf("a signed-in user: GET = %d %s, want 403", response.Code, response.Body)
+	}
+	response := call(http.MethodGet, "", true)
+	if response.Code != http.StatusOK {
+		t.Fatalf("an admin: GET = %d %s", response.Code, response.Body)
+	}
+	for _, secret := range secretValues {
+		if strings.Contains(response.Body.String(), secret) {
+			t.Errorf("an admin was sent %q", secret)
 		}
-		for _, secret := range secretValues {
-			if strings.Contains(response.Body.String(), secret) {
-				t.Errorf("%s was sent %q", label, secret)
-			}
-		}
-		if !strings.Contains(response.Body.String(), "http://proxy:8080") {
-			t.Errorf("%s: a value not marked sensitive must still be shown", label)
-		}
+	}
+	if !strings.Contains(response.Body.String(), "http://proxy:8080") {
+		t.Error("a value not marked sensitive must still be shown")
 	}
 }
 
@@ -155,8 +158,10 @@ func TestUnmarkingAnOverrideDoesNotRevealIt(t *testing.T) {
 }
 
 func TestSecretReferencesAreKeptAndResolved(t *testing.T) {
-	t.Setenv("TEST_ZOT_TOKEN", "from-env")
-	keyFile := filepath.Join(t.TempDir(), "smtp")
+	t.Setenv("BABELSUITE_SECRET_ZOT", "from-env")
+	dir := t.TempDir()
+	t.Setenv("BABELSUITE_SECRET_DIR", dir)
+	keyFile := filepath.Join(dir, "smtp")
 	if err := os.WriteFile(keyFile, []byte("from-file\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -165,7 +170,7 @@ func TestSecretReferencesAreKeptAndResolved(t *testing.T) {
 	if err := json.Unmarshal(call(http.MethodGet, "", true).Body.Bytes(), &payload); err != nil {
 		t.Fatal(err)
 	}
-	payload.Registries[0].Secret = "${env:TEST_ZOT_TOKEN}"
+	payload.Registries[0].Secret = "${env:BABELSUITE_SECRET_ZOT}"
 	payload.Notifications.SMTP.Password = "${file:" + filepath.ToSlash(keyFile) + "}"
 	body, err := json.Marshal(payload)
 	if err != nil {
@@ -175,7 +180,7 @@ func TestSecretReferencesAreKeptAndResolved(t *testing.T) {
 	if saved.Code != http.StatusOK {
 		t.Fatalf("PUT = %d %s", saved.Code, saved.Body)
 	}
-	if !strings.Contains(saved.Body.String(), "${env:TEST_ZOT_TOKEN}") {
+	if !strings.Contains(saved.Body.String(), "${env:BABELSUITE_SECRET_ZOT}") {
 		t.Error("a reference is only a name, and must be shown")
 	}
 	settings, err := store.Load()
@@ -191,10 +196,14 @@ func TestSecretReferencesAreKeptAndResolved(t *testing.T) {
 }
 
 func TestAnUnreadableSecretReferenceIsRefused(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("BABELSUITE_SECRET_DIR", dir)
+	missing := filepath.ToSlash(dir) + "/none"
 	_, call := secretsServer(t)
 	for reference, want := range map[string]string{
-		"${env:TEST_NOT_SET_ANYWHERE}": "registries[zot].secret: the environment variable TEST_NOT_SET_ANYWHERE is not set",
-		"${file:/no/such/secret}":      "registries[zot].secret: the file /no/such/secret cannot be read",
+		"${env:BABELSUITE_SECRET_NOT_SET}": "registries[zot].secret: the environment variable BABELSUITE_SECRET_NOT_SET is not set",
+		"${file:" + missing + "}":          "registries[zot].secret: the file " + missing + " cannot be read",
+		"${env:JWT_SECRET}":                "registries[zot].secret: only variables starting BABELSUITE_SECRET_ can be referred to",
 	} {
 		var payload PlatformSettings
 		if err := json.Unmarshal(call(http.MethodGet, "", true).Body.Bytes(), &payload); err != nil {
@@ -208,6 +217,30 @@ func TestAnUnreadableSecretReferenceIsRefused(t *testing.T) {
 		response := call(http.MethodPut, string(body), true)
 		if response.Code != http.StatusBadRequest || !strings.Contains(response.Body.String(), want) {
 			t.Errorf("%s: PUT = %d %s, want 400 naming the field", reference, response.Code, response.Body)
+		}
+	}
+}
+
+// The plugin list carries each plugin's Lua source.
+func TestOnlyAnAdminListsPlugins(t *testing.T) {
+	store := NewFileStore(filepath.Join(t.TempDir(), "configuration.yaml"))
+	if err := store.Save(secretSettings()); err != nil {
+		t.Fatal(err)
+	}
+	jwt := auth.NewJWT("test-secret")
+	mux := http.NewServeMux()
+	NewHandler(store, jwt).Register(mux)
+	for admin, want := range map[bool]int{false: http.StatusForbidden, true: http.StatusOK} {
+		token, _, err := jwt.Sign("user-1", "workspace-1", admin, nil, "password")
+		if err != nil {
+			t.Fatal(err)
+		}
+		request := httptest.NewRequest(http.MethodGet, "/api/v1/platform-settings/plugins", nil)
+		request.Header.Set("Authorization", "Bearer "+token)
+		response := httptest.NewRecorder()
+		mux.ServeHTTP(response, request)
+		if response.Code != want {
+			t.Errorf("admin=%v: GET = %d %s, want %d", admin, response.Code, response.Body, want)
 		}
 	}
 }

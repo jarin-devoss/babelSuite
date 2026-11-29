@@ -516,3 +516,30 @@ func (s *Store) SetTemporaryPassword(ctx context.Context, userID, passHash strin
 	}
 	return nil
 }
+
+// AcquireLease takes the row only when it is this owner's or has run out, timed
+// by the database's clock so that replicas need not agree on theirs.
+func (s *Store) AcquireLease(ctx context.Context, name, owner string, ttl time.Duration) (bool, string, error) {
+	result, err := s.pool.Exec(ctx,
+		`INSERT INTO leases (name, owner, expires_at) VALUES ($1, $2, now() + $3 * interval '1 millisecond')
+		 ON CONFLICT (name) DO UPDATE SET owner = EXCLUDED.owner, expires_at = EXCLUDED.expires_at
+		 WHERE leases.owner = EXCLUDED.owner OR leases.expires_at <= now()`,
+		name, owner, ttl.Milliseconds(),
+	)
+	if err != nil {
+		return false, "", wrap(err)
+	}
+	if result.RowsAffected() == 1 {
+		return true, owner, nil
+	}
+	var holder string
+	if err := s.pool.QueryRow(ctx, `SELECT owner FROM leases WHERE name = $1`, name).Scan(&holder); err != nil {
+		return false, "", wrap(err)
+	}
+	return false, holder, nil
+}
+
+func (s *Store) ReleaseLease(ctx context.Context, name, owner string) error {
+	_, err := s.pool.Exec(ctx, `DELETE FROM leases WHERE name = $1 AND owner = $2`, name, owner)
+	return wrap(err)
+}

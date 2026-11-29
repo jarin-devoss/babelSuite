@@ -1,5 +1,5 @@
 import { Api } from '../../api/client'
-import { knownBug, test, expect } from '../../fixtures'
+import { test, expect } from '../../fixtures'
 import { HomePage } from '../../pages/HomePage'
 
 // This whole file runs signed in as the non-admin user (see the rbac project).
@@ -53,12 +53,9 @@ test.describe('A non-admin user against the API', () => {
     await user.dispose()
   })
 
+  // The list carries each plugin's Lua source, so it is an admin's, as
+  // docs/plugins.md says of every plugin endpoint but check and validate.
   test('cannot list the registered plugins and their Lua source', async ({ api, cleanup }) => {
-    // E-N15: docs/plugins.md says every plugin endpoint but check and validate
-    // needs an admin session, yet the list (which carries each plugin's Lua
-    // source) answers 200 to any signed-in user.
-    knownBug('E-N15: the plugin list is readable by any user')
-
     const original = await api.settings()
     cleanup.add(async () => {
       await api.putSettings(original)

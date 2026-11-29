@@ -145,6 +145,14 @@ func (s *cacheStore) ConsumePasswordResetToken(ctx context.Context, tokenHash, n
 	return s.base.ConsumePasswordResetToken(ctx, tokenHash, newPassHash)
 }
 
+func (s *cacheStore) AcquireLease(ctx context.Context, name, owner string, ttl time.Duration) (bool, string, error) {
+	return s.base.AcquireLease(ctx, name, owner, ttl)
+}
+
+func (s *cacheStore) ReleaseLease(ctx context.Context, name, owner string) error {
+	return s.base.ReleaseLease(ctx, name, owner)
+}
+
 func (s *cacheStore) WriteAuditLog(ctx context.Context, entry *domain.AuditEntry) error {
 	return s.base.WriteAuditLog(ctx, entry)
 }

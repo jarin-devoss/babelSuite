@@ -117,7 +117,8 @@ func (w *Worker) runAssignment(ctx context.Context, request StepRequest) {
 	completeErr := ""
 	if runErr != nil {
 		completeErr = runErr.Error()
-		span.SetStatus(codes.Error, completeErr)
+		// Not the message: it may hold a secret, and this agent does not know which.
+		span.SetStatus(codes.Error, "step failed")
 	}
 	if runErr == nil && jobCtx.Err() != nil {
 		completeErr = jobCtx.Err().Error()

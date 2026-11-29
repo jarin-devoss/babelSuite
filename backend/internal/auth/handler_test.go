@@ -384,6 +384,12 @@ func (s *stubStore) ConsumePasswordResetToken(_ context.Context, _, _ string) er
 	return nil
 }
 
+func (s *stubStore) AcquireLease(_ context.Context, _, owner string, _ time.Duration) (bool, string, error) {
+	return true, owner, nil
+}
+
+func (s *stubStore) ReleaseLease(_ context.Context, _, _ string) error { return nil }
+
 func (s *stubStore) WriteAuditLog(_ context.Context, _ *domain.AuditEntry) error {
 	return nil
 }

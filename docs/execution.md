@@ -86,7 +86,7 @@ How it is decided:
 - On start, and every few seconds after, a control plane ends every unfinished execution whose lease has expired and that it does not own itself. A control plane shutting down in an orderly way ends its own the same moment.
 - Executions, their events and logs are kept in the primary store with the workspace that started them, so a restarted control plane lists them again for the same workspace.
 
-A second control plane on the same store lists the executions saved before it started, and ends those whose owner is gone. It does not see another control plane's progress live, and it cannot take over its work: see [Operations](operations.md#kubernetes-deployment-helm).
+Only one control plane runs on a store at a time. Another one started on it stands by, and reads the saved executions only when it takes over: see [Operations](operations.md#one-running-control-plane-and-standbys).
 
 On start the control plane also removes what runs it no longer drives left on its Docker host (containers, networks, volumes) and the workspace directories of finished runs. Set `BABELSUITE_REAP_ON_START=false` to turn that off. A run whose control plane is alive is never touched; see [Zombie Detection](environments.md#zombie-detection).
 
