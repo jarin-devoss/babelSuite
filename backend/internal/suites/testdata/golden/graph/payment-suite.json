@@ -167,6 +167,36 @@
       "sourceVersion": "workspace"
     },
     {
+      "id": "payment-rule-coverage",
+      "name": "payment-rule-coverage",
+      "kind": "test",
+      "variant": "test.run",
+      "image": "python:3.12-alpine",
+      "file": "payment_rule_coverage.py",
+      "commands": [
+        "pip install --quiet --no-cache-dir coverage==7.6.1",
+        "python -m coverage run --include=payment_api.py payment_rule_coverage.py || failed=1",
+        "python -m coverage xml -o reports/coverage.xml",
+        "test -z \"$failed\""
+      ],
+      "dependsOn": [
+        "payment-api-ready"
+      ],
+      "artifactExports": [
+        {
+          "path": "reports/coverage.xml",
+          "name": "payment-coverage",
+          "on": "always",
+          "format": "cobertura"
+        }
+      ],
+      "level": 6,
+      "sourceSuiteId": "payment-suite",
+      "sourceSuiteTitle": "# Payment Suite",
+      "sourceRepository": "workspace/payment-suite",
+      "sourceVersion": "workspace"
+    },
+    {
       "id": "checkout-baseline",
       "name": "checkout-baseline",
       "kind": "traffic",
@@ -219,6 +249,13 @@
       },
       "dependsOn": [
         "infra_ready"
+      ],
+      "artifactExports": [
+        {
+          "path": "reports/checkout-load.json",
+          "name": "checkout-load",
+          "on": "always"
+        }
       ],
       "level": 7,
       "sourceSuiteId": "payment-suite",

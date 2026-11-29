@@ -10,6 +10,7 @@ stripe-mock ── payment-api ── payment-api-ready ── payment-api is an
                                                    ├── checkout-smoke
                                                    ├── refund-regression
                                                    └── reconcile-<currency>   (one per currency)
+payment-api-ready ── payment-rule-coverage
 ```
 
 ## What breaks it
@@ -17,6 +18,16 @@ stripe-mock ── payment-api ── payment-api-ready ── payment-api is an
 A payment is posted to the ledger only when the processor authorized it: the `if code == AUTHORIZED:` line in `tasks/payment_api.py`. Take that line out (`if True:`) and the `reconcile-*` steps fail, because the ledger no longer matches the payments, and `checkout-smoke` fails, because a payment parked for review must leave the ledger untouched.
 
 A refund larger than what is left of a payment is refused (422). Remove that check and `refund-regression` fails.
+
+## What it exports
+
+| Step | File | What the run shows |
+|---|---|---|
+| `checkout-smoke`, `refund-regression`, `reconcile-<currency>` | JUnit | pass and fail counts; a failure fails the step |
+| `checkout-baseline` / `checkout-stress` | `reports/checkout-load.json` | the load report: requests, error rate, latency percentiles and each stage |
+| `payment-rule-coverage` | `reports/coverage.xml` (Cobertura) | how much of `payment_api.py` its own rules ran |
+
+Each is declared with `.export()` after its step in `suite.star`.
 
 ## Profiles
 
@@ -34,7 +45,7 @@ A refund larger than what is left of a payment is refused (422). Remove that che
 | `suite.star` | The topology: mock, service, wait step, traffic, tests. |
 | `tasks/payment_api.py` | The payment service (standard library only). |
 | `mock/wiremock/stripe/` | The card processor's answers, by the request's `status`. |
-| `tests/` | `checkout_smoke.py`, `refund_regression.py`, `reconcile_smoke.py`. |
+| `tests/` | `checkout_smoke.py`, `refund_regression.py`, `reconcile_smoke.py`, `payment_rule_coverage.py`. |
 | `traffic/checkout.star` | The load plan, aimed at `payment-api`. |
 
 ## Running
