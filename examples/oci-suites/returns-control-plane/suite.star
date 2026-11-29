@@ -56,7 +56,7 @@ smoke = test.run(
     file                = "refund_smoke.py",
     after               = [returns_smoke],
 ) \
-  .export("reports/junit.xml", name="refund-tests", format="junit", on="always")
+  .export("reports/refund-tests.json", name="refund-tests", format="ctrf", on="always")
 
 # on_failure= — rollback only runs if the smoke test fails
 rollback = test.run(

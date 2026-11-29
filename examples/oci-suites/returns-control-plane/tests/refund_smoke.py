@@ -3,7 +3,6 @@ import os
 import sys
 import urllib.error
 import urllib.request
-from xml.sax.saxutils import escape
 
 API = os.environ.get("API_URL", "http://refund-worker:8080")
 cases = []
@@ -39,19 +38,13 @@ def check(name, fn):
 
 
 def finish(path, suite):
-    """Writes the JUnit report for the checks that ran, and exits non-zero if one failed."""
+    """Writes the CTRF report for the checks that ran, and exits non-zero if one failed."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    failed = [case for case in cases if case[1]]
-    lines = ['<?xml version="1.0" encoding="UTF-8"?>',
-             '<testsuite name="%s" tests="%d" failures="%d" errors="0" skipped="0">' % (escape(suite), len(cases), len(failed))]
-    for name, error in cases:
-        if error:
-            lines.append('<testcase classname="%s" name="%s"><failure message="%s"/></testcase>' % (escape(suite), escape(name), escape(error, {'"': "&quot;"})))
-        else:
-            lines.append('<testcase classname="%s" name="%s"/>' % (escape(suite), escape(name)))
-    lines.append("</testsuite>")
+    tests = [dict({"name": name, "status": "failed" if error else "passed", "duration": 0}, **({"message": error} if error else {})) for name, error in cases]
+    failed = sum(1 for test in tests if test["status"] == "failed")
+    summary = {"tests": len(tests), "passed": len(tests) - failed, "failed": failed, "skipped": 0, "pending": 0, "other": 0}
     with open(path, "w", encoding="utf-8") as handle:
-        handle.write("\n".join(lines))
+        json.dump({"results": {"tool": {"name": suite}, "summary": summary, "tests": tests}}, handle, indent=2)
     sys.exit(1 if failed else 0)
 
 
@@ -87,4 +80,4 @@ def an_unknown_return_is_a_404():
 check("a reviewer can approve a held return, once", a_reviewer_can_approve_a_held_return)
 check("a return that was refunded at once cannot be approved", an_instant_refund_cannot_be_approved_again)
 check("an unknown return is a 404", an_unknown_return_is_a_404)
-finish("reports/junit.xml", "refund-smoke")
+finish("reports/refund-tests.json", "refund-smoke")
