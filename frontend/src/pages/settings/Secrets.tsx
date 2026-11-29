@@ -334,6 +334,7 @@ export default function Secrets() {
               <label>Value</label>
               <textarea
                 value={panelOverride.override.value}
+                placeholder={panelOverride.override.sensitive ? 'Leave blank to keep the stored value' : ''}
                 onChange={(e) => updateOverrideField('value', e.target.value)}
                 rows={4}
               />

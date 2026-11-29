@@ -431,7 +431,7 @@ func platformGlobalOverrideEnv(settings *platform.PlatformSettings) map[string]s
 		if key == "" {
 			continue
 		}
-		env[key] = override.Value
+		env[key] = platform.ResolveSecret(override.Value)
 	}
 	if len(env) == 0 {
 		return nil
@@ -684,7 +684,7 @@ func (r platformSecretResolver) resolveLocal(ref profiles.SecretReference) (stri
 	if r.settings != nil {
 		for _, override := range r.settings.Secrets.GlobalOverrides {
 			if strings.EqualFold(strings.TrimSpace(override.Key), key) {
-				return override.Value, nil
+				return platform.ResolveSecret(override.Value), nil
 			}
 		}
 	}

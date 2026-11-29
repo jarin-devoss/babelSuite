@@ -163,6 +163,20 @@ grafana:
     namespace: ""             # deploy into a specific namespace (e.g. monitoring)
     additionalLabels: {}
 
+## ── Extra environment, volumes ──────────────────────────────────────────────
+## For secrets configuration.yaml refers to as ${env:NAME} or ${file:/path}.
+extraEnv: []
+# - name: ZOT_TOKEN
+#   valueFrom:
+#     secretKeyRef: {name: registry-credentials, key: token}
+extraVolumes: []
+# - name: smtp
+#   secret: {secretName: smtp-password}
+extraVolumeMounts: []
+# - name: smtp
+#   mountPath: /run/secrets/smtp
+#   readOnly: true
+
 ## ── Platform configuration volume ───────────────────────────────────────────
 ## Mount a ConfigMap or Secret as /config so the server can read
 ## configuration.yaml, profiles, and agent-runtime files.

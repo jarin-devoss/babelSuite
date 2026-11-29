@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/babelsuite/babelsuite/internal/privatefile"
 )
 
 var ErrRuntimeNotFound = errors.New("agent runtime not found")
@@ -71,5 +73,5 @@ func (s *FileRuntimeStore) Save(state *RuntimeState) error {
 		}
 	}
 
-	return os.WriteFile(s.path, data, 0o644)
+	return privatefile.Write(s.path, data)
 }

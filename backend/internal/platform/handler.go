@@ -50,9 +50,7 @@ func (h *Handler) getSettings(w http.ResponseWriter, r *http.Request) {
 		httpserver.WriteError(w, http.StatusInternalServerError, "Could not load platform settings.")
 		return
 	}
-	out := *settings
-	out.Notifications.SMTP.Password = ""
-	httpserver.WriteJSON(w, http.StatusOK, out)
+	httpserver.WriteJSON(w, http.StatusOK, redactSettings(settings))
 }
 
 func (h *Handler) updateSettings(w http.ResponseWriter, r *http.Request) {
@@ -62,16 +60,21 @@ func (h *Handler) updateSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Preserve existing SMTP password when client sends an empty string (never echoed back).
-	if settings.Notifications.SMTP.Password == "" {
-		existing, err := h.store.Load()
-		if err == nil && existing != nil {
-			settings.Notifications.SMTP.Password = existing.Notifications.SMTP.Password
-		}
+	// Saving over settings that cannot be read would blank every secret the
+	// editor was never sent.
+	stored, err := h.store.Load()
+	if err != nil {
+		httpserver.WriteError(w, http.StatusInternalServerError, "Could not load platform settings.")
+		return
 	}
 
 	normalize(&settings)
+	keepStoredSecrets(&settings, stored)
 	if err := validate(&settings); err != nil {
+		httpserver.WriteError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if err := checkSecretReferences(&settings); err != nil {
 		httpserver.WriteError(w, http.StatusBadRequest, err.Error())
 		return
 	}
@@ -80,9 +83,7 @@ func (h *Handler) updateSettings(w http.ResponseWriter, r *http.Request) {
 		httpserver.WriteError(w, http.StatusInternalServerError, "Could not save platform settings.")
 		return
 	}
-	out := settings
-	out.Notifications.SMTP.Password = ""
-	httpserver.WriteJSON(w, http.StatusOK, out)
+	httpserver.WriteJSON(w, http.StatusOK, redactSettings(&settings))
 }
 
 func (h *Handler) syncRegistry(w http.ResponseWriter, r *http.Request) {
@@ -327,18 +328,3 @@ func (h *Handler) validatePluginConfig(w http.ResponseWriter, r *http.Request) {
 	httpserver.WriteJSON(w, http.StatusOK, map[string]any{"valid": true})
 }
 
-// redactSettings returns a shallow copy of settings with all secret fields zeroed out.
-func redactSettings(s *PlatformSettings) *PlatformSettings {
-	if s == nil {
-		return nil
-	}
-	out := *s
-	out.Secrets = SecretsConfig{}
-	out.Registries = make([]OCIRegistry, len(s.Registries))
-	for i, reg := range s.Registries {
-		reg.Secret = ""
-		out.Registries[i] = reg
-	}
-	out.Notifications.SMTP.Password = ""
-	return &out
-}
