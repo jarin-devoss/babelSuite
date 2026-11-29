@@ -26,6 +26,28 @@ go build \
   -o babelctl ./backend/cmd/ctl
 ```
 
+## All Commands
+
+<!-- generated:commands -->
+
+| Command | What it does |
+|---------|--------------|
+| `babelctl login` | Sign in and persist a local session |
+| `babelctl logout` | Clear the saved session token |
+| `babelctl whoami` | Show the current signed-in user |
+| `babelctl catalog list \| inspect <package>` | Browse packages discovered from configured registries |
+| `babelctl create <name> [destination]` | Create a starter suite template on disk |
+| `babelctl suites list \| get <suite> \| inspect <suite>` | List and inspect available suites |
+| `babelctl profiles list <suite>` | List suite-scoped launch profiles |
+| `babelctl runs list \| get <id>` | List executions and inspect execution details |
+| `babelctl run <suite\|repository[:tag]> [--profile <profile.yaml>]` | Create a new execution |
+| `babelctl fork <suite\|repository[:tag]> [destination]` | Write an inspectable suite to a local folder |
+| `babelctl environments list \| reap <id> \| reap-all` | List and clean up managed environments |
+| `babelctl config [show] \| set <key> <value> \| get <key>` | View or update local CLI configuration (server URL, token) |
+| `babelctl version` | Print the CLI version label |
+
+<!-- /generated:commands -->
+
 ---
 
 ## Global Options
@@ -36,7 +58,7 @@ These flags are accepted before any command:
 |------|---------|-------------|
 | `--server <url>` | `http://localhost:8090` | Control-plane URL |
 | `--output text\|json` | `text` | Output format |
-| `--config <path>` | `~/.babelsuite/config.yaml` | Local config file |
+| `--config <path>` | `~/.babelsuite/config.json` | Local config file |
 
 ---
 
@@ -45,11 +67,11 @@ These flags are accepted before any command:
 ### `login`
 
 ```bash
-babelctl login
-babelctl --server https://babelsuite.example.com login
+babelctl login --email you@example.com --password "$BABELSUITE_PASSWORD"
+babelctl --server https://babelsuite.example.com login --email you@example.com --password "$BABELSUITE_PASSWORD"
 ```
 
-Prompts for email and password, obtains a JWT, and persists it to the local config file. Subsequent commands use this token automatically.
+Both `--email` and `--password` are required: nothing is prompted for. It obtains a JWT, and persists it to the local config file. Subsequent commands use this token automatically.
 
 ### `logout`
 
@@ -76,6 +98,7 @@ Prints the currently authenticated user (email, workspace ID, admin flag).
 
 ```bash
 babelctl catalog list
+babelctl catalog list --kind suite --starred
 babelctl --output json catalog list
 ```
 
@@ -153,23 +176,21 @@ babelctl runs get run-abc123
 
 Prints full execution details including per-step status, duration, and any evaluation results.
 
-### `run <suite|ref> [--profile <file>]`
+### `run <suite|ref> [--profile <name>]`
 
 ```bash
 babelctl run payment-suite
-babelctl run localhost:5000/qa/payment-suite:v2.0 --profile ./local.yaml
+babelctl run localhost:5000/qa/payment-suite:v2.0 --profile ci.yaml
 babelctl --output json run payment-suite
 ```
 
-Creates a new execution. Optionally supply a profile YAML to override environment variables and step parameters.
+Creates a new execution and prints its id. `--profile` is the file name of one of the suite's profiles, not a path to a file of yours; without it the suite's default profile is used. Follow the run with `babelctl runs get <id>`.
 
 **Flags:**
 
 | Flag | Description |
 |------|-------------|
-| `--profile <path>` | Path to a YAML profile file |
-| `--backend <id>` | Override the execution backend |
-| `--watch` | Stream live logs until the execution completes |
+| `--profile <name>` | One of the suite's profiles, such as `ci.yaml` |
 
 ### `fork <suite|ref> [destination]`
 
@@ -228,16 +249,18 @@ Prints the CLI version label (e.g. `babelctl v1.2.3`).
 
 The local config file stores the server URL and session token. Default location:
 
-- Linux/macOS: `~/.babelsuite/config.yaml`
-- Windows: `%USERPROFILE%\.babelsuite\config.yaml`
+- Linux/macOS: `~/.babelsuite/config.json`
+- Windows: `%USERPROFILE%\.babelsuite\config.json`
 
 Override with `--config <path>` or `BABELSUITE_CONFIG` environment variable.
 
 Example:
 
-```yaml
-server: https://babelsuite.example.com
-token: eyJhbGciOiJIUzI1NiJ9...
+```json
+{
+  "server": "https://babelsuite.example.com",
+  "token": "eyJhbGciOiJIUzI1NiJ9..."
+}
 ```
 
 ---

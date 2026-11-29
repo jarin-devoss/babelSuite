@@ -29,6 +29,7 @@ nav:
     - Mocking Reference: mocking-reference.md
     - Execution: execution.md
     - Agents: agents.md
+    - Backends: backends.md
     - Environments: environments.md
     - Cron Jobs: cron-jobs.md
   - Interfaces:

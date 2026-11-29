@@ -164,6 +164,7 @@ The control plane exposes readiness checks around execution dependencies:
 - `cache` — Redis availability (optional)
 - `platform` — platform settings readable
 - `profiles` — profile store available
+- `catalog` — the suite catalog has been read once
 - `agents` — at least one registered agent, when agent backends are configured
 
 See [Operations](operations.md) for the full health endpoint reference.

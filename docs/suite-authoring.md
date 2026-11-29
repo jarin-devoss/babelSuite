@@ -89,7 +89,7 @@ the node's default id and is how `after=[...]` refers to it — but the call is
 what creates the node.
 
 See [Runtime Library](runtime-library.md#how-the-parser-works) for the detail,
-including why `env.get()` cannot read the active profile.
+including how `env.get()` reads the active profile.
 
 ### `load()` statements
 
@@ -194,7 +194,7 @@ Supported controls:
 - `expect_logs=["...", "..."]`
 - `fail_on_logs="..."`
 - `fail_on_logs=["...", "..."]`
-- `continue_on_failure=true`
+- `continue_on_failure=True`
 - `reset_mocks=[billing_mock]`
 
 For rollback or contingency branches, use `on_failure=[node]`:

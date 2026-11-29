@@ -123,7 +123,7 @@ worker = service.run(
 )
 ```
 
-`commands=` is available as an inline alternative to a separate `file=` script — the commands are encoded into a `BABELSUITE_SCRIPT` environment variable and executed inside the container via `/bin/sh -e`. See the [CI_SCRIPT injection](#ci_script-injection) section below.
+`commands=` is available as an inline alternative to a separate `file=` script — the commands are encoded into a `BABELSUITE_SCRIPT` environment variable and executed inside the container via `/bin/sh -e`. See [How a step's script runs](#how-a-steps-script-runs) below.
 
 `service(...)` is intentionally rejected. Use one of the explicit `service.*` forms.
 
@@ -173,7 +173,7 @@ build = task.run(
 
 `task.run` resolves `file=` relative to `tasks/`, so `file="seed.sh"` means `./tasks/seed.sh`.
 
-Both `file=` and `commands=` execute via the [CI_SCRIPT injection](#ci_script-injection) mechanism — see that section for interpreter inference and environment details.
+Both `file=` and `commands=` execute as described in [How a step's script runs](#how-a-steps-script-runs), which covers interpreter inference and the environment.
 
 ### `test`
 
@@ -201,7 +201,7 @@ ping = test.run(
 
 `test.run` resolves `file=` relative to `tests/`, so `file="go/smoke_test.go"` means `./tests/go/smoke_test.go`.
 
-Both `file=` and `commands=` execute via the [CI_SCRIPT injection](#ci_script-injection) mechanism — see that section for interpreter inference and environment details.
+Both `file=` and `commands=` execute as described in [How a step's script runs](#how-a-steps-script-runs), which covers interpreter inference and the environment.
 
 ### `traffic`
 
@@ -591,7 +591,7 @@ The parser extracts these topology fields from recognized statements:
 | `expect_exit=0` | expected process exit code |
 | `expect_logs="..."` or `expect_logs=["...", "..."]` | required log/output matches |
 | `fail_on_logs="..."` or `fail_on_logs=["...", "..."]` | forbidden log/output matches |
-| `continue_on_failure=true` | mark the node failed but let normal downstream nodes continue |
+| `continue_on_failure=True` | mark the node failed but let normal downstream nodes continue |
 
 The variable name is the default node ID. Use `name=` or `id=` only when you need an explicit override.
 
@@ -722,7 +722,7 @@ Supported controls:
 - `expect_logs=["...", "..."]`
 - `fail_on_logs="..."`
 - `fail_on_logs=["...", "..."]`
-- `continue_on_failure=true`
+- `continue_on_failure=True`
 - `on_failure=[primary]`
 - `reset_mocks=[billing_mock]`
 
@@ -731,17 +731,14 @@ Current behavior:
 - exit-code expectations are checked after the runner finishes the step
 - log assertions are matched against the emitted step log stream
 - `traffic.*` steps use threshold metrics for latency and error budgets, and a run with zero requests fails before any threshold is read
-- `continue_on_failure=true` keeps the suite running even when the node itself finishes as `failed`
+- `continue_on_failure=True` keeps the suite running even when the node itself finishes as `failed`
 - `on_failure=[primary]` activates rollback or contingency nodes only when one of the referenced nodes fails
 - `reset_mocks=[billing_mock]` clears the mock state **of this run** before a `test.run(...)` step starts; another run of the same suite keeps its own (see [Stateful Mocking](mocking.md#stateful-mocking))
 - once a hard failure happens, unrelated branches are skipped while activated failure-path branches continue
-
-Current behavior:
-
 - exit-code and log assertions apply to any step that runs in a container (`file=` or `commands=` steps)
 - `log.*` node output is included in the step log stream for `expect_logs` / `fail_on_logs` matching
 
-## CI_SCRIPT Injection
+## How A Step's Script Runs
 
 `task.run`, `test.run`, and `service.run` steps that specify `file=` or `commands=` execute inside a Docker container via an injected script.
 

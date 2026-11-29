@@ -129,6 +129,17 @@ Relative paths are resolved first from the working directory, then from the pare
 | `OTEL_EXPORTER_OTLP_INSECURE` | `false` | Skip TLS verification for the OTLP connection |
 | `OTEL_EXPORTER_OTLP_HEADERS` | *(empty)* | Additional headers for the OTLP exporter (e.g. `authorization=Bearer <token>`) |
 | `OTEL_RESOURCE_ATTRIBUTES` | *(empty)* | Comma-separated `key=value` pairs attached to every span |
+| `OTEL_EXPORTER_OTLP_PROTOCOL` | `grpc` | `grpc`, or `http/protobuf` |
+| `OTEL_TRACES_SAMPLER` | `parentbased_always_on` | `always_off`, `traceidratio`, `parentbased_always_off` or `parentbased_traceidratio` |
+| `OTEL_TRACES_SAMPLER_ARG` | `1.0` | The ratio, from 0 to 1, for a `traceidratio` sampler |
+
+### Logging and metrics
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. With a collector configured, log records go to it and not to standard output |
+| `METRICS_ENABLED` | `false` | `true` serves Prometheus metrics at `/metrics` on a listener of its own |
+| `METRICS_ADDR` | `:9090` | The address of that listener |
 
 ---
 
@@ -221,11 +232,11 @@ Secret fields anywhere in this file may be a `${env:NAME}` or `${file:/path}` re
 
 | Field | Description |
 |-------|-------------|
-| `provider` | `none`, `vault`, or `aws-secrets-manager` |
+| `provider` | `none` or `vault`. `aws-secrets-manager` can be selected, but nothing resolves secrets from it yet |
 | `vaultAddress` | Vault server URL (e.g. `https://vault.internal.company.com`) |
 | `vaultNamespace` | Vault namespace |
-| `vaultRole` | Vault AppRole or Kubernetes role used by the control plane |
-| `awsRegion` | AWS region for Secrets Manager (e.g. `us-east-1`) |
+| `vaultRole` | Stored, but not used yet. The control plane signs in to Vault with the token in `BABELSUITE_VAULT_TOKEN`, or else `VAULT_TOKEN` |
+| `awsRegion` | Stored, but not used yet |
 | `secretPrefix` | Path prefix for secrets (e.g. `kv/platform`) |
 | `globalOverrides` | List of key-value pairs injected into every suite run |
 

@@ -21,7 +21,7 @@ For each registry configured in [Platform Settings](platform.md), the catalog se
 
 The result is a unified package list across all configured registries.
 
-![The catalog listing fourteen suites discovered from a Zot registry, with filters by kind, registry source and capability](images/catalog.png)
+![The catalog listing the example suites discovered from a Zot registry, with filters by kind, registry source and capability](images/catalog.png)
 
 Selecting an entry opens the suite detail page — its `suite.star`, every published source file, its profiles, tags and node count — without running it.
 

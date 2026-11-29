@@ -35,8 +35,8 @@ The control plane API is grouped by responsibility.
 - `GET /api/v1/auth/oidc/callback`
 - `GET /api/v1/auth/oidc/exchange`
 
-The `oidc/*` routes are registered but SSO cannot currently be enabled — see
-[Authentication](auth.md#oidc-single-sign-on).
+The `oidc/*` routes work when [single sign-on](auth.md#oidc-single-sign-on) is
+configured, and answer `404` otherwise.
 
 ## Catalog
 
@@ -170,3 +170,116 @@ These are the suite gateway's back end. They are not session-authenticated: each
 ## Authentication Requirement
 
 Most application routes are protected. Streaming routes allow session lookup from the query token so the browser can connect to SSE endpoints.
+
+## Every Route
+
+Every HTTP route the code registers, generated from those registrations. The Connect (gRPC) services have paths of their own and are not listed. The sections above say what the main routes do.
+<!-- generated:routes -->
+
+### Control plane
+
+| Method | Path |
+|--------|------|
+| `GET` | `/` |
+| `POST` | `/api/v1/agent-control/claims/next` |
+| `POST` | `/api/v1/agent-control/jobs/{jobId}/complete` |
+| `POST` | `/api/v1/agent-control/jobs/{jobId}/lease` |
+| `POST` | `/api/v1/agent-control/jobs/{jobId}/logs` |
+| `POST` | `/api/v1/agent-control/jobs/{jobId}/state` |
+| `GET` | `/api/v1/agents` |
+| `POST` | `/api/v1/agents/register` |
+| `DELETE` | `/api/v1/agents/{agentId}` |
+| `POST` | `/api/v1/agents/{agentId}/heartbeat` |
+| `POST` | `/api/v1/auth/change-password` |
+| `GET` | `/api/v1/auth/config` |
+| `POST` | `/api/v1/auth/forgot-password` |
+| `GET` | `/api/v1/auth/me` |
+| `GET` | `/api/v1/auth/oidc/callback` |
+| `GET` | `/api/v1/auth/oidc/exchange` |
+| `GET` | `/api/v1/auth/oidc/login` |
+| `POST` | `/api/v1/auth/refresh` |
+| `POST` | `/api/v1/auth/reset-password` |
+| `POST` | `/api/v1/auth/sign-in` |
+| `POST` | `/api/v1/auth/sign-out` |
+| `POST` | `/api/v1/auth/sign-up` |
+| `GET` | `/api/v1/auth/sso/providers` |
+| `GET` | `/api/v1/catalog/favorites` |
+| `DELETE` | `/api/v1/catalog/favorites/{packageId}` |
+| `POST` | `/api/v1/catalog/favorites/{packageId}` |
+| `GET` | `/api/v1/catalog/packages` |
+| `GET` | `/api/v1/catalog/packages/{packageId}` |
+| `GET` | `/api/v1/cron-jobs` |
+| `POST` | `/api/v1/cron-jobs` |
+| `DELETE` | `/api/v1/cron-jobs/{id}` |
+| `GET` | `/api/v1/cron-jobs/{id}` |
+| `PUT` | `/api/v1/cron-jobs/{id}` |
+| `GET` | `/api/v1/engine/overview` |
+| `GET` | `/api/v1/engine/overview/stream` |
+| `GET` | `/api/v1/executions` |
+| `POST` | `/api/v1/executions` |
+| `GET` | `/api/v1/executions/backends` |
+| `GET` | `/api/v1/executions/launch-suites` |
+| `GET` | `/api/v1/executions/overview` |
+| `GET` | `/api/v1/executions/resolve-ref` |
+| `GET` | `/api/v1/executions/{executionId}` |
+| `GET` | `/api/v1/executions/{executionId}/events` |
+| `GET` | `/api/v1/executions/{executionId}/logs` |
+| `GET` | `/api/v1/executions/{executionId}/logs/snapshot` |
+| `GET` | `/api/v1/platform-settings` |
+| `PUT` | `/api/v1/platform-settings` |
+| `GET` | `/api/v1/platform-settings/plugins` |
+| `POST` | `/api/v1/platform-settings/plugins` |
+| `DELETE` | `/api/v1/platform-settings/plugins/{name}` |
+| `PUT` | `/api/v1/platform-settings/plugins/{name}` |
+| `GET` | `/api/v1/platform-settings/plugins/{name}/check` |
+| `POST` | `/api/v1/platform-settings/plugins/{name}/validate` |
+| `POST` | `/api/v1/platform-settings/registries/{registryId}/sync` |
+| `GET` | `/api/v1/profiles/suites` |
+| `GET` | `/api/v1/profiles/suites/{suiteId}` |
+| `POST` | `/api/v1/profiles/suites/{suiteId}` |
+| `DELETE` | `/api/v1/profiles/suites/{suiteId}/{profileId}` |
+| `PUT` | `/api/v1/profiles/suites/{suiteId}/{profileId}` |
+| `POST` | `/api/v1/profiles/suites/{suiteId}/{profileId}/default` |
+| `GET` | `/api/v1/sandboxes` |
+| `GET` | `/api/v1/sandboxes/events` |
+| `POST` | `/api/v1/sandboxes/reap-all` |
+| `POST` | `/api/v1/sandboxes/{sandboxId}/reap` |
+| `GET` | `/api/v1/suites` |
+| `POST` | `/api/v1/suites` |
+| `GET` | `/api/v1/suites/{suiteId}` |
+| `GET` | `/api/v1/system/healthz` |
+| `GET` | `/api/v1/system/readyz` |
+| `GET` | `/api/v1/system/readyz/{subsystem}` |
+| `POST` | `/api/v1/telemetry/metrics` |
+| `POST` | `/api/v1/telemetry/traces` |
+| `GET` | `/auth/config` |
+| `POST` | `/auth/forgot-password` |
+| `POST` | `/auth/login` |
+| `POST` | `/auth/logout` |
+| `GET` | `/auth/me` |
+| `GET` | `/auth/oidc/callback` |
+| `GET` | `/auth/oidc/exchange` |
+| `GET` | `/auth/oidc/login` |
+| `POST` | `/auth/register` |
+| `POST` | `/auth/reset-password` |
+| `GET` | `/auth/sso/providers` |
+| `GET` | `/healthz` |
+| `POST` | `/mocks/async/{suiteId}/{surfaceId}/{operationId}` |
+| `POST` | `/mocks/grpc/{suiteId}/{surfaceId}/{operationId}` |
+| `GET` | `/mocks/ws/{suiteId}/{surfaceId}/{operationId}` |
+| `GET` | `/readyz` |
+| `GET` | `/readyz/{subsystem}` |
+
+### Remote agent
+
+| Method | Path |
+|--------|------|
+| `POST` | `/api/v1/agent/executions/{executionId}/reap` |
+| `GET` | `/api/v1/agent/info` |
+| `GET` | `/api/v1/agent/inventory` |
+| `POST` | `/api/v1/agent/jobs/{jobId}/cancel` |
+| `POST` | `/api/v1/agent/jobs/{jobId}/cleanup` |
+| `POST` | `/api/v1/agent/run` |
+| `GET` | `/healthz` |
+
+<!-- /generated:routes -->
