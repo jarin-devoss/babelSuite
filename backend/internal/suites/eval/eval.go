@@ -92,6 +92,9 @@ func EvalWithEnv(suiteStar string, resolve ModuleResolver, env map[string]string
 	}
 
 	assignIDs(reg, globals)
+	if err := checkReportFormats(reg.nodes); err != nil {
+		return nil, fmt.Errorf("starlark: %w", err)
+	}
 	return buildRawNodes(reg), nil
 }
 
