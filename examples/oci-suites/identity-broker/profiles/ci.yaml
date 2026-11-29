@@ -1,11 +1,14 @@
 name: CI Smoke
-description: Fast login assertions with deterministic realms, no TLS.
+description: Quiet logs and five-minute sessions.
 default: false
 
 env:
   LOG_LEVEL: warn
-  REALM_ENV: ci
-  SESSION_TTL_SECONDS: "300"
+
+services:
+  broker-api:
+    env:
+      SESSION_TTL_SECONDS: "300"   # only broker-api reads it
 
 secretRefs:
   - key: JWT_SIGNING_KEY

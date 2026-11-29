@@ -1,18 +1,8 @@
 name: Base Runtime
-description: Canonical defaults shared by every profile via extendsId.
+description: Defaults every payment profile inherits.
 default: false
 
 env:
   LOG_LEVEL: info
-  FRAUD_STRATEGY: standard
-  TRAFFIC_PROFILE: baseline
-
-secretRefs:
-  - key: JWT_PRIVATE_KEY
-    provider: Local Secret
-    ref: secrets://developer/jwt-private-key
-
-services:
-  checkout-smoke:
-    env:
-      POSTGRES_URL: postgres://test:test@db:5432/payments
+  FRAUD_STRATEGY: standard    # suite.star branches on it, and payment-api reads it
+  TRAFFIC_PROFILE: baseline   # suite.star picks the traffic step by it

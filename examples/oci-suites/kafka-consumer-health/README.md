@@ -5,15 +5,19 @@ A real Kafka broker, a producer, a consumer group and a REST proxy. The lag of t
 ## Execution order
 
 ```
-broker ─┬─ create topic orders ── order-producer ── order-worker ──┐
-        └─ rest-proxy ── rest-proxy-ready ──────────────────────────┴── order-workers-lag-check ── done
+broker ─┬─ create topic orders ── order-producer ── order-worker ── describe-order-workers ──┐
+        └─ rest-proxy ── rest-proxy-ready ────────────────────────────────────────────────────┴── order-workers-lag-check ── done
 ```
 
 ## What breaks it
 
-The producer writes `MESSAGES` orders and the consumer group `order-workers` reads `CONSUME` of them. The lag left is the difference, and the check fails the run when it is above `MAX_LAG`.
+The producer writes `MESSAGES` orders and the consumer group `order-workers` reads `CONSUME` of them; each is set for its own step, under `services.order-producer.env` and `services.order-worker.env`. The lag left is the difference, and the check fails the run when it is above `MAX_LAG`.
 
 Under `lagging.yaml` 1000 orders are produced and 10 consumed: the lag is 990, the limit is 500, and the run must end **Failed**.
+
+## What it exports
+
+`describe-order-workers` exports `reports/order-workers-lag.txt`, the broker's own listing of each partition's committed offset, end offset and lag. Under `lagging.yaml` it shows the 990.
 
 ## Profiles
 

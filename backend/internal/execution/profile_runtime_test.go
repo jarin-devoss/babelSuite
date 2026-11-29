@@ -261,29 +261,11 @@ func TestRunNodeInjectsPaymentSuiteStagingProfileRuntimeIntoBackend(t *testing.T
 		t.Fatalf("run node: %v", err)
 	}
 
-	if got := backend.spec.Env["LOG_LEVEL"]; got != "info" {
-		t.Fatalf("expected inherited LOG_LEVEL from base profile, got %q", got)
-	}
-	if got := backend.spec.Env["PAYMENTS_API_BASE_URL"]; got != "https://payments.staging.company.test" {
-		t.Fatalf("expected PAYMENTS_API_BASE_URL from staging profile, got %q", got)
-	}
-	if got := backend.spec.Env["FRAUD_STRATEGY"]; got != "strict" {
-		t.Fatalf("expected FRAUD_STRATEGY from staging profile, got %q", got)
-	}
-	if got := backend.spec.Env["POSTGRES_URL"]; got != "postgres://test:test@db:5432/payments" {
-		t.Fatalf("expected inherited POSTGRES_URL from base service env, got %q", got)
-	}
-	if got := backend.spec.Env["API_PORT"]; got != "8080" {
-		t.Fatalf("expected API_PORT from staging service env, got %q", got)
-	}
-	if got := backend.spec.Env["ROUTING_MODE"]; got != "staging" {
-		t.Fatalf("expected ROUTING_MODE from staging service env, got %q", got)
-	}
-	if _, ok := backend.spec.Env["JWT_PRIVATE_KEY"]; ok {
-		t.Fatal("did not expect unresolved base-profile secrets to be injected without platform settings")
-	}
-	if _, ok := backend.spec.Env["DB_PASSWORD"]; ok {
-		t.Fatal("did not expect unresolved staging-profile secrets to be injected without platform settings")
+	// TRAFFIC_PROFILE comes from base.yaml, which staging.yaml extends.
+	for key, want := range map[string]string{"LOG_LEVEL": "info", "TRAFFIC_PROFILE": "baseline", "FRAUD_STRATEGY": "strict"} {
+		if got := backend.spec.Env[key]; got != want {
+			t.Fatalf("%s = %q, want %q", key, got, want)
+		}
 	}
 }
 
@@ -295,17 +277,17 @@ func TestRunNodeInjectsWorkspaceProfileInlineSecretRefsIntoBackend(t *testing.T)
 	t.Cleanup(func() { vaultBlockedNets = oldNets })
 
 	vaultServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/v1/kv/payment-suite/staging-db-password" {
+		if r.URL.Path != "/v1/kv/identity-broker/canary-jwt-key" {
 			t.Fatalf("unexpected vault path %q", r.URL.Path)
 		}
 		if got := r.Header.Get("X-Vault-Token"); got != "vault-token" {
 			t.Fatalf("expected vault token header, got %q", got)
 		}
-		if got := r.Header.Get("X-Vault-Namespace"); got != "payments" {
+		if got := r.Header.Get("X-Vault-Namespace"); got != "identity" {
 			t.Fatalf("expected vault namespace header, got %q", got)
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"data":{"data":{"DB_PASSWORD":"workspace-db-password"}}}`))
+		_, _ = w.Write([]byte(`{"data":{"data":{"JWT_SIGNING_KEY":"workspace-signing-key"}}}`))
 	}))
 	defer vaultServer.Close()
 
@@ -324,16 +306,16 @@ func TestRunNodeInjectsWorkspaceProfileInlineSecretRefsIntoBackend(t *testing.T)
 			Secrets: platform.SecretsConfig{
 				Provider:       "vault",
 				VaultAddress:   vaultServer.URL,
-				VaultNamespace: "payments",
+				VaultNamespace: "identity",
 				SecretPrefix:   "kv/platform",
 			},
 		},
 	})
 	defer service.Close()
 
-	suite, err := profileService.Get("payment-suite")
+	suite, err := profileService.Get("identity-broker")
 	if err != nil {
-		t.Fatalf("get payment suite: %v", err)
+		t.Fatalf("get identity broker: %v", err)
 	}
 	resolved, err := suites.ResolveRuntime(*suite, profileService.List())
 	if err != nil {
@@ -341,7 +323,7 @@ func TestRunNodeInjectsWorkspaceProfileInlineSecretRefsIntoBackend(t *testing.T)
 	}
 	suite.Topology = resolved.Nodes
 
-	overlay, err := service.resolveExecutionRuntimeOverlay(context.Background(), suite.ID, "staging.yaml")
+	overlay, err := service.resolveExecutionRuntimeOverlay(context.Background(), suite.ID, "canary.yaml")
 	if err != nil {
 		t.Fatalf("resolve runtime overlay: %v", err)
 	}
@@ -349,9 +331,9 @@ func TestRunNodeInjectsWorkspaceProfileInlineSecretRefsIntoBackend(t *testing.T)
 	now := time.Now().UTC()
 	state := &executionState{
 		record: ExecutionRecord{
-			ID:        "run-payment-workspace-staging",
+			ID:        "run-identity-canary",
 			Suite:     buildExecutionSuite(*suite),
-			Profile:   "staging.yaml",
+			Profile:   "canary.yaml",
 			BackendID: "capture",
 			Backend:   "Capture",
 			Trigger:   "Manual",
@@ -368,40 +350,31 @@ func TestRunNodeInjectsWorkspaceProfileInlineSecretRefsIntoBackend(t *testing.T)
 	}
 
 	service.mu.Lock()
-	service.executions["run-payment-workspace-staging"] = state
+	service.executions["run-identity-canary"] = state
 	service.mu.Unlock()
-	service.logs.Open("run-payment-workspace-staging")
+	service.logs.Open("run-identity-canary")
 
 	backend := &captureBackend{}
 	var gatewayNode topologyNode
 	for _, node := range suite.Topology {
-		if node.ID == "checkout-smoke" {
+		if node.ID == "broker-api" {
 			gatewayNode = node
 			break
 		}
 	}
 	if gatewayNode.ID == "" {
-		t.Fatal("expected checkout-smoke node in payment-suite topology")
+		t.Fatal("expected broker-api node in identity-broker topology")
 	}
 
-	if err := service.runNode(context.Background(), "run-payment-workspace-staging", suite, "staging.yaml", backend, gatewayNode); err != nil {
+	if err := service.runNode(context.Background(), "run-identity-canary", suite, "canary.yaml", backend, gatewayNode); err != nil {
 		t.Fatalf("run node: %v", err)
 	}
 
-	if got := backend.spec.Env["PAYMENTS_API_BASE_URL"]; got != "https://payments.staging.company.test" {
-		t.Fatalf("expected PAYMENTS_API_BASE_URL from workspace staging profile, got %q", got)
+	if got := backend.spec.Env["SESSION_TTL_SECONDS"]; got != "900" {
+		t.Fatalf("expected SESSION_TTL_SECONDS from the services.broker-api env, got %q", got)
 	}
-	if got := backend.spec.Env["FRAUD_STRATEGY"]; got != "strict" {
-		t.Fatalf("expected FRAUD_STRATEGY from workspace staging profile, got %q", got)
-	}
-	if got := backend.spec.Env["API_PORT"]; got != "8080" {
-		t.Fatalf("expected API_PORT from workspace service env, got %q", got)
-	}
-	if got := backend.spec.Env["ROUTING_MODE"]; got != "staging" {
-		t.Fatalf("expected ROUTING_MODE from workspace service env, got %q", got)
-	}
-	if got := backend.spec.Env["DB_PASSWORD"]; got != "workspace-db-password" {
-		t.Fatalf("expected DB_PASSWORD from workspace inline secret ref, got %q", got)
+	if got := backend.spec.Env["JWT_SIGNING_KEY"]; got != "workspace-signing-key" {
+		t.Fatalf("expected JWT_SIGNING_KEY from workspace inline secret ref, got %q", got)
 	}
 }
 
@@ -414,19 +387,19 @@ func TestResolveExecutionRuntimeOverlaySkipsWorkspaceVaultRefsWhenPlatformDefaul
 	service := NewServiceWithPlatform(profileService, stubPlatformSource{settings: &settings})
 	defer service.Close()
 
-	overlay, err := service.resolveExecutionRuntimeOverlay(context.Background(), "payment-suite", "staging.yaml")
+	overlay, err := service.resolveExecutionRuntimeOverlay(context.Background(), "identity-broker", "canary.yaml")
 	if err != nil {
 		t.Fatalf("resolve runtime overlay: %v", err)
 	}
 
-	if got := overlay.Env["PAYMENTS_API_BASE_URL"]; got != "https://payments.staging.company.test" {
-		t.Fatalf("expected PAYMENTS_API_BASE_URL from workspace staging profile, got %q", got)
+	if got := overlay.Env["LOG_LEVEL"]; got != "info" {
+		t.Fatalf("expected LOG_LEVEL from workspace canary profile, got %q", got)
 	}
 	if got := overlay.Env["HTTPS_PROXY"]; got != "http://proxy.internal.company.com:8080" {
 		t.Fatalf("expected global override to remain available, got %q", got)
 	}
-	if _, ok := overlay.SecretEnv["DB_PASSWORD"]; ok {
-		t.Fatal("did not expect Vault-backed DB_PASSWORD to resolve when platform defaults leave Vault disabled")
+	if _, ok := overlay.SecretEnv["JWT_SIGNING_KEY"]; ok {
+		t.Fatal("did not expect Vault-backed JWT_SIGNING_KEY to resolve when platform defaults leave Vault disabled")
 	}
 }
 

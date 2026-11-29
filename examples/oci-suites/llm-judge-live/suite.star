@@ -6,10 +6,8 @@ load("@plugins/llm-judge", "judge", "monitor")
 # nothing to a third party — and because the answers are genuinely sampled, this
 # is where the plugin's handling of imperfect model output actually gets tested.
 
-# Deliberately a literal rather than env.get(): the `env` global in suite.star
-# is a frozen empty dict at topology-resolution time, so env.get() always
-# returns its default and a profile cannot change it. Only the {{ env.NAME }}
-# form in log messages reads the active profile.
+# A literal, not env.get(): the model is part of what this suite measures, and
+# its memory sizing below goes with it.
 #
 # Sized against the step container's memory ceiling: ollama is ~335 MB resident
 # before it loads anything, and this model needs ~935 MB of buffers on top.

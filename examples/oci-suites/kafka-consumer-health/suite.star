@@ -7,8 +7,6 @@ load("@babelsuite/kafka-checks", "assert_consumer_healthy")
 # and stops. The lag left is MESSAGES - CONSUME, and the check fails the run when
 # that is above MAX_LAG. local.yaml consumes everything (lag 0); lagging.yaml
 # consumes 10 of 1000, so 990 are left and the run must end Failed.
-MESSAGES = env.get("MESSAGES", "200")
-CONSUME  = env.get("CONSUME",  "200")
 MAX_LAG  = int(env.get("MAX_LAG", "10"))
 
 KAFKA_IMAGE = "apache/kafka:3.9.0"
@@ -45,7 +43,10 @@ producer = task.run(
     name     = "order-producer",
     image    = KAFKA_IMAGE,
     after    = [orders_topic],
-    commands = ["seq 1 " + MESSAGES + " | " + KAFKA_BIN + "kafka-console-producer.sh --bootstrap-server broker:9092 --topic orders"],
+    commands = [
+        ": \"${MESSAGES:?set services.order-producer.env.MESSAGES in the profile}\"",
+        "seq 1 $MESSAGES | " + KAFKA_BIN + "kafka-console-producer.sh --bootstrap-server broker:9092 --topic orders",
+    ],
 )
 
 # ── the consumer: group order-workers reads CONSUME orders and commits its offset ──
@@ -53,15 +54,31 @@ worker = task.run(
     name     = "order-worker",
     image    = KAFKA_IMAGE,
     after    = [producer],
-    commands = [KAFKA_BIN + "kafka-console-consumer.sh --bootstrap-server broker:9092 --topic orders --group order-workers --from-beginning --max-messages " + CONSUME + " --timeout-ms 60000 > /dev/null"],
+    commands = [
+        ": \"${CONSUME:?set services.order-worker.env.CONSUME in the profile}\"",
+        KAFKA_BIN + "kafka-console-consumer.sh --bootstrap-server broker:9092 --topic orders --group order-workers --from-beginning --max-messages $CONSUME --timeout-ms 60000 > /dev/null",
+    ],
 )
+
+# ── what the group has read, kept as a file ─────────────────────────────────
+describe = task.run(
+    name     = "describe-order-workers",
+    image    = KAFKA_IMAGE,
+    after    = [worker],
+    commands = [
+        "mkdir -p reports",
+        KAFKA_BIN + "kafka-consumer-groups.sh --bootstrap-server broker:9092 --describe --group order-workers > reports/order-workers-lag.txt",
+        "cat reports/order-workers-lag.txt",
+    ],
+) \
+  .export("reports/order-workers-lag.txt", name="order-workers-lag", on="always")
 
 # ── the check: the group's lag, read from the broker through the proxy ───────
 lag_check = assert_consumer_healthy(
     rest_proxy = rest_proxy,
     group      = "order-workers",
     max_lag    = MAX_LAG,
-    after      = [worker, proxy_ready],
+    after      = [describe, proxy_ready],
 )
 
 done = log.info("order-workers lag is within " + str(MAX_LAG), after = [lag_check])

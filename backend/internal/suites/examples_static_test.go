@@ -7,6 +7,8 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"gopkg.in/yaml.v3"
 )
 
 // The checks below run on every PR and read the example suites as files. They stop
@@ -86,21 +88,15 @@ func defaultProfileEnvFromFiles(files map[string]string) map[string]string {
 	}
 	sort.Strings(names)
 	for _, name := range names {
-		text := files[name]
-		if !strings.Contains(text, "default: true") {
+		var profile struct {
+			Default bool              `yaml:"default"`
+			Env     map[string]string `yaml:"env"`
+		}
+		if err := yaml.Unmarshal([]byte(files[name]), &profile); err != nil || !profile.Default {
 			continue
 		}
-		inEnv := false
-		for _, line := range strings.Split(text, "\n") {
-			switch {
-			case strings.HasPrefix(line, "env:"):
-				inEnv = true
-			case inEnv && strings.HasPrefix(line, "  ") && strings.Contains(line, ":"):
-				key, value, _ := strings.Cut(strings.TrimSpace(line), ":")
-				env[strings.TrimSpace(key)] = strings.Trim(strings.TrimSpace(value), `"`)
-			case inEnv && line != "" && !strings.HasPrefix(line, " "):
-				inEnv = false
-			}
+		for key, value := range profile.Env {
+			env[key] = value
 		}
 	}
 	return env

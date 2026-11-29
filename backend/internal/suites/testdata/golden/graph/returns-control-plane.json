@@ -223,10 +223,10 @@
       ],
       "artifactExports": [
         {
-          "path": "reports/junit.xml",
+          "path": "reports/refund-tests.json",
           "name": "refund-tests",
           "on": "always",
-          "format": "junit"
+          "format": "ctrf"
         }
       ],
       "level": 7,

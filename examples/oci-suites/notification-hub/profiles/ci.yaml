@@ -1,8 +1,12 @@
 name: CI
-description: Minimal footprint for pipeline runs — quiet logs, tight worker limits.
+description: Quiet logs and linear retry backoff, so failed sends finish sooner.
 default: false
 
 env:
   LOG_LEVEL: warn
-  RATE_LIMIT_RPS: "20"
+  RATE_LIMIT_RPS: "20"        # notify-api enforces it, rate-limit-boundary checks it
 
+services:
+  notify-api:
+    env:
+      RETRY_POLICY: linear

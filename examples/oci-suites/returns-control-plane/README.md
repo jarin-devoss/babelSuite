@@ -16,6 +16,10 @@ A refund above `REFUND_LIMIT_CENTS` is never issued without manual review, whate
 
 If the pricing service gives no quote, no return is created (502); the same test covers it.
 
+## What it exports
+
+`returns-smoke` exports JUnit. `refund-smoke` exports the same kind of result as CTRF (`reports/refund-tests.json`). Both show pass and fail counts, and a listed failure fails the step.
+
 ## Profiles
 
 | Profile | What it does |

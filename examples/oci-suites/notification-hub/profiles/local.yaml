@@ -1,8 +1,12 @@
 name: Local Debug
-description: Verbose logs, mock email provider, single dispatcher worker.
+description: Debug logs, exponential retry backoff, a 20/s push limit.
 default: true
 
 env:
   LOG_LEVEL: debug
-  RATE_LIMIT_RPS: "20"
+  RATE_LIMIT_RPS: "20"        # notify-api enforces it, rate-limit-boundary checks it
 
+services:
+  notify-api:
+    env:
+      RETRY_POLICY: exponential

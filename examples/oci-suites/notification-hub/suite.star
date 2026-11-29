@@ -5,7 +5,6 @@ CHANNELS          = env.get("CHANNELS", "email,sms,push,webhook").split(",")
 LOCALES           = env.get("LOCALES", "en,de,fr,ja").split(",")
 ENABLE_RATE_LIMIT = env.get("ENABLE_RATE_LIMIT", "true") == "true"
 ENABLE_DLQ        = env.get("ENABLE_DLQ",        "true") == "true"
-RETRY_POLICY      = env.get("RETRY_POLICY",      "exponential")  # linear | exponential | none
 ENABLE_PAYMENT_NOTIFICATIONS = env.get("ENABLE_PAYMENT_NOTIFICATIONS", "true") == "true"
 
 # suites this topology depends on
@@ -52,7 +51,6 @@ notify_api = service.run(
         "PORT":              "8080",
         "CHANNELS":          ",".join(CHANNELS),
         "LOCALES":           ",".join(LOCALES),
-        "RETRY_POLICY":      RETRY_POLICY,
         "ENABLE_DLQ":        "true" if ENABLE_DLQ else "false",
         "ENABLE_RATE_LIMIT": "true" if ENABLE_RATE_LIMIT else "false",
         "BROKER_URL":        "http://broker-api:8080",
