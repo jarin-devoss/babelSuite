@@ -342,11 +342,7 @@ type securityReport struct {
 	Findings   []scannerFinding `json:"findings"`
 }
 
-// publishSecurityReport hands the report to every export the step declares, so
-// it shows in the execution view, and, on the Docker backend, writes it into the
-// execution's workspace at the export's path, where a later step reads it. A
-// security step runs in the control plane with no container to write a file, so
-// before this the exports could never exist.
+// publishSecurityReport exports what a security step found.
 func publishSecurityReport(step StepSpec, target, mode string, result *scannerResult, emit func(logstream.Line)) {
 	if len(step.ArtifactExports) == 0 {
 		return
@@ -365,25 +361,7 @@ func publishSecurityReport(step StepSpec, target, mode string, result *scannerRe
 		return
 	}
 
-	results := make([]ArtifactResult, 0, len(step.ArtifactExports))
-	for _, export := range step.ArtifactExports {
-		exportPath := strings.TrimSpace(export.Path)
-		results = append(results, ArtifactResult{
-			Export: exportPath,
-			Files:  []ArtifactFile{{Path: exportPath, Content: content}},
-		})
-	}
-	deliverArtifacts(step, results)
-
-	if step.BackendKind == "kubernetes" || step.BackendKind == "remote" {
-		emit(line(step, "warn", fmt.Sprintf("[%s] The report was not written to the execution workspace: the control plane cannot write into the volume a %s backend gives its steps.", step.Node.Name, step.BackendKind)))
-		return
-	}
-	for _, export := range step.ArtifactExports {
-		if err := writeWorkspaceFile(step.ExecutionID, export.Path, content); err != nil {
-			emit(line(step, "warn", fmt.Sprintf("[%s] The report was not written to the execution workspace at %s: %v.", step.Node.Name, export.Path, err)))
-		}
-	}
+	publishStepReport(step, content, emit)
 }
 
 // writeWorkspaceFile writes content into an execution's workspace at a path

@@ -299,6 +299,22 @@ A traffic step fails, with the reason in its log, when:
 
 The log lists the most common error categories (`connect`, `timeout`, `http_4xx:404`, and so on) beside the failure.
 
+### The load report
+
+A traffic step's export is its load report, a JSON file with what the run measured. It is delivered when the run ends, including when a threshold failed it, and on the Docker backend it is also written to the execution's workspace at the exported path, so a later task can read it. A run that could not start at all has no report. The report is JSON, so the export takes no `format`.
+
+| Field | Meaning |
+|-------|---------|
+| `step`, `variant`, `target` | which step this is |
+| `requests`, `failures`, `error_rate`, `dropped`, `peak_users` | what was sent and how it ended |
+| `duration_seconds`, `average_rps`, `peak_rps` | the throughput |
+| `latency_ms` | `min`, `avg`, `max`, `p50`, `p90`, `p95`, `p99` |
+| `stages` | the same figures for each stage |
+| `samplers` | requests, failures and latency for each sampler |
+| `thresholds` | each threshold's `metric`, `sampler`, `op`, `value`, the `actual` figure (absent when nothing was measured) and whether it `passed` |
+
+A `traffic.scalability` report has `sustained_users` and a list of `probes`, each with the fields above, in place of the top-level figures.
+
 For advanced workload control, create a `traffic/*.star` file and reference it via `plan=`. The native plan builders available inside those files include:
 
 - `traffic.plan`

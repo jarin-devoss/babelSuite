@@ -651,7 +651,12 @@ func finalizeLoadStep(step StepSpec, emit func(logstream.Line), stats *loadStats
 	for _, stage := range summary.Stages {
 		emit(line(step, "info", fmt.Sprintf("[%s] Stage %d summary users=%d spawn_rate=%.1f duration=%s requests=%d failures=%d avg_rps=%.1f peak_rps=%.1f avg=%.1fms p95=%.1fms p99=%.1fms.", step.Node.Name, stage.Index+1, stage.Users, stage.SpawnRate, stage.ActualDuration, stage.Requests, stage.Failures, stage.AverageRPS, stage.PeakRPS, stage.Latency.AvgMillis, stage.Latency.P95Millis, stage.Latency.P99Millis)))
 	}
-	return evaluateLoadThresholds(step, stats)
+	thresholds, err := checkLoadThresholds(step, stats)
+	report := newLoadReport(step)
+	run := newLoadFigures(stats.summary(), thresholds)
+	report.LoadFigures = &run
+	publishLoadReport(step, report, emit)
+	return err
 }
 
 // runScalabilityModel finds how many users a target sustains by running real
@@ -665,6 +670,14 @@ func runScalabilityModel(ctx context.Context, step StepSpec, emit func(logstream
 	}
 
 	lastPassing := 0
+	// The report holds every probe that ran, however the model ends.
+	report := newLoadReport(step)
+	defer func() {
+		if len(report.Probes) > 0 {
+			report.SustainedUsers = &lastPassing
+			publishLoadReport(step, report, emit)
+		}
+	}()
 	for index, stage := range stages {
 		probe := newLoadStats()
 		emit(line(step, "info", fmt.Sprintf("[%s] Scalability probe %d: users=%d spawn_rate=%.1f duration=%s.", step.Node.Name, index+1, stage.Users, stage.SpawnRate, stage.Duration)))
@@ -674,12 +687,14 @@ func runScalabilityModel(ctx context.Context, step StepSpec, emit func(logstream
 
 		summary := probe.summary()
 		emit(line(step, "info", fmt.Sprintf("[%s] Probe %d result: users=%d requests=%d failures=%d error_rate=%.4f avg=%.1fms p95=%.1fms p99=%.1fms.", step.Node.Name, index+1, stage.Users, summary.Requests, summary.Failures, summary.ErrorRate, summary.Latency.AvgMillis, summary.Latency.P95Millis, summary.Latency.P99Millis)))
+		thresholds, thresholdErr := checkLoadThresholds(step, probe)
+		report.Probes = append(report.Probes, newLoadFigures(summary, thresholds))
 		if summary.Requests == 0 {
 			// Not a breaking point: nothing was measured, so nothing can be concluded.
 			return fmt.Errorf("scalability probe %d sent no requests to %s", index+1, step.Load.Target)
 		}
 
-		if err := evaluateLoadThresholds(step, probe); err != nil {
+		if err := thresholdErr; err != nil {
 			emit(line(step, "warn", fmt.Sprintf("[%s] Breaking point found at %d users: %v.", step.Node.Name, stage.Users, err)))
 			if lastPassing == 0 {
 				return fmt.Errorf("nothing is sustainable: the first probe (%d users) already broke: %w", stage.Users, err)
@@ -706,9 +721,16 @@ func checkMinUsers(step StepSpec, sustained int) error {
 // rate is zero, and zero meets "error rate <= 0", which is how a run that sent
 // no traffic used to pass.
 func evaluateLoadThresholds(step StepSpec, stats *loadStats) error {
+	_, err := checkLoadThresholds(step, stats)
+	return err
+}
+
+// checkLoadThresholds is evaluateLoadThresholds with how each threshold ended,
+// for the report.
+func checkLoadThresholds(step StepSpec, stats *loadStats) ([]loadThresholdResult, error) {
 	summary := stats.summary()
 	if summary.Requests == 0 {
-		return fmt.Errorf("no requests were sent to %s", step.Load.Target)
+		return nil, fmt.Errorf("no requests were sent to %s", step.Load.Target)
 	}
 
 	failures := make([]string, 0)
@@ -738,29 +760,41 @@ func evaluateLoadThresholds(step StepSpec, stats *loadStats) error {
 		}
 	}
 
+	results := make([]loadThresholdResult, 0, len(thresholds))
+	record := func(threshold suites.LoadThreshold, actual float64, measured bool) bool {
+		result := loadThresholdResult{Metric: threshold.Metric, Sampler: threshold.Sampler, Op: threshold.Op, Value: threshold.Value}
+		if measured {
+			result.Actual = &actual
+			result.Passed = compareLoadValue(actual, threshold.Op, threshold.Value)
+		}
+		results = append(results, result)
+		return result.Passed
+	}
+
 	for _, threshold := range thresholds {
 		switch threshold.Metric {
 		case "http.error_rate":
-			if !compareLoadValue(summary.ErrorRate, threshold.Op, threshold.Value) {
+			if !record(threshold, summary.ErrorRate, true) {
 				failures = append(failures, fmt.Sprintf("%s %s %.2f failed (got %.4f%s)", threshold.Metric, threshold.Op, threshold.Value, summary.ErrorRate, topErrorSuffix(stats)))
 			}
 		case "traffic.dropped":
-			if !compareLoadValue(float64(summary.Dropped), threshold.Op, threshold.Value) {
+			if !record(threshold, float64(summary.Dropped), true) {
 				failures = append(failures, fmt.Sprintf("%s %s %.0f failed (got %d: the target could not keep up)", threshold.Metric, threshold.Op, threshold.Value, summary.Dropped))
 			}
 		case "http.min_ms", "latency.min_ms", "http.avg_ms", "latency.avg_ms", "http.max_ms", "latency.max_ms", "http.p50_ms", "latency.p50_ms", "http.p90_ms", "latency.p90_ms", "http.p95_ms", "latency.p95_ms", "http.p99_ms", "latency.p99_ms", "throughput.avg_rps", "traffic.avg_rps", "throughput.peak_rps", "traffic.peak_rps":
 			value, ok := summary.metricValue(threshold.Metric, threshold.Sampler)
+			passed := record(threshold, value, ok)
 			if !ok {
 				failures = append(failures, fmt.Sprintf("%s %s %.2f cannot be checked: sampler %s sent no requests", threshold.Metric, threshold.Op, threshold.Value, strutil.FirstNonEmpty(threshold.Sampler, "all")))
-			} else if !compareLoadValue(value, threshold.Op, threshold.Value) {
+			} else if !passed {
 				failures = append(failures, fmt.Sprintf("%s %s %.2f failed for %s (got %.2f)", threshold.Metric, threshold.Op, threshold.Value, strutil.FirstNonEmpty(threshold.Sampler, "all"), value))
 			}
 		}
 	}
 	if len(failures) == 0 {
-		return nil
+		return results, nil
 	}
-	return errors.New(strings.Join(failures, "; "))
+	return results, errors.New(strings.Join(failures, "; "))
 }
 
 // topErrorSuffix names the most frequent failure categories, so a failed error

@@ -362,6 +362,10 @@ func TestIntegrationFullStepAgainstARealTarget(t *testing.T) {
 			Stages: []suites.LoadStage{{Users: 2, SpawnRate: 2, Duration: 3 * time.Second}},
 		},
 	}
+	step.ArtifactExports = []ArtifactExport{{Path: "reports/load.json", On: "always"}}
+	var report []byte
+	step.OnArtifact = func(result ArtifactResult) { report = result.Files[0].Content }
+	t.Cleanup(func() { _ = os.RemoveAll(ExecutionWorkspaceDir(step.ExecutionID)) })
 	var lines []string
 	if err := executeLoadStep(context.Background(), step, func(l logstream.Line) { lines = append(lines, l.Text) }); err != nil {
 		t.Fatalf("step: %v\n%s", err, joined(lines))
@@ -371,5 +375,8 @@ func TestIntegrationFullStepAgainstARealTarget(t *testing.T) {
 	}
 	if !strings.Contains(joined(lines), fmt.Sprintf("with %d requests", target.hits.Load())) {
 		t.Errorf("the log should report the %d requests the target received:\n%s", target.hits.Load(), joined(lines))
+	}
+	if got := decodeLoadReport(t, report); int64(got.Requests) != target.hits.Load() {
+		t.Errorf("the exported report says %d requests, the target received %d", got.Requests, target.hits.Load())
 	}
 }
