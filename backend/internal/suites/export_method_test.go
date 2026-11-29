@@ -198,7 +198,7 @@ func TestTheExportsKeywordIsGone(t *testing.T) {
 func TestNothingWritesTheOldExportList(t *testing.T) {
 	t.Parallel()
 	oldList := regexp.MustCompile(`\bexports\s*=\s*\[`)
-	for _, dir := range []string{"../../../examples", "../../../e2e/suites", "../../../docs", "../stdlib/modules"} {
+	for _, dir := range []string{"../../../README.md", "../../../demo", "../../../examples", "../../../e2e/suites", "../../../docs", "../stdlib/modules"} {
 		err := filepath.WalkDir(dir, func(path string, entry fs.DirEntry, err error) error {
 			if err != nil || entry.IsDir() {
 				return err
