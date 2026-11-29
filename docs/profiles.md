@@ -49,11 +49,10 @@ services:
   broker-api:
     env:
       SESSION_TTL_SECONDS: "3600"   # only broker-api reads it
-
-secretRefs:
-  - key: JWT_SIGNING_KEY
-    provider: Local Secret
-    ref: secrets://developer/jwt-signing-key
+    secretRefs:
+      - key: JWT_SIGNING_KEY
+        provider: Local Secret
+        ref: secrets://developer/jwt-signing-key
 ```
 
 Workspace suite discovery uses `name`, `description` and `default`, and `runtime.repository`, `runtime.profileFile` and `modules` when a profile has them. A key nothing reads is ignored. Profile loading and execution also consume optional `env`, `services.<step>.env`, and `secretRefs` blocks from the same YAML body.
@@ -68,7 +67,8 @@ Each value lives in one place, and what it does decides the place:
 | read by several containers | the profile's `env:`, which reaches every container |
 | read by one container, and different per profile | the profile's `services.<step>.env` |
 | the same in every profile | `env=` in `suite.star` |
-| secret | `secretRefs` |
+| a secret several containers read | `secretRefs`, which reaches every container |
+| a secret one container reads | `services.<step>.secretRefs` |
 
 When one key is set in more than one place, the later of these wins:
 
@@ -79,12 +79,12 @@ When one key is set in more than one place, the later of these wins:
 
 A profile that `extendsId` another overrides its parent key by key at each level.
 
-`<step>` is the id or name of a step that starts a container: `service.run`, `task.run` or `test.run`. A name under `services:` that is none of them, such as a misspelling, a mock or a log step, stops the run when it boots with an error naming it. This covers `env`, `devices`, `memory` and `cpu` alike. An imported suite's profile is checked against its own steps.
+`<step>` is the id or name of a step that starts a container: `service.run`, `task.run` or `test.run`. A name under `services:` that is none of them, such as a misspelling, a mock or a log step, stops the run when it boots with an error naming it. This covers `env`, `secretRefs`, `devices`, `memory` and `cpu` alike. An imported suite's profile is checked against its own steps.
 
 Two limits to know about:
 
 - A module helper that reads `node.env` (a Postgres port, say) sees only the step's `env=` from `suite.star`, never the profile's `services:`. A value such a helper must know belongs in `env=`.
-- Every resolved secret reaches every container of the run, not only the steps that read it.
+- A top-level `secretRefs` entry reaches every container of the run. To give a secret to one step only, put it under `services.<step>.secretRefs`: the same `key`, `provider` and `ref`. It wins over a top-level entry with the same key, for that step.
 
 ## Managed Profile Record Fields
 

@@ -156,7 +156,8 @@ func TestExampleProfilesNameRealSteps(t *testing.T) {
 var keysReadByTools = map[string]bool{"NO_PROXY": true, "HTTP_PROXY": true, "HTTPS_PROXY": true}
 
 // A setting nothing reads says something the run does not do. Every key of an
-// example profile's env:, services.<step>.env and secretRefs has to be named by
+// example profile's env:, services.<step>.env and secretRefs, top-level or under
+// services.<step>, has to be named by
 // a file of its suite.
 func TestExampleProfileKeysAreRead(t *testing.T) {
 	checked := 0
@@ -184,6 +185,9 @@ func TestExampleProfileKeysAreRead(t *testing.T) {
 			for _, service := range parsed.Services {
 				for key := range service.Env {
 					keys = append(keys, key)
+				}
+				for _, secret := range service.SecretRefs {
+					keys = append(keys, secret.Key)
 				}
 			}
 			for _, secret := range parsed.SecretRefs {
