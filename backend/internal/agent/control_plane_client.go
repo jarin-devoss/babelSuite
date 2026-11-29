@@ -72,6 +72,33 @@ func errorFromResponse(response *http.Response) error {
 	return &statusError{status: response.StatusCode, message: body.Error}
 }
 
+// MockGateway asks for the mock gateway of a running execution. It returns
+// ErrNoMockGateway or ErrMockGatewayRefused when there is none to start.
+func (c *ControlPlaneClient) MockGateway(ctx context.Context, executionID string) (MockGateway, error) {
+	var gateway MockGateway
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet,
+		c.baseURL+"/api/v1/agent-control/executions/"+url.PathEscape(executionID)+"/mock-gateway", nil)
+	if err != nil {
+		return gateway, err
+	}
+	c.addAuth(request)
+	response, err := c.client.Do(request)
+	if err != nil {
+		return gateway, err
+	}
+	defer response.Body.Close()
+	switch {
+	case response.StatusCode == http.StatusNotFound:
+		return gateway, ErrNoMockGateway
+	case response.StatusCode == http.StatusForbidden:
+		return gateway, ErrMockGatewayRefused
+	case response.StatusCode != http.StatusOK:
+		return gateway, errorFromResponse(response)
+	}
+	err = json.NewDecoder(io.LimitReader(response.Body, 32<<20)).Decode(&gateway)
+	return gateway, err
+}
+
 func (c *ControlPlaneClient) Heartbeat(ctx context.Context, agentID string) error {
 	return c.postJSON(ctx, c.baseURL+"/api/v1/agents/"+agentID+"/heartbeat", nil)
 }

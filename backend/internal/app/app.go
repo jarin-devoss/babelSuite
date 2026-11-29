@@ -164,6 +164,7 @@ func New(ctx context.Context, cfg Config) (*App, error) {
 	}
 	assignmentCoordinator.ConfigureRuntimeCache(cacheLayer, cfg.CacheTTL.executionRuntimeOr(24*time.Hour))
 	executionService.ConfigureRemoteWorkers(agentRegistry, assignmentCoordinator)
+	assignmentCoordinator.ConfigureMockGateways(executionService)
 	executionService.ConfigureAgentSecret(cfg.AgentSharedSecret)
 
 	// The Environments page lists the control plane's Docker itself, and every

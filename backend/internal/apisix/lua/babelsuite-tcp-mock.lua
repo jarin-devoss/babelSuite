@@ -17,6 +17,8 @@ local schema = {
         operation = {type = "string"},
         engine    = {type = "string"},
         token     = {type = "string"},
+        -- the run this gateway serves, when it serves only one
+        execution = {type = "string"},
         -- "line": frames end with a newline. "length-prefixed": a 4-byte
         -- big-endian length precedes each frame.
         framing   = {type = "string", enum = {"line", "length-prefixed"}, default = "line"},
@@ -76,6 +78,7 @@ local function ask(conf, frame)
             ["Authorization"] = "Bearer " .. conf.token,
             ["Content-Type"] = "text/plain",
             ["X-Babelsuite-Ingress"] = ngx.var.server_addr,
+            ["X-Babelsuite-Execution"] = conf.execution,
         },
     })
     if not res then

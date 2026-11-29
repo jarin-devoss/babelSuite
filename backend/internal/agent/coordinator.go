@@ -36,6 +36,8 @@ type Coordinator struct {
 	store    AssignmentStore
 	hub      runtimeCache
 	ttl      time.Duration
+	// mocks gives out the mock gateway of a running execution.
+	mocks    MockGatewaySource
 	cancel   context.CancelFunc
 	wg       sync.WaitGroup
 

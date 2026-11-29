@@ -352,6 +352,8 @@ type executionState struct {
 	// backend is the instance the execution's steps run on, kept so the
 	// execution's resources can be released on that same backend at the end.
 	backend runner.Backend
+	// suite is the resolved suite the run was started from.
+	suite *suites.Definition
 	// released is set once the backend has been told to tear the execution
 	// down, so a finish and a shutdown never release it twice.
 	released bool

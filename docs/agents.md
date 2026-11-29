@@ -51,6 +51,8 @@ The worker listens on port `8091` by default. Set `AGENT_SHARED_SECRET` on both 
 | `AGENT_MAX_JOBS` | `1` | Steps this agent runs at once. It is sent with the registration, and the agent runs that many claim loops |
 | `AGENT_POLL_INTERVAL` | `1s` | Wait between claims when no step is pending |
 | `AGENT_HEARTBEAT_INTERVAL` | `15s` | Heartbeat period |
+| `AGENT_MOCK_ENGINE_ADDR` | from `AGENT_CONTROL_PLANE_URL` | `host:port` where a [mock gateway](backends.md#mocks-from-a-remote-agent) on this host reaches the control plane's mock engine |
+| `AGENT_MOCK_GRPC_ADDR` | the same host, port `8095` | `host:port` where it reaches the gRPC mock front end |
 
 ---
 
@@ -122,8 +124,8 @@ When the control plane assigns a step, the `StepRequest` contains everything the
 | Step index and total count | Position in the execution |
 | Node definition | Full step spec — image, command, ports, mounts |
 
-!!! note "Mocks are reached through the control plane's loopback"
-    A suite's gateway (its APISIX sidecar) runs on the control plane's Docker host and publishes its ports on that host's loopback only. A remote agent's steps reach it only where the agent reaches that loopback, such as a VM behind NAT; across a network they do not. See [Mocks From A Remote Agent](backends.md#mocks-from-a-remote-agent). Run a suite whose steps call its mocks on the local Docker backend otherwise, or call a mock from a step that runs on the control plane's host.
+!!! note "Mocks"
+    For a suite with mocks, the agent runs a gateway for them next to the steps. It needs `AGENT_SHARED_SECRET` and a network path back to the control plane: see [Mocks From A Remote Agent](backends.md#mocks-from-a-remote-agent).
 
 ---
 

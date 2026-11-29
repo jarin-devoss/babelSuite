@@ -16,6 +16,7 @@ import (
 
 	"github.com/babelsuite/babelsuite/internal/apisix"
 	"github.com/babelsuite/babelsuite/internal/logstream"
+	"github.com/babelsuite/babelsuite/internal/platform"
 	"github.com/babelsuite/babelsuite/internal/queue"
 	"github.com/babelsuite/babelsuite/internal/runner"
 	"github.com/babelsuite/babelsuite/internal/strutil"
@@ -325,6 +326,7 @@ func (s *Service) bootExecution(executionID string, suite *suites.Definition, pr
 		// whether a service name is contested needs every node, not just one.
 		state.networks = buildNetworkPlan(resolved.Nodes, suite.ID)
 		state.backend = selectedBackend.backend
+		state.suite = suite
 	}
 	s.mu.Unlock()
 
@@ -496,14 +498,7 @@ func (s *Service) ensureSuiteSidecar(suite *suites.Definition, profile string) e
 		return nil
 	}
 
-	var sidecarImage, configMountPath string
-	for _, agent := range settings.Agents {
-		if normalizeBackendKind(agent.Type) == "local" {
-			sidecarImage = agent.APISIXSidecar.Image
-			configMountPath = agent.APISIXSidecar.ConfigMountPath
-			break
-		}
-	}
+	sidecarImage, configMountPath := sidecarImageOf(settings)
 
 	plugins := s.loadRegisteredPlugins()
 	customPlugins := make([]apisix.CustomPluginConfig, 0, len(plugins))
@@ -518,15 +513,36 @@ func (s *Service) ensureSuiteSidecar(suite *suites.Definition, profile string) e
 		})
 	}
 
-	suiteConfig := suites.ApisixSuiteConfig(*suite)
+	suiteConfig := suiteSidecarConfig(suite)
 	suiteConfig.CustomPlugins = customPlugins
-	// Each suite's mock nodes answer to their own names on that suite's routes.
-	suiteConfig.MockNames = suiteMockNamesOf(suite, suite.ID, false)
-	for index := range suiteConfig.Imported {
-		suiteConfig.Imported[index].MockNames = suiteMockNamesOf(suite, suiteConfig.Imported[index].ID, false)
-	}
 
 	return runner.EnsureSuiteSidecar(suiteConfig, profile, sidecarImage, configMountPath)
+}
+
+// suiteSidecarConfig is what the suite's gateway is rendered from, without the
+// registered plugins.
+func suiteSidecarConfig(suite *suites.Definition) apisix.SuiteConfig {
+	config := suites.ApisixSuiteConfig(*suite)
+	// Each suite's mock nodes answer to their own names on that suite's routes.
+	config.MockNames = suiteMockNamesOf(suite, suite.ID, false)
+	for index := range config.Imported {
+		config.Imported[index].MockNames = suiteMockNamesOf(suite, config.Imported[index].ID, false)
+	}
+	return config
+}
+
+// sidecarImageOf is the gateway image and mount path the local agent's settings
+// name, empty for the defaults.
+func sidecarImageOf(settings *platform.PlatformSettings) (image, configMountPath string) {
+	if settings == nil {
+		return "", ""
+	}
+	for _, agent := range settings.Agents {
+		if normalizeBackendKind(agent.Type) == "local" {
+			return agent.APISIXSidecar.Image, agent.APISIXSidecar.ConfigMountPath
+		}
+	}
+	return "", ""
 }
 
 func (s *Service) failBootedExecution(executionID string, err error) {

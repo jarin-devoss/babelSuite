@@ -58,6 +58,15 @@ func main() {
 		Kind:  "local",
 	})
 
+	agentSecret := strings.TrimSpace(os.Getenv("AGENT_SHARED_SECRET"))
+	controlPlane := agent.NewControlPlaneClient(controlPlaneURL, nil, agentSecret)
+	mocks := mockGateways{
+		controlPlane:    controlPlane,
+		controlPlaneURL: controlPlaneURL,
+		engine:          strings.TrimSpace(os.Getenv("AGENT_MOCK_ENGINE_ADDR")),
+		grpc:            strings.TrimSpace(os.Getenv("AGENT_MOCK_GRPC_ADDR")),
+	}
+
 	service := agent.NewService(agent.Info{
 		AgentID:      agentID,
 		Name:         agentName,
@@ -86,7 +95,7 @@ func main() {
 		if request.Node.Kind == "service" {
 			ctx = executions.context(request.ExecutionID)
 		}
-		return localBackend.Run(ctx, runner.StepSpec{
+		step := runner.StepSpec{
 			ExecutionID:      request.ExecutionID,
 			SuiteID:          request.SuiteID,
 			SuiteTitle:       request.SuiteTitle,
@@ -124,7 +133,11 @@ func main() {
 				MemoryBytes: request.Node.MemoryBytes,
 				MilliCPU:    request.Node.MilliCPU,
 			},
-		}, emit)
+		}
+		if err := mocks.serve(ctx, &step, emit); err != nil {
+			return err
+		}
+		return localBackend.Run(ctx, step, emit)
 	}))
 
 	// The control plane's Environments page cannot see this host's Docker, so
@@ -135,8 +148,6 @@ func main() {
 		func(_ context.Context, executionID string) error { return destroyExecution(executions, executionID) },
 	)
 
-	agentSecret := strings.TrimSpace(os.Getenv("AGENT_SHARED_SECRET"))
-
 	server := &http.Server{
 		Addr:    withPortPrefix(port),
 		Handler: agent.NewHandler(service, agentSecret),
@@ -145,7 +156,6 @@ func main() {
 	rootCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	controlPlane := agent.NewControlPlaneClient(controlPlaneURL, nil, agentSecret)
 	if controlPlaneURL != "" {
 		register := func(ctx context.Context) error {
 			registerCtx, cancel := context.WithTimeout(ctx, 5*time.Second)

@@ -122,6 +122,8 @@ func RemoveExecutionNetwork(executionID string) {
 	}
 
 	cli.NetworkRemove(ctx, netName) //nolint:errcheck
+	// The files of the run's mock gateway, when this host ran one.
+	os.RemoveAll(mockGatewayDir(executionID)) //nolint:errcheck
 }
 
 var (
@@ -386,7 +388,8 @@ func runInDocker(ctx context.Context, step StepSpec, emit func(logstream.Line)) 
 	// every mock; otherwise it gets the host one, which only a process on the
 	// host can use.
 	gatewayURL, gatewayURLs := strings.TrimSpace(step.GatewayURL), step.GatewayURLs
-	if gatewayURL != "" && sidecarAttached(ctx, step) {
+	onRunNetwork := step.GatewayInNetwork || sidecarAttached(ctx, step)
+	if gatewayURL != "" && onRunNetwork {
 		inNetwork := "http://" + GatewayAlias + ":9080"
 		gatewayURL = inNetwork
 		gatewayURLs = make([]string, len(step.GatewayURLs))
@@ -398,7 +401,7 @@ func runInDocker(ctx context.Context, step StepSpec, emit func(logstream.Line)) 
 		env = append(env, "BABELSUITE_GATEWAY_URL="+gatewayURL)
 		// The same port serves gRPC: the gateway speaks HTTP/2 next to HTTP/1.1.
 		env = append(env, "BABELSUITE_GRPC_GATEWAY="+gatewayHostPort(gatewayURL))
-		env = append(env, streamMockEnv(step, gatewayURL, sidecarAttached(ctx, step))...)
+		env = append(env, streamMockEnv(step, gatewayURL, onRunNetwork)...)
 	}
 	if len(gatewayURLs) > 0 {
 		env = append(env, "BABELSUITE_GATEWAY_URLS="+strings.Join(gatewayURLs, ","))
@@ -945,6 +948,21 @@ func ConfigureSidecarSecrets(token string) {
 	mockTokenMu.Lock()
 	mockToken = strings.TrimSpace(token)
 	mockTokenMu.Unlock()
+}
+
+// SidecarMockToken is the secret a gateway presents to the mock engine, for a
+// gateway that runs on another host.
+func SidecarMockToken() string { return currentMockToken() }
+
+// SidecarEnginePorts are the ports of the mock engine and of its gRPC front end.
+func SidecarEnginePorts() (engine, grpc string) {
+	port := func(address, fallback string) string {
+		if _, found, err := net.SplitHostPort(address); err == nil && found != "" {
+			return found
+		}
+		return fallback
+	}
+	return port(sidecarEngineAddr(), "8090"), port(sidecarEngineGRPCAddr(), DefaultGRPCMockPort)
 }
 
 func currentMockToken() string {
