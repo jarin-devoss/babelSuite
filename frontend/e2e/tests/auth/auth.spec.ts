@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { Api } from '../../api/client'
-import { knownBug, test, expect } from '../../fixtures'
+import { test, expect } from '../../fixtures'
 import { SignInPage } from '../../pages/SignInPage'
 import { ADMIN_STATE, readSession } from '../../support/session'
 import { createUser, newUser, type NewUser } from '../../support/users'
@@ -144,14 +144,7 @@ test.describe('Sign up', () => {
 
 test.describe('Password reset', () => {
   test('forgot password tells the user the truth when no mail can be sent', async ({ page, api }) => {
-    // E-N1: the server never passes an SMTP config to the auth handler, so
-    // POST /auth/forgot-password answers 503 "not configured" for everyone, and
-    // no reset mail can ever be sent. The page then shows "you will receive a
-    // reset link shortly" anyway. Whichever way this is fixed (configure mail,
-    // or show the 503 message), the user must not be told a link is coming
-    // while the server refused. This turns red when that is true.
-    knownBug('E-N1: password reset is never configured, and the page claims success')
-
+    // The page must not promise a link the server refused to send.
     const user = await sharedUser(api)
     const refused = await api.http.post('/api/v1/auth/forgot-password', { data: { email: user.email } })
 
