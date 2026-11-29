@@ -153,6 +153,10 @@ func adminAccounts(t *testing.T, s store.Store) {
 	noError(t, s.UpdatePassword(ctx(), "u2", "hash-2"), "update")
 	owes("after an update", false, "hash-2")
 	expect(t, s.UpdatePassword(ctx(), "missing", "hash-3"), store.ErrNotFound, "an unknown user")
+	noError(t, s.SetTemporaryPassword(ctx(), "u2", "hash-temporary"), "set a temporary one")
+	owes("after a temporary one", true, "hash-temporary")
+	noError(t, s.UpdatePassword(ctx(), "u2", "hash-2"), "update again")
+	expect(t, s.SetTemporaryPassword(ctx(), "missing", "hash-3"), store.ErrNotFound, "an unknown user")
 
 	// A reset by mail is also a password the owner chose.
 	third := newUser("u3", "joan@example.com", "joan")

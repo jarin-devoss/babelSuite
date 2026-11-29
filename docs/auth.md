@@ -23,7 +23,7 @@ ADMIN_PASSWORD=            # empty: generate one
 
 | What is set | What happens |
 |-------------|--------------|
-| No `ADMIN_PASSWORD` | If there is no admin yet, one is created with a random password, printed **once** to the server's standard error. The first sign-in must choose a new password before anything else works. `ADMIN_EMAIL` defaults to `admin@<host of FRONTEND_URL>` |
+| No `ADMIN_PASSWORD` | If there is no admin yet, one is created with a random password, printed to the server's standard error. The first sign-in must choose a new password before anything else works. **Until it does, every start replaces the password and prints the new one.** `ADMIN_EMAIL` defaults to `admin@<host of FRONTEND_URL>` |
 | `ADMIN_PASSWORD` | The account is created with it and no change is required |
 | A weak one (under 12 characters, or a common one) | The server warns at every start, and the UI shows a banner to an admin who signs in with it |
 
@@ -147,7 +147,7 @@ Protected route middleware:
 | Admin rights not granted after SSO | Group claim not in token, or claim name wrong | Check `OIDC_GROUPS_CLAIM` and `OIDC_ADMIN_GROUPS` match your provider's token |
 | "Sign-up is turned off" | `AUTH_SIGNUP_ENABLED` is `false`, the default | Set it to `true`, or use SSO. There is no API to create another local account |
 | Every call answers `403 password change required` | The account still has the generated password | Sign in to the UI and choose one |
-| The generated password was missed | It is printed only when the account is created | Use "Forgot password" if SMTP is set up. Otherwise delete the account from the database and restart |
+| The generated password was missed | It was in the log of an earlier start | Restart the server: while the password has not been changed, a new one is made and printed |
 
 ---
 

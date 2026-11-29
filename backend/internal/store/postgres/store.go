@@ -505,3 +505,14 @@ func (s *Store) UpdatePassword(ctx context.Context, userID, passHash string) err
 	}
 	return nil
 }
+
+func (s *Store) SetTemporaryPassword(ctx context.Context, userID, passHash string) error {
+	result, err := s.pool.Exec(ctx, `UPDATE users SET pass_hash = $1, password_change_required = true WHERE user_id = $2`, passHash, userID)
+	if err != nil {
+		return wrap(err)
+	}
+	if result.RowsAffected() == 0 {
+		return store.ErrNotFound
+	}
+	return nil
+}

@@ -46,6 +46,7 @@ func (s *stubStore) StorePasswordResetToken(_ context.Context, _, _ string, _ ti
 func (s *stubStore) ConsumePasswordResetToken(_ context.Context, _, _ string) error { return s.err }
 func (s *stubStore) HasAdmin(_ context.Context) (bool, error)                       { return false, s.err }
 func (s *stubStore) UpdatePassword(_ context.Context, _, _ string) error            { return s.err }
+func (s *stubStore) SetTemporaryPassword(_ context.Context, _, _ string) error { return s.err }
 func (s *stubStore) ListFavoritePackageIDs(_ context.Context, _ string) ([]string, error) {
 	return nil, s.err
 }

@@ -103,6 +103,10 @@ func (s *cacheStore) UpdatePassword(ctx context.Context, userID, passHash string
 	return s.base.UpdatePassword(ctx, userID, passHash)
 }
 
+func (s *cacheStore) SetTemporaryPassword(ctx context.Context, userID, passHash string) error {
+	return s.base.SetTemporaryPassword(ctx, userID, passHash)
+}
+
 func (s *cacheStore) ListFavoritePackageIDs(ctx context.Context, userID string) ([]string, error) {
 	var cached []string
 	if ok, err := s.hub.ReadJSON(ctx, s.favoritesKey(userID), &cached); err == nil && ok {

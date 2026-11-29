@@ -28,6 +28,9 @@ type Store interface {
 	// UpdatePassword stores a password its owner chose, which ends any
 	// requirement to change it.
 	UpdatePassword(ctx context.Context, userID, passHash string) error
+	// SetTemporaryPassword stores a password the server generated, which its
+	// owner must change.
+	SetTemporaryPassword(ctx context.Context, userID, passHash string) error
 	StorePasswordResetToken(ctx context.Context, userID, tokenHash string, expiresAt time.Time) error
 	ConsumePasswordResetToken(ctx context.Context, tokenHash, newPassHash string) error
 	ListFavoritePackageIDs(ctx context.Context, userID string) ([]string, error)

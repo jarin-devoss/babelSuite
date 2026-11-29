@@ -330,6 +330,16 @@ func (s *stubStore) UpdatePassword(_ context.Context, userID, passHash string) e
 	return nil
 }
 
+func (s *stubStore) SetTemporaryPassword(_ context.Context, userID, passHash string) error {
+	user, ok := s.usersByID[userID]
+	if !ok {
+		return store.ErrNotFound
+	}
+	user.PassHash = passHash
+	user.PasswordChangeRequired = true
+	return nil
+}
+
 func (s *stubStore) ListFavoritePackageIDs(_ context.Context, userID string) ([]string, error) {
 	packageSet, ok := s.favoritesByUser[userID]
 	if !ok {

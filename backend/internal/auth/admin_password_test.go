@@ -28,7 +28,7 @@ func seedGenerated(t *testing.T, stub *stubStore) (email, password string) {
 	return match[1], match[2]
 }
 
-func TestSeedGeneratesAPasswordOnceAndRequiresChangingIt(t *testing.T) {
+func TestSeedGeneratesAPasswordAndRequiresChangingIt(t *testing.T) {
 	stub := newStubStore()
 	email, password := seedGenerated(t, stub)
 	if email != "admin@suites.example.com" {
@@ -48,10 +48,42 @@ func TestSeedGeneratesAPasswordOnceAndRequiresChangingIt(t *testing.T) {
 		t.Error("the announced password is not the account's")
 	}
 
-	var again bytes.Buffer
-	Seed(context.Background(), stub, AdminSeed{FrontendURL: "https://suites.example.com", PasswordAuth: true, Announce: &again})
-	if again.Len() != 0 || len(stub.usersByID) != 1 {
-		t.Errorf("a second start announced %q and left %d accounts", again.String(), len(stub.usersByID))
+}
+
+// A password missed in the log must not lock the install out: until it is
+// changed, every start makes and shows another. Once changed, none is touched.
+func TestAStartReplacesAGeneratedPasswordUntilItIsChanged(t *testing.T) {
+	stub := newStubStore()
+	email, first := seedGenerated(t, stub)
+	_, second := seedGenerated(t, stub)
+	if first == second {
+		t.Fatal("the same password was generated twice")
+	}
+	user, err := stub.GetUserByEmail(context.Background(), email)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !user.PasswordChangeRequired || bcrypt.CompareHashAndPassword([]byte(user.PassHash), []byte(second)) != nil {
+		t.Fatalf("the account does not have the newest password: %+v", user)
+	}
+	if bcrypt.CompareHashAndPassword([]byte(user.PassHash), []byte(first)) == nil {
+		t.Error("the missed password still works")
+	}
+	if len(stub.usersByID) != 1 {
+		t.Errorf("%d accounts", len(stub.usersByID))
+	}
+
+	hash, err := bcrypt.GenerateFromPassword([]byte("A-chosen-passw0rd"), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := stub.UpdatePassword(context.Background(), user.UserID, string(hash)); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	Seed(context.Background(), stub, AdminSeed{FrontendURL: "https://suites.example.com", PasswordAuth: true, Announce: &out})
+	if out.Len() != 0 || user.PassHash != string(hash) {
+		t.Errorf("a chosen password was replaced: %q", out.String())
 	}
 }
 
