@@ -506,6 +506,17 @@ func (s *Store) UpdatePassword(ctx context.Context, userID, passHash string) err
 	return nil
 }
 
+func (s *Store) SetTemporaryPassword(ctx context.Context, userID, passHash string) error {
+	result, err := s.pool.Exec(ctx, `UPDATE users SET pass_hash = $1, password_change_required = true WHERE user_id = $2`, passHash, userID)
+	if err != nil {
+		return wrap(err)
+	}
+	if result.RowsAffected() == 0 {
+		return store.ErrNotFound
+	}
+	return nil
+}
+
 // AcquireLease takes the row only when it is this owner's or has run out, timed
 // by the database's clock so that replicas need not agree on theirs.
 func (s *Store) AcquireLease(ctx context.Context, name, owner string, ttl time.Duration) (bool, string, error) {

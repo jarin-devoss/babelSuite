@@ -93,7 +93,8 @@ func TestLoadSingleQuotedValue(t *testing.T) {
 func TestLoadDropsInlineComments(t *testing.T) {
 	for line, want := range map[string]string{
 		`V=                         # openssl rand -hex 32; rejected if "change-me"`: "",
-		`V=# only a comment`:                          "",
+		`V=  # only a comment`:                        "",
+		`V=#fff`:                                      "#fff",
 		`V=http://localhost:5173          # the origin`: "http://localhost:5173",
 		"V=value\t# after a tab":                       "value",
 		`V=pa#ss#word`:                                 "pa#ss#word",

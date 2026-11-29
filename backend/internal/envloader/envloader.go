@@ -15,9 +15,10 @@ func Load(paths ...string) {
 	}
 }
 
-// parseValue reads what follows "=", as the other readers of a .env file do: a
-// quoted value is what its quotes hold, and an unquoted one ends where a "#"
-// after a space starts a comment.
+// parseValue reads what follows "=", as the other readers of the same file do: a
+// quoted value is what its quotes hold, and an unquoted one ends at a "#" that
+// follows a space or tab. "KEY=#fff" is therefore the value "#fff", and
+// "KEY=  # note" is empty.
 func parseValue(raw string) string {
 	value := strings.TrimSpace(raw)
 	if value != "" && (value[0] == '"' || value[0] == '\'') {
@@ -25,16 +26,14 @@ func parseValue(raw string) string {
 			return value[1 : 1+end]
 		}
 	}
-	if strings.HasPrefix(value, "#") {
-		return ""
-	}
-	for i := 1; i < len(value); i++ {
-		if value[i] == '#' && (value[i-1] == ' ' || value[i-1] == '\t') {
-			value = strings.TrimSpace(value[:i])
+	// Looked for in the untrimmed text, where the space before a leading "#" is.
+	for i := 1; i < len(raw); i++ {
+		if raw[i] == '#' && (raw[i-1] == ' ' || raw[i-1] == '\t') {
+			raw = raw[:i]
 			break
 		}
 	}
-	return strings.Trim(value, `"'`)
+	return strings.Trim(strings.TrimSpace(raw), `"'`)
 }
 
 func loadFile(path string) {

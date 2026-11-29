@@ -487,6 +487,18 @@ func (s *Store) DeleteCronJob(ctx context.Context, id string) error {
 	return nil
 }
 
+func (s *Store) SetTemporaryPassword(ctx context.Context, userID, passHash string) error {
+	result, err := s.users.UpdateOne(ctx, bson.M{"user_id": userID},
+		bson.M{"$set": bson.M{"pass_hash": passHash, "password_change_required": true}})
+	if err != nil {
+		return wrap(err)
+	}
+	if result.MatchedCount == 0 {
+		return store.ErrNotFound
+	}
+	return nil
+}
+
 // AcquireLease keeps one document per lease, named by its id. The update decides
 // by the database's clock, in one step, whether this owner takes it, so servers
 // whose clocks differ cannot both hold it.
