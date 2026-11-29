@@ -15,6 +15,7 @@ import (
 
 	"github.com/babelsuite/babelsuite/internal/apisix"
 	"github.com/babelsuite/babelsuite/internal/catalog"
+	"github.com/babelsuite/babelsuite/internal/mocking"
 	"github.com/babelsuite/babelsuite/internal/platform"
 	"github.com/babelsuite/babelsuite/internal/suites"
 	"gopkg.in/yaml.v3"
@@ -624,8 +625,19 @@ func newCatalogSuiteHandler(reader *catalogSuiteReader, registrar suiteRegistrar
 }
 
 func (h *catalogSuiteHandler) List() []suites.Definition { return h.reader.List() }
+// Get is the suite the suite page shows, with each mock operation's examples
+// worked out. The mock engine reads the suite without them.
 func (h *catalogSuiteHandler) Get(id string) (*suites.Definition, error) {
-	return h.reader.Get(id)
+	definition, err := h.reader.Get(id)
+	if err != nil {
+		return nil, err
+	}
+	return withExchangePreviews(definition), nil
+}
+
+func withExchangePreviews(definition *suites.Definition) *suites.Definition {
+	definition.APISurfaces = mocking.RenderExchangePreviews(*definition, definition.APISurfaces)
+	return definition
 }
 func (h *catalogSuiteHandler) Register(req suites.RegisterRequest) (suites.Definition, error) {
 	return h.registrar.Register(req)

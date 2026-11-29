@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { recordRun } from '../../api/client'
-import { knownBug, test, expect } from '../../fixtures'
+import { test, expect } from '../../fixtures'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const suiteFile = (suite: string, file: string) => resolve(here, '..', '..', '..', '..', 'e2e', 'suites', suite, file)
@@ -61,11 +61,6 @@ test.describe('Suite page', () => {
   })
 
   test('the mock surface lists the operation the suite declares', async ({ page }) => {
-    // E-N8: GET /api/v1/suites/{id} returns each operation with no exchanges, so
-    // the page hides the whole Contracts & Mocks panel and counts 0 exchanges,
-    // although the same suite's execution record carries the exchange.
-    knownBug('E-N8: the suite page never shows mock operations of a catalog suite')
-
     await page.goto('/suites/ui-mock')
     await expect(page.locator('.suite-op-btn')).toHaveCount(1)
     await expect(page.locator('.suite-op-btn')).toContainText('GET')
