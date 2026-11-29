@@ -1,0 +1,67 @@
+{
+  "Error": "",
+  "Topology": [
+    {
+      "id": "weather-mock",
+      "name": "weather-mock",
+      "kind": "mock",
+      "variant": "mock.api",
+      "dependsOn": [],
+      "level": 0,
+      "sourceSuiteId": "doc"
+    },
+    {
+      "id": "greeting-api",
+      "name": "greeting-api",
+      "kind": "service",
+      "variant": "service.run",
+      "image": "python:3.12-alpine",
+      "file": "greeting_api.py",
+      "dependsOn": [
+        "weather-mock"
+      ],
+      "level": 1,
+      "sourceSuiteId": "doc",
+      "runtimeEnv": {
+        "WEATHER_URL": "http://weather-mock:9080"
+      }
+    },
+    {
+      "id": "greeting-api-ready",
+      "name": "greeting-api-ready",
+      "kind": "test",
+      "variant": "test.run",
+      "image": "python:3.12-alpine",
+      "commands": [
+        "for i in $(seq 1 60); do python -c \"import urllib.request; urllib.request.urlopen('http://greeting-api:8080/health')\" 2\u003e/dev/null \u0026\u0026 exit 0; sleep 1; done; echo 'greeting-api never answered /health'; exit 1"
+      ],
+      "dependsOn": [
+        "greeting-api"
+      ],
+      "level": 2,
+      "sourceSuiteId": "doc"
+    },
+    {
+      "id": "greeting-tests",
+      "name": "greeting-tests",
+      "kind": "test",
+      "variant": "test.run",
+      "image": "python:3.12-alpine",
+      "file": "greeting_test.py",
+      "dependsOn": [
+        "greeting-api-ready"
+      ],
+      "artifactExports": [
+        {
+          "path": "reports/junit.xml",
+          "name": "greeting-tests",
+          "on": "always",
+          "format": "junit"
+        }
+      ],
+      "level": 3,
+      "sourceSuiteId": "doc"
+    }
+  ],
+  "Dependencies": null
+}
