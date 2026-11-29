@@ -163,6 +163,10 @@ A plugin step fails with the plugin's own reason. Match the message in the step'
 
 ---
 
+## A Run Stops At Boot Naming `services.<name>`
+
+`profile local.yaml: services.chekout names no step that runs a container; those are: ...` means the profile configures a step the suite does not start under that profile. Fix the name, using one of those listed, or remove the entry. A step that `suite.star` only creates under some `env.get()` values can only be configured by the profiles that create it. `services.<name> is a mock step, which starts no container` means the entry could never apply. See [Where A Value Goes](profiles.md#where-a-value-goes).
+
 ## A Test Step Fails On Its Report
 
 A `test.run` step whose `exports=` declare a `junit` or `ctrf` report is checked against that report after its own checks pass, so it can fail although the test command exited 0. The step's log names the report and the reason:

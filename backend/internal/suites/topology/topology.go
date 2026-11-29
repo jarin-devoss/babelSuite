@@ -8,6 +8,7 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/babelsuite/babelsuite/internal/strutil"
+	"github.com/babelsuite/babelsuite/internal/suites/model"
 )
 
 type missingDependencyError struct{ node, dependency string }
@@ -443,6 +444,9 @@ func namespaceImportedTopology(raw rawTopologyNode, childSuite Definition, child
 	profileRuntime, err := parseDependencyProfileRuntime(childSuite.SourceFiles, dependency.Profile)
 	if err != nil {
 		return topologyImport{}, err
+	}
+	if err := model.CheckProfileServices(dependency.Profile, profileRuntime.ServiceNames, childNodes); err != nil {
+		return topologyImport{}, fmt.Errorf("invalid suite topology: dependency %q (suite %s): %w", dependency.Alias, childSuite.ID, err)
 	}
 
 	rootIDs := make(map[string]struct{})

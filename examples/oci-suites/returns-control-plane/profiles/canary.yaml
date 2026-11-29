@@ -1,5 +1,5 @@
 name: Canary Routing
-description: Canary rules: refunds above 7500 cents are held for review.
+description: "Canary rules: refunds above 7500 cents are held for review."
 default: false
 
 network:

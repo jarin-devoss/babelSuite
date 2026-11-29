@@ -292,6 +292,11 @@ func (s *Service) bootExecution(executionID string, suite *suites.Definition, pr
 		s.failBootedExecution(executionID, err)
 		return
 	}
+	if err := suites.CheckProfileServices(profile, runtimeOverlay.ServiceNames, resolved.Nodes); err != nil {
+		s.noteRejectedLaunch(context.Background(), suite.ID, "profile_runtime_error")
+		s.failBootedExecution(executionID, fmt.Errorf("%w: %w", ErrProfileRuntime, err))
+		return
+	}
 	suite.Topology = resolved.Nodes
 	suite.ResolvedDependencies = resolved.Dependencies
 	suite.ImportedSuites = resolved.Imports

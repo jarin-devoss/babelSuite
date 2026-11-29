@@ -1,5 +1,5 @@
 name: Peak Season
-description: Peak season: a lower refund limit, so more refunds are held for review.
+description: "Peak season: a lower refund limit, so more refunds are held for review."
 default: false
 
 network:

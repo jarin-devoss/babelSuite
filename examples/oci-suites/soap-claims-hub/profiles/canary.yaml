@@ -1,5 +1,5 @@
 name: Canary Partner
-description: Canary: no legacy envelope replay.
+description: "Canary: no legacy envelope replay."
 default: false
 
 network:

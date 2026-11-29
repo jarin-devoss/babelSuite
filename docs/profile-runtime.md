@@ -58,6 +58,8 @@ Workspace suite discovery currently uses these fields directly:
 
 Profile loading and execution also consume optional `env`, `services.<step>.env`, `services.<step>.devices`, `services.<step>.memory`, `services.<step>.cpu`, `network.mode`, `agent.tags`, and `secretRefs` blocks from the same YAML body. `agent.tags` is read when the run is launched, before secrets are resolved, because it decides which backend runs it.
 
+A name under `services:` must be the id or name of a step that starts a container, or the run stops at boot. See [Where A Value Goes](profiles.md#where-a-value-goes) for that rule and for which value wins when a key is set twice.
+
 ## Managed Profile Record Shape
 
 Managed profiles stored through the API expose fields such as:
