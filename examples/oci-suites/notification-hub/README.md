@@ -24,8 +24,10 @@ A payment event the payment service does not bear out is dropped, not announced;
 
 | Profile | What it does |
 |---|---|
-| `local.yaml` | All channels and locales, rate limit 20 requests a second. |
-| `ci.yaml` | Quiet logs, the same rate limit. |
+| `local.yaml` | Debug logs, exponential retry backoff, rate limit 20 requests a second. |
+| `ci.yaml` | Quiet logs, linear retry backoff, the same rate limit. |
+
+The retry policy is `notify-api`'s alone (`services.notify-api.env`). The rate limit is in `env:`, since the service enforces it and its test checks it.
 
 ## Structure
 

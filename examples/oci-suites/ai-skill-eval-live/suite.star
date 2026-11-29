@@ -11,10 +11,10 @@ load("@plugins/skill-eval", "trigger", "arguments", "outcome", "uplift",
 # gate, and its findings are the point of the run. Set severity="critical" on
 # a step to make it a gate for a model you depend on.
 
-# Deliberately a literal rather than env.get(): the `env` global in suite.star
-# is a frozen empty dict at topology-resolution time, so a profile cannot
-# change it. Same model and memory sizing as llm-judge-live; Qwen 2.5 supports
-# tool calls on Ollama's OpenAI-compatible endpoint.
+# A literal, not env.get(): the model is part of what this suite measures, and
+# its memory sizing below goes with it.
+# Same model and memory sizing as llm-judge-live; Qwen 2.5 supports tool calls
+# on Ollama's OpenAI-compatible endpoint.
 MODEL = "qwen2.5:1.5b-instruct-q4_K_M"
 OLLAMA = "http://ollama:11434"
 CHAT = OLLAMA + "/v1/chat/completions"

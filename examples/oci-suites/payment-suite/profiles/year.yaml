@@ -1,22 +1,11 @@
 extendsId: base
 name: Year-End
-description: Ledger rollover fixtures and year-end settlement edge cases.
+description: Year-end settlement review under stress traffic.
 default: false
 
 network:
   mode: execution
 
 env:
-  LEDGER_PERIOD: year_end
   FRAUD_STRATEGY: settlement_review
   TRAFFIC_PROFILE: stress
-
-secretRefs:
-  - key: SETTLEMENT_SFTP_KEY
-    provider: Vault
-    ref: kv/payment-suite/year-end-sftp-key
-
-services:
-  checkout-smoke:
-    env:
-      SETTLEMENT_BATCH_SIZE: "500"

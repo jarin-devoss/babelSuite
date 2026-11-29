@@ -1,19 +1,8 @@
 extendsId: base
 name: Local Debug
-description: Verbose logs, permissive fraud, local secrets.
+description: Debug logs, so payment-api prints every request.
 default: true
 
 env:
   LOG_LEVEL: debug
   FRAUD_STRATEGY: permissive
-
-secretRefs:
-  - key: STRIPE_API_KEY
-    provider: Local Secret
-    ref: secrets://developer/stripe-api-key
-
-services:
-  checkout-smoke:
-    env:
-      API_PORT: 18080
-      CHECKOUT_MODE: local-debug

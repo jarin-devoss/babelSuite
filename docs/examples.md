@@ -15,15 +15,15 @@ They are ordered from the simplest to the most composed. Two profiles are *meant
 | Suite | What it shows |
 |-------|---------------|
 | [`gateway-check`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/gateway-check) | One mock and one test step: the smallest complete package. It asserts that `BABELSUITE_GATEWAY_URL` reaches a step and that the sidecar answers from inside a step container. |
-| [`payment-suite`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/payment-suite) | `service.run(file=)` — a payment service the suite ships and tests; `mock.api` for the card network it calls; a `<name>-ready` wait step; `test.run` that replays the contract; `traffic.baseline/stress`; `reset_mocks=`; `fail_on_logs=`; profile `extendsId` and `secretRefs`; `log.warn`. |
-| [`identity-broker`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/identity-broker) | A pre-hook (`pre-hook.star`) that starts and gates on a session store and an upstream; `task.run`; one mock per identity provider; profile `env:` read through `env.get()`; `traffic.baseline`; `fail_on_logs=`. |
+| [`payment-suite`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/payment-suite) | `service.run(file=)` — a payment service the suite ships and tests; `mock.api` for the card network it calls; a `<name>-ready` wait step; `test.run` that replays the contract; `traffic.baseline/stress`; `reset_mocks=`; `fail_on_logs=`; profile `extendsId`; `log.warn`; `.export()` of a Cobertura coverage report and of the load report. |
+| [`identity-broker`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/identity-broker) | A pre-hook (`pre-hook.star`) that starts and gates on a session store and an upstream; `task.run`; one mock per identity provider; profile `env:` read through `env.get()`; `services.<step>.env` and `secretRefs`; `traffic.baseline`; `fail_on_logs=`. |
 | [`storefront-browser-lab`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/storefront-browser-lab) | A web shop tested in real browsers: `browser_test(...)` from `@babelsuite/playwright` runs `@playwright/test` specs once per browser; a Node `api.test.ts`; `.export()` with `format="ctrf"`; `traffic.soak`. |
-| [`returns-control-plane`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/returns-control-plane) | A gRPC mock (the pricing service, served from the suite's `.proto` and called over gRPC-Web) next to a REST mock; `traffic.stress/spike`; `on_failure=`; log `{{ }}` templates. |
+| [`returns-control-plane`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/returns-control-plane) | A gRPC mock (the pricing service, served from the suite's `.proto` and called over gRPC-Web) next to a REST mock; `traffic.stress/spike`; `on_failure=`; log `{{ }}` templates; a CTRF report. |
 | [`soap-claims-hub`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/soap-claims-hub) | SOAP mocks (one per claim type) chosen by `SOAPAction`, a REST bridge that builds SOAP 1.1 and 1.2 envelopes, a Fault the bridge must report as a failure, and `traffic.baseline` per SOAP version. |
 | [`fleet-control-room`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/fleet-control-room) | A dispatcher that asks a geo-fence mock and a gRPC route-planner mock; `mock.api` with body-dispatched examples and a fallback; all four traffic phases (`baseline`, `spike`, `soak`); one acceptance step per region. |
 | [`electronics-lab`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/electronics-lab) | `load("@plugins/...")` steps: SPICE, Verilog and control-system simulators that are mocks answering by the design they are sent. The `broken.yaml` profile sends bad designs and the run must end Failed. |
-| [`kafka-consumer-health`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/kafka-consumer-health) | The `@babelsuite/kafka` module (a real broker, a topic) and `@babelsuite/kafka-checks`, which loads the `consumer-lag` plugin; a producer, a consumer group and a REST proxy. The `lagging.yaml` profile leaves a lag the check must catch. |
-| [`notification-hub`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/notification-hub) | `suite.run` of two other suites (identity-broker vouches for callers, payment-suite is the source of payment events), one provider mock per channel, a dead-letter rule, and rate limiting. |
+| [`kafka-consumer-health`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/kafka-consumer-health) | The `@babelsuite/kafka` module (a real broker, a topic) and `@babelsuite/kafka-checks`, which loads the `consumer-lag` plugin; a producer, a consumer group and a REST proxy. The `lagging.yaml` profile leaves a lag the check must catch. Each worker's count comes from `services.<step>.env`, and the group's lag listing is exported as text. |
+| [`notification-hub`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/notification-hub) | `suite.run` of two other suites (identity-broker vouches for callers, payment-suite is the source of payment events), one provider mock per channel, a dead-letter rule, and rate limiting. The retry policy comes from `services.<step>.env`. |
 | [`composite-readiness`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/composite-readiness) | `suite.run` of three suites and a readiness check of each imported service by name. A name in `SUITES_TO_CHECK` that is not imported stops the suite at evaluation. |
 | [`security-suite`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/security-suite) | All eight `security.*` modes scanning a real in-suite service (`target=`), reports read back by a gate task, and a `devices:` entry in a profile. |
 | [`plugin-span-demo`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/plugin-span-demo) | Plugin span attributes on the `runner.run` trace, backed entirely by CUE mock exchanges — starts no containers. |
@@ -48,10 +48,17 @@ They are ordered from the simplest to the most composed. Two profiles are *meant
 | `task.run`, a pre-hook | identity-broker |
 | `suite.run`, `dependencies.yaml` | notification-hub, composite-readiness |
 | `fail_on_logs=` | payment-suite, identity-broker, soap-claims-hub, fleet-control-room, storefront-browser-lab |
-| `reset_mocks=`, `secretRefs`, profile `extendsId` | payment-suite |
+| `reset_mocks=`, profile `extendsId` | payment-suite |
+| `secretRefs` | identity-broker |
+| `services.<step>.env` | identity-broker, notification-hub, kafka-consumer-health |
+| `.export()` with `format="junit"` | every suite with tests |
+| `.export()` with `format="cobertura"` | payment-suite |
+| `.export()` of the load report | payment-suite |
+| `.export()` of a text file | kafka-consumer-health |
 | gRPC mock (`.proto`, gRPC-Web) | returns-control-plane, fleet-control-room |
 | `on_failure=` | returns-control-plane |
-| `browser_test(...)`, `format="ctrf"` | storefront-browser-lab |
+| `browser_test(...)` | storefront-browser-lab |
+| `.export()` with `format="ctrf"` | storefront-browser-lab, returns-control-plane |
 | `traffic.baseline`, `stress`, `spike`, `soak` | payment-suite, returns-control-plane, fleet-control-room, storefront-browser-lab |
 | `load("@plugins/...")` plugin steps | electronics-lab, kafka-consumer-health (through a module) |
 | `@babelsuite/kafka`, `@babelsuite/kafka-checks` | kafka-consumer-health |

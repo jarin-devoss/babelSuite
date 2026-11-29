@@ -93,7 +93,8 @@
       "variant": "task.run",
       "image": "apache/kafka:3.9.0",
       "commands": [
-        "seq 1 200 | /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server broker:9092 --topic orders"
+        ": \"${MESSAGES:?set services.order-producer.env.MESSAGES in the profile}\"",
+        "seq 1 $MESSAGES | /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server broker:9092 --topic orders"
       ],
       "dependsOn": [
         "broker-create-orders"
@@ -111,7 +112,8 @@
       "variant": "task.run",
       "image": "apache/kafka:3.9.0",
       "commands": [
-        "/opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server broker:9092 --topic orders --group order-workers --from-beginning --max-messages 200 --timeout-ms 60000 \u003e /dev/null"
+        ": \"${CONSUME:?set services.order-worker.env.CONSUME in the profile}\"",
+        "/opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server broker:9092 --topic orders --group order-workers --from-beginning --max-messages $CONSUME --timeout-ms 60000 \u003e /dev/null"
       ],
       "dependsOn": [
         "order-producer"

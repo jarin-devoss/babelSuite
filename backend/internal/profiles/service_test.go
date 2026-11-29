@@ -111,22 +111,22 @@ func TestServiceLoadsWorkspaceProfilesWhenDemoDisabled(t *testing.T) {
 		t.Fatal("expected workspace launch profiles when demo is disabled")
 	}
 
-	profilesPayload, err := service.GetSuiteProfiles("payment-suite")
+	profilesPayload, err := service.GetSuiteProfiles("identity-broker")
 	if err != nil {
 		t.Fatalf("get suite profiles: %v", err)
 	}
 	if !suiteContainsProfile(profilesPayload, "local.yaml") {
 		t.Fatal("expected local.yaml in workspace-backed profiles")
 	}
-	staging := findProfileRecordByFileName(profilesPayload, "staging.yaml")
-	if staging == nil {
-		t.Fatal("expected staging.yaml in workspace-backed profiles")
+	canary := findProfileRecordByFileName(profilesPayload, "canary.yaml")
+	if canary == nil {
+		t.Fatal("expected canary.yaml in workspace-backed profiles")
 		return
 	}
-	if len(staging.SecretRefs) != 1 {
-		t.Fatalf("expected 1 inline secret ref in staging.yaml, got %d", len(staging.SecretRefs))
+	if len(canary.SecretRefs) != 1 {
+		t.Fatalf("expected 1 inline secret ref in canary.yaml, got %d", len(canary.SecretRefs))
 	}
-	if got := staging.SecretRefs[0]; got.Key != "DB_PASSWORD" || got.Provider != "Vault" || got.Ref != "kv/payment-suite/staging-db-password" {
+	if got := canary.SecretRefs[0]; got.Key != "JWT_SIGNING_KEY" || got.Provider != "Vault" || got.Ref != "kv/identity-broker/canary-jwt-key" {
 		t.Fatalf("unexpected workspace secret ref: %#v", got)
 	}
 }

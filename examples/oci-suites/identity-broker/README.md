@@ -25,9 +25,11 @@ A session belongs to one realm and cannot read another's claims; remove that che
 
 | Profile | What it does |
 |---|---|
-| `local.yaml` | All three providers, MFA on. |
-| `ci.yaml` | Quiet logs for a pipeline. |
-| `canary.yaml` | Canary settings. |
+| `local.yaml` | Debug logs, hour-long sessions, a local signing key. |
+| `ci.yaml` | Quiet logs, five-minute sessions. |
+| `canary.yaml` | Fifteen-minute sessions, signed with a key from Vault. |
+
+The session lifetime is `broker-api`'s alone, so each profile sets it under `services.broker-api.env`.
 
 ## Structure
 

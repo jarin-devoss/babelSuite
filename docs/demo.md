@@ -111,10 +111,8 @@ docker compose logs -f otel-collector
 
 `demo/configuration.demo.yaml` sets `secrets.provider: none`, so a profile whose
 inheritance chain declares a Vault `secretRef` fails at boot — Vault resolution
-needs `VAULT_TOKEN` and says so. That is `fleet-control-room` (every profile, via
-its managed base profile), `identity-broker/canary.yaml`, and `payment-suite`'s
-`staging.yaml` and `year.yaml`. The other 22 suite/profile pairs run without a
-secret backend.
+needs `VAULT_TOKEN` and says so. That is `identity-broker/canary.yaml`. Every
+other example profile runs without a secret backend.
 
 The demo config also ships `globalOverrides: []` on purpose. A global override
 is injected into every step of every suite, so an unreachable value — a proxy on

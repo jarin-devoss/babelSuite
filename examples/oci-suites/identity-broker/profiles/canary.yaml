@@ -1,11 +1,14 @@
 name: Canary
-description: New session persistence behavior and stricter cookie policies.
+description: Fifteen-minute sessions, signed with the canary key from Vault.
 default: false
 
 env:
   LOG_LEVEL: info
-  REALM_ENV: staging
-  SESSION_TTL_SECONDS: "900"
+
+services:
+  broker-api:
+    env:
+      SESSION_TTL_SECONDS: "900"   # only broker-api reads it
 
 secretRefs:
   - key: JWT_SIGNING_KEY

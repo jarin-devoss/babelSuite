@@ -11,7 +11,7 @@ broker ─┬─ create topic orders ── order-producer ── order-worker �
 
 ## What breaks it
 
-The producer writes `MESSAGES` orders and the consumer group `order-workers` reads `CONSUME` of them. The lag left is the difference, and the check fails the run when it is above `MAX_LAG`.
+The producer writes `MESSAGES` orders and the consumer group `order-workers` reads `CONSUME` of them; each is set for its own step, under `services.order-producer.env` and `services.order-worker.env`. The lag left is the difference, and the check fails the run when it is above `MAX_LAG`.
 
 Under `lagging.yaml` 1000 orders are produced and 10 consumed: the lag is 990, the limit is 500, and the run must end **Failed**.
 

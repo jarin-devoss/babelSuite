@@ -33,9 +33,9 @@ Each is declared with `.export()` after its step in `suite.star`.
 
 | Profile | What it does |
 |---|---|
-| `local.yaml` | `FRAUD_STRATEGY: permissive`, verbose logs. |
+| `local.yaml` | Debug logs: `payment-api` prints every request. |
 | `staging.yaml` | `FRAUD_STRATEGY: strict`: a payment the processor parks for review is declined. |
-| `year.yaml` | Year-end settings. |
+| `year.yaml` | Year-end settlement review under stress traffic. |
 | `base.yaml` | What the others extend (`extendsId`). |
 
 ## Structure

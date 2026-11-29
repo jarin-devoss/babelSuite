@@ -107,9 +107,8 @@ docker compose --env-file ../.env --profile telemetry up -d
 
 `secrets.provider` is `none`, so a profile whose inheritance chain declares a
 Vault `secretRef` fails at boot — Vault needs `VAULT_TOKEN` and says so. That is
-`fleet-control-room` (all profiles, via its managed base profile),
-`identity-broker/canary.yaml`, and `payment-suite`'s `staging.yaml` and
-`year.yaml`. The other 22 suite/profile pairs run without a secret backend.
+`identity-broker/canary.yaml`. Every other example profile runs without a secret
+backend.
 
 ## Ports
 
