@@ -1342,6 +1342,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-run-stops-at-boot-naming-servicesname" class="md-nav__link">
+    <span class="md-ellipsis">
+      A Run Stops At Boot Naming services.&lt;name&gt;
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#a-suite-is-rejected-for-exports" class="md-nav__link">
     <span class="md-ellipsis">
       A Suite Is Rejected For exports=
@@ -1574,6 +1583,15 @@
   <a href="#a-plugin-step-fails" class="md-nav__link">
     <span class="md-ellipsis">
       A Plugin Step Fails
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a-run-stops-at-boot-naming-servicesname" class="md-nav__link">
+    <span class="md-ellipsis">
+      A Run Stops At Boot Naming services.&lt;name&gt;
     </span>
   </a>
   
@@ -1944,6 +1962,8 @@
 </tbody>
 </table>
 <hr />
+<h2 id="a-run-stops-at-boot-naming-servicesname">A Run Stops At Boot Naming <code>services.&lt;name&gt;</code><a class="headerlink" href="#a-run-stops-at-boot-naming-servicesname" title="Permanent link">&para;</a></h2>
+<p><code>profile local.yaml: services.chekout names no step that runs a container; those are: ...</code> means the profile configures a step the suite does not start under that profile. Fix the name, using one of those listed, or remove the entry. A step that <code>suite.star</code> only creates under some <code>env.get()</code> values can only be configured by the profiles that create it. <code>services.&lt;name&gt; is a mock step, which starts no container</code> means the entry could never apply. See <a href="../profiles/#where-a-value-goes">Where A Value Goes</a>.</p>
 <h2 id="a-suite-is-rejected-for-exports">A Suite Is Rejected For <code>exports=</code><a class="headerlink" href="#a-suite-is-rejected-for-exports" title="Permanent link">&para;</a></h2>
 <p><code>test.run: unknown argument "exports"; write .export(path, ...) after the call</code> means the suite uses a keyword that was removed. Declare each report with its own call after the step: <code>test.run(...).export("reports/junit.xml", format="junit")</code>. See <a href="../runtime-library/#artifact-exports">Artifact Exports</a>.</p>
 <h2 id="a-test-step-fails-on-its-report">A Test Step Fails On Its Report<a class="headerlink" href="#a-test-step-fails-on-its-report" title="Permanent link">&para;</a></h2>

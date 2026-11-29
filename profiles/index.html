@@ -806,6 +806,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#where-a-value-goes" class="md-nav__link">
+    <span class="md-ellipsis">
+      Where A Value Goes
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#managed-profile-record-fields" class="md-nav__link">
     <span class="md-ellipsis">
       Managed Profile Record Fields
@@ -1392,6 +1401,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#where-a-value-goes" class="md-nav__link">
+    <span class="md-ellipsis">
+      Where A Value Goes
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#managed-profile-record-fields" class="md-nav__link">
     <span class="md-ellipsis">
       Managed Profile Record Fields
@@ -1572,6 +1590,52 @@
 </span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="w">      </span><span class="nt">API_PORT</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">8080</span>
 </span></code></pre></div>
 <p>Workspace suite discovery uses <code>name</code>, <code>description</code>, <code>default</code>, <code>runtime.repository</code>, <code>runtime.profileFile</code>, and <code>modules</code> from this structure. Profile loading and execution also consume optional <code>env</code>, <code>services.&lt;step&gt;.env</code>, and <code>secretRefs</code> blocks from the same YAML body.</p>
+<h2 id="where-a-value-goes">Where A Value Goes<a class="headerlink" href="#where-a-value-goes" title="Permanent link">&para;</a></h2>
+<p>Each value lives in one place, and what it does decides the place:</p>
+<table>
+<thead>
+<tr>
+<th>The value is</th>
+<th>Put it in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>read by <code>suite.star</code> to decide which steps exist, or passed to a builtin or plugin</td>
+<td>the profile's <code>env:</code>, read with <code>env.get()</code></td>
+</tr>
+<tr>
+<td>read by several containers</td>
+<td>the profile's <code>env:</code>, which reaches every container</td>
+</tr>
+<tr>
+<td>read by one container, and different per profile</td>
+<td>the profile's <code>services.&lt;step&gt;.env</code></td>
+</tr>
+<tr>
+<td>the same in every profile</td>
+<td><code>env=</code> in <code>suite.star</code></td>
+</tr>
+<tr>
+<td>secret</td>
+<td><code>secretRefs</code></td>
+</tr>
+</tbody>
+</table>
+<p>When one key is set in more than one place, the later of these wins:</p>
+<ol>
+<li>the profile's <code>env:</code> (with the platform's global overrides)</li>
+<li>the step's <code>env=</code> in <code>suite.star</code></li>
+<li>the profile's <code>services.&lt;step&gt;.env</code></li>
+<li>secrets</li>
+</ol>
+<p>A profile that <code>extendsId</code> another overrides its parent key by key at each level.</p>
+<p><code>&lt;step&gt;</code> is the id or name of a step that starts a container: <code>service.run</code>, <code>task.run</code> or <code>test.run</code>. A name under <code>services:</code> that is none of them, such as a misspelling, a mock or a log step, stops the run when it boots with an error naming it. This covers <code>env</code>, <code>devices</code>, <code>memory</code> and <code>cpu</code> alike. An imported suite's profile is checked against its own steps.</p>
+<p>Two limits to know about:</p>
+<ul>
+<li>A module helper that reads <code>node.env</code> (a Postgres port, say) sees only the step's <code>env=</code> from <code>suite.star</code>, never the profile's <code>services:</code>. A value such a helper must know belongs in <code>env=</code>.</li>
+<li>Every resolved secret reaches every container of the run, not only the steps that read it.</li>
+</ul>
 <h2 id="managed-profile-record-fields">Managed Profile Record Fields<a class="headerlink" href="#managed-profile-record-fields" title="Permanent link">&para;</a></h2>
 <p>Profiles stored via the API expose:</p>
 <table>

@@ -987,6 +987,15 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-load-report" class="md-nav__link">
+    <span class="md-ellipsis">
+      The load report
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#security" class="md-nav__link">
     <span class="md-ellipsis">
       security
@@ -1828,6 +1837,15 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#the-load-report" class="md-nav__link">
+    <span class="md-ellipsis">
+      The load report
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#security" class="md-nav__link">
     <span class="md-ellipsis">
       security
@@ -2556,6 +2574,47 @@ learn what the service was started with, instead of guessing a default:</p>
 <li>the suite's sidecar is not running, or the step has no load spec.</li>
 </ul>
 <p>The log lists the most common error categories (<code>connect</code>, <code>timeout</code>, <code>http_4xx:404</code>, and so on) beside the failure.</p>
+<h3 id="the-load-report">The load report<a class="headerlink" href="#the-load-report" title="Permanent link">&para;</a></h3>
+<p>A traffic step's export is its load report, a JSON file with what the run measured. It is delivered when the run ends, including when a threshold failed it, and on the Docker backend it is also written to the execution's workspace at the exported path, so a later task can read it. A run that could not start at all has no report. The report is JSON, so the export takes no <code>format</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>step</code>, <code>variant</code>, <code>target</code></td>
+<td>which step this is</td>
+</tr>
+<tr>
+<td><code>requests</code>, <code>failures</code>, <code>error_rate</code>, <code>dropped</code>, <code>peak_users</code></td>
+<td>what was sent and how it ended</td>
+</tr>
+<tr>
+<td><code>duration_seconds</code>, <code>average_rps</code>, <code>peak_rps</code></td>
+<td>the throughput</td>
+</tr>
+<tr>
+<td><code>latency_ms</code></td>
+<td><code>min</code>, <code>avg</code>, <code>max</code>, <code>p50</code>, <code>p90</code>, <code>p95</code>, <code>p99</code></td>
+</tr>
+<tr>
+<td><code>stages</code></td>
+<td>the same figures for each stage</td>
+</tr>
+<tr>
+<td><code>samplers</code></td>
+<td>requests, failures and latency for each sampler</td>
+</tr>
+<tr>
+<td><code>thresholds</code></td>
+<td>each threshold's <code>metric</code>, <code>sampler</code>, <code>op</code>, <code>value</code>, the <code>actual</code> figure (absent when nothing was measured) and whether it <code>passed</code></td>
+</tr>
+</tbody>
+</table>
+<p>A <code>traffic.scalability</code> report has <code>sustained_users</code> and a list of <code>probes</code>, each with the fields above, in place of the top-level figures.</p>
 <p>For advanced workload control, create a <code>traffic/*.star</code> file and reference it via <code>plan=</code>. The native plan builders available inside those files include:</p>
 <ul>
 <li><code>traffic.plan</code></li>

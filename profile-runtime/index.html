@@ -1450,6 +1450,7 @@
 <li><code>modules</code></li>
 </ul>
 <p>Profile loading and execution also consume optional <code>env</code>, <code>services.&lt;step&gt;.env</code>, <code>services.&lt;step&gt;.devices</code>, <code>services.&lt;step&gt;.memory</code>, <code>services.&lt;step&gt;.cpu</code>, <code>network.mode</code>, <code>agent.tags</code>, and <code>secretRefs</code> blocks from the same YAML body. <code>agent.tags</code> is read when the run is launched, before secrets are resolved, because it decides which backend runs it.</p>
+<p>A name under <code>services:</code> must be the id or name of a step that starts a container, or the run stops at boot. See <a href="../profiles/#where-a-value-goes">Where A Value Goes</a> for that rule and for which value wins when a key is set twice.</p>
 <h2 id="managed-profile-record-shape">Managed Profile Record Shape<a class="headerlink" href="#managed-profile-record-shape" title="Permanent link">&para;</a></h2>
 <p>Managed profiles stored through the API expose fields such as:</p>
 <ul>
