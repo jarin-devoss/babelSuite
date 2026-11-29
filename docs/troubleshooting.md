@@ -163,9 +163,13 @@ A plugin step fails with the plugin's own reason. Match the message in the step'
 
 ---
 
+## A Suite Is Rejected For `exports=`
+
+`test.run: unknown argument "exports"; write .export(path, ...) after the call` means the suite uses a keyword that was removed. Declare each report with its own call after the step: `test.run(...).export("reports/junit.xml", format="junit")`. See [Artifact Exports](runtime-library.md#artifact-exports).
+
 ## A Test Step Fails On Its Report
 
-A `test.run` step whose `exports=` declare a `junit` or `ctrf` report is checked against that report after its own checks pass, so it can fail although the test command exited 0. The step's log names the report and the reason:
+A `test.run` step that declares a `junit` or `ctrf` report with `.export()` is checked against that report after its own checks pass, so it can fail although the test command exited 0. The step's log names the report and the reason:
 
 | Message | What it means and what to do |
 |---------|------------------------------|
@@ -175,9 +179,9 @@ A `test.run` step whose `exports=` declare a `junit` or `ctrf` report is checked
 | `report "x" (path) is too large to read` | A file is over 10 MB. Split the report, or write a summary. |
 | `report "x" (path) lists no tests` | The report parsed but holds no test cases. A runner that found no tests is not a pass. |
 | `report "x" (path): N of M tests failed` | The report lists failures or errors. Open the artifact to see the counts. |
-| `report "x" (path) was not collected: remote agents do not return reports yet` | The step ran on a remote agent. Add `"enforce": False` to the export. |
+| `report "x" (path) was not collected: remote agents do not return reports yet` | The step ran on a remote agent. Add `enforce=False` to the `.export()`. |
 
-To show a report without letting it fail the step, add `"enforce": False` to its entry in `exports=`. See [Artifact Exports](runtime-library.md#artifact-exports).
+To show a report without letting it fail the step, add `enforce=False` to its `.export()` call. See [Artifact Exports](runtime-library.md#artifact-exports).
 
 ---
 

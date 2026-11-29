@@ -1,0 +1,55 @@
+{
+  "Error": "",
+  "Topology": [
+    {
+      "id": "checkout-spec-ts-chromium-desktop",
+      "name": "checkout-spec-ts-chromium-desktop",
+      "kind": "test",
+      "variant": "test.run",
+      "image": "mcr.microsoft.com/playwright:v1.53.0-noble",
+      "file": "checkout.spec.ts",
+      "commands": [
+        "npm install --no-save --no-audit --no-fund @playwright/test@1.53.0",
+        "PLAYWRIGHT_JUNIT_OUTPUT_NAME='reports/checkout-spec-ts-chromium-desktop-junit.xml' npx playwright test 'checkout.spec.ts' --browser=chromium --reporter=junit,line"
+      ],
+      "dependsOn": [],
+      "artifactExports": [
+        {
+          "path": "reports/checkout-spec-ts-chromium-desktop-junit.xml",
+          "name": "checkout-spec-ts-chromium-desktop",
+          "on": "always",
+          "format": "junit"
+        },
+        {
+          "path": "traces/checkout-spec-ts-chromium-desktop.zip",
+          "name": "checkout-spec-ts-chromium-desktop-trace",
+          "on": "failure"
+        },
+        {
+          "path": "screenshots/checkout-spec-ts-chromium-desktop",
+          "name": "checkout-spec-ts-chromium-desktop-shots",
+          "on": "failure"
+        },
+        {
+          "path": "reports/trace.zip",
+          "name": "checkout-spec-ts-chromium-desktop-extra",
+          "on": "always"
+        }
+      ],
+      "level": 0,
+      "sourceSuiteId": "doc",
+      "runtimeEnv": {
+        "BASE_URL": "http://shop:8080",
+        "BROWSER": "chromium",
+        "COLLECT_TRACES": "true",
+        "COLLECT_VIDEO": "false",
+        "DEVICE": "desktop",
+        "DEVICE_SCALE": "1",
+        "IS_MOBILE": "false",
+        "VIEWPORT_HEIGHT": "800",
+        "VIEWPORT_WIDTH": "1280"
+      }
+    }
+  ],
+  "Dependencies": null
+}

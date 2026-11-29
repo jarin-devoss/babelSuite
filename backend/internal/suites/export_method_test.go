@@ -1,7 +1,11 @@
 package suites
 
 import (
+	"io/fs"
+	"os"
+	"path/filepath"
 	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -187,5 +191,32 @@ func TestTheExportsKeywordIsGone(t *testing.T) {
 	_, err := resolveSuiteStar(t, `test.run(name="s", image="busybox", commands=["true"], exports=[{"path": "r.xml"}])`)
 	if err == nil || !strings.Contains(err.Error(), `unknown argument "exports"; write .export(path, ...) after the call`) {
 		t.Fatalf("exports= must be refused with where to go instead, got %v", err)
+	}
+}
+
+// exports=[...] was removed; nothing shipped or documented may still write it.
+func TestNothingWritesTheOldExportList(t *testing.T) {
+	t.Parallel()
+	oldList := regexp.MustCompile(`\bexports\s*=\s*\[`)
+	for _, dir := range []string{"../../../examples", "../../../e2e/suites", "../../../docs", "../stdlib/modules"} {
+		err := filepath.WalkDir(dir, func(path string, entry fs.DirEntry, err error) error {
+			if err != nil || entry.IsDir() {
+				return err
+			}
+			if ext := filepath.Ext(path); ext != ".star" && ext != ".md" {
+				return nil
+			}
+			data, err := os.ReadFile(path)
+			if err != nil {
+				return err
+			}
+			if oldList.Match(data) {
+				t.Errorf("%s still writes exports=[...]; use .export()", path)
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
 	}
 }
