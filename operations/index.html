@@ -2634,6 +2634,7 @@ new one is complete, then the two are swapped.</p>
 </span></code></pre></div>
 <ul>
 <li>The chart updates with <code>Recreate</code>: the old pod stops before the new one starts, so there is a short gap. A rolling update would never finish, because the new pod waits for the old one.</li>
+<li>Settings, saved profiles and agent state live under <code>/config</code>. Set <code>persistence.enabled=true</code> (or <code>configMount</code>) to keep them when the pod is recreated.</li>
 <li>A standby is never Ready. <code>kubectl rollout status</code> and <code>helm --wait</code> do not complete while there is one, and a PodDisruptionBudget that wants an available pod then keeps the running one from being evicted.</li>
 <li>The database's own clock times the lease, so the servers' clocks need not agree. MongoDB 4.2 or later is needed for this.</li>
 <li>On the local Docker backend, a standby on another host runs steps on that host's Docker. What the old host's runs left behind is removed only when a control plane starts there again. On Kubernetes, where steps are pods, this does not arise.</li>
