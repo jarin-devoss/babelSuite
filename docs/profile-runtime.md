@@ -32,11 +32,10 @@ services:
   broker-api:
     env:
       SESSION_TTL_SECONDS: "3600"   # only broker-api reads it
-
-secretRefs:
-  - key: JWT_SIGNING_KEY
-    provider: Local Secret
-    ref: secrets://developer/jwt-signing-key
+    secretRefs:
+      - key: JWT_SIGNING_KEY
+        provider: Local Secret
+        ref: secrets://developer/jwt-signing-key
 ```
 
 Workspace suite discovery uses these fields, and ignores a key nothing reads:
@@ -48,7 +47,7 @@ Workspace suite discovery uses these fields, and ignores a key nothing reads:
 - `runtime.profileFile`
 - `modules`
 
-Profile loading and execution also consume optional `env`, `services.<step>.env`, `services.<step>.devices`, `services.<step>.memory`, `services.<step>.cpu`, `network.mode`, `agent.tags`, and `secretRefs` blocks from the same YAML body. `agent.tags` is read when the run is launched, before secrets are resolved, because it decides which backend runs it.
+Profile loading and execution also consume optional `env`, `services.<step>.env`, `services.<step>.secretRefs`, `services.<step>.devices`, `services.<step>.memory`, `services.<step>.cpu`, `network.mode`, `agent.tags`, and `secretRefs` blocks from the same YAML body. `agent.tags` is read when the run is launched, before secrets are resolved, because it decides which backend runs it.
 
 A name under `services:` must be the id or name of a step that starts a container, or the run stops at boot. See [Where A Value Goes](profiles.md#where-a-value-goes) for that rule and for which value wins when a key is set twice.
 
@@ -72,7 +71,7 @@ The managed YAML payload is validated as YAML and can carry fields like:
 
 - `secretRefs`
 - `env`
-- `services` (per-node `env:`, `devices:`, `memory:` and `cpu:`)
+- `services` (per-node `env:`, `secretRefs:`, `devices:`, `memory:` and `cpu:`)
 - `network`
 
 Example:

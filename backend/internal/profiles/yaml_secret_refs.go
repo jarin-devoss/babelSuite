@@ -24,6 +24,19 @@ func ExtractSecretRefsFromYAML(source string) []SecretReference {
 	return compactSecretRefs(document.SecretRefs)
 }
 
+// ParseSecretRefs reads a secretRefs list already decoded from YAML, such as
+// the one under a profile's services.<step>.
+func ParseSecretRefs(list any) []SecretReference {
+	if list == nil {
+		return nil
+	}
+	data, err := yaml.Marshal(map[string]any{"secretRefs": list})
+	if err != nil {
+		return nil
+	}
+	return ExtractSecretRefsFromYAML(string(data))
+}
+
 func mergeSecretRefs(base []SecretReference, overlays ...[]SecretReference) []SecretReference {
 	total := len(base)
 	for _, overlay := range overlays {
