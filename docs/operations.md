@@ -259,16 +259,31 @@ helm install babelsuite ./helm/babelsuite \
   --set mongodb.uri=mongodb://mongo:27017
 ```
 
-### One control plane
+### One running control plane, and standbys
 
-BabelSuite runs **one** control plane. An execution runs inside the process that started it, and the step queue and the live event and log streams are in that process's memory. A second replica would not run, take over or stream another one's executions, and it would start runs of its own on the same Docker host. The chart therefore refuses `replicaCount` above 1, and autoscaling, at render time:
+**One** control plane runs at a time. An execution runs inside the process that started it, and the step queue and the live event and log streams are in that process's memory.
+
+Which one runs is decided by a **lease** in the primary store. A server that does not get it stands by: it loads and starts nothing, answers `/healthz` with `200` and everything else with `503`, and says on `/readyz` who is running. When the running one stops, a standby takes over and reads the saved executions from the store.
+
+| How the running one ends | A standby takes over |
+|--------------------------|----------------------|
+| An orderly stop (`SIGTERM`) | within a few seconds |
+| It crashes or its host is lost | after the lease runs out, 15 seconds |
+| It cannot reach the store | it stops itself before the lease runs out, so that two never run |
+
+Executions are not handed over: one that was running when its control plane stopped is over, and is listed as `Interrupted` or `Failed` (see [Execution Status And Restarts](execution.md#execution-status-and-restarts)).
+
+With Helm:
 
 ```yaml
 replicaCount: 1
-allowMultipleReplicas: false   # the chart fails to render with more than one replica unless this is true
+allowMultipleReplicas: false   # true to run standbys with replicaCount above 1
 ```
 
-What a restart does is safe: executions are kept in the primary store, and one that was running when its control plane stopped is listed as `Interrupted` (see [Execution Status And Restarts](execution.md#execution-status-and-restarts)). `allowMultipleReplicas: true` is for a deployment that keeps replicas for availability only, with a single one receiving traffic.
+- The chart updates with `Recreate`: the old pod stops before the new one starts, so there is a short gap. A rolling update would never finish, because the new pod waits for the old one.
+- A standby is never Ready. `kubectl rollout status` and `helm --wait` do not complete while there is one, and a PodDisruptionBudget that wants an available pod then keeps the running one from being evicted.
+- The database's own clock times the lease, so the servers' clocks need not agree. MongoDB 4.2 or later is needed for this.
+- On the local Docker backend, a standby on another host runs steps on that host's Docker. What the old host's runs left behind is removed only when a control plane starts there again. On Kubernetes, where steps are pods, this does not arise.
 
 ### Redis + Telemetry
 

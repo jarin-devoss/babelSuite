@@ -77,7 +77,7 @@ memory, so two replicas do not share work. Autoscaling would start more.
 */}}
 {{- define "babelsuite.singleControlPlane" -}}
 {{- if and (or (gt (int .Values.replicaCount) 1) .Values.autoscaling.enabled) (not .Values.allowMultipleReplicas) -}}
-{{- fail "BabelSuite runs one control plane: an execution lives in the memory of the process that started it, so replicaCount > 1 and autoscaling.enabled would split runs between replicas that cannot see each other. Set allowMultipleReplicas=true only if you accept that (see docs/operations.md)." -}}
+{{- fail "BabelSuite runs one control plane: more replicas only stand by, are never Ready, and take over when the running one stops. Set allowMultipleReplicas=true if that is what you want (see docs/operations.md)." -}}
 {{- end -}}
 {{- .Values.replicaCount -}}
 {{- end -}}
