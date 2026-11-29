@@ -181,3 +181,11 @@ visual_diff(spec="look.spec.ts", base_url="http://shop")
 		t.Fatalf("reports = %q, want %q", got, want)
 	}
 }
+
+func TestTheExportsKeywordIsGone(t *testing.T) {
+	t.Parallel()
+	_, err := resolveSuiteStar(t, `test.run(name="s", image="busybox", commands=["true"], exports=[{"path": "r.xml"}])`)
+	if err == nil || !strings.Contains(err.Error(), `unknown argument "exports"; write .export(path, ...) after the call`) {
+		t.Fatalf("exports= must be refused with where to go instead, got %v", err)
+	}
+}

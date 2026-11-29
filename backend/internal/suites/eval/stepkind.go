@@ -183,7 +183,7 @@ type stepKind struct {
 var orderingKeys = []string{"name", "name_or_id", "id", "message", "after", "on_failure", "continue_on_failure"}
 
 // runKeys are what a step that runs something is judged by.
-var runKeys = []string{"env", "exports", "expect_exit", "expect_logs", "fail_on_logs"}
+var runKeys = []string{"env", "expect_exit", "expect_logs", "fail_on_logs"}
 
 func joinKeys(groups ...[]string) []string {
 	var out []string
@@ -466,14 +466,6 @@ func init() {
 		r.env = env
 		return nil
 	}, "env")
-	def(func(call *stepCall, v starlark.Value) error {
-		r, err := runOf(call, "exports")
-		if err != nil {
-			return err
-		}
-		r.exports, err = extractArtifactExports(v, call.variant)
-		return err
-	}, "exports")
 	def(func(call *stepCall, v starlark.Value) error {
 		r, err := runOf(call, "expect_exit")
 		if err != nil {

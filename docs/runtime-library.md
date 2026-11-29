@@ -589,13 +589,13 @@ A call accepts a fixed set of keywords, and any other is an error that lists the
 |------|---------------------|
 | `log.debug`, `log.error`, `log.info`, `log.warn` | `after`, `continue_on_failure`, `message`, `name`, `on_failure` |
 | `mock.api` | `after`, `continue_on_failure`, `harden`, `message`, `name`, `on_failure` |
-| `security.auth`, `security.cors`, `security.graphql`, `security.headers`, `security.probe`, `security.verbs` | `after`, `continue_on_failure`, `env`, `expect_exit`, `expect_logs`, `exports`, `fail_on`, `fail_on_logs`, `message`, `name`, `on_failure`, `target` |
-| `security.flood` | `after`, `continue_on_failure`, `duration`, `env`, `expect_exit`, `expect_logs`, `expect_throttle`, `exports`, `fail_on`, `fail_on_logs`, `message`, `name`, `on_failure`, `path`, `rate`, `target` |
-| `security.fuzz` | `after`, `continue_on_failure`, `env`, `expect_exit`, `expect_logs`, `exports`, `fail_on`, `fail_on_logs`, `message`, `name`, `on_failure`, `target`, `technique` |
-| `service.run` | `after`, `commands`, `continue_on_failure`, `env`, `expect_exit`, `expect_logs`, `exports`, `fail_on_logs`, `file`, `image`, `message`, `name`, `on_failure` |
+| `security.auth`, `security.cors`, `security.graphql`, `security.headers`, `security.probe`, `security.verbs` | `after`, `continue_on_failure`, `env`, `expect_exit`, `expect_logs`, `fail_on`, `fail_on_logs`, `message`, `name`, `on_failure`, `target` |
+| `security.flood` | `after`, `continue_on_failure`, `duration`, `env`, `expect_exit`, `expect_logs`, `expect_throttle`, `fail_on`, `fail_on_logs`, `message`, `name`, `on_failure`, `path`, `rate`, `target` |
+| `security.fuzz` | `after`, `continue_on_failure`, `env`, `expect_exit`, `expect_logs`, `fail_on`, `fail_on_logs`, `message`, `name`, `on_failure`, `target`, `technique` |
+| `service.run` | `after`, `commands`, `continue_on_failure`, `env`, `expect_exit`, `expect_logs`, `fail_on_logs`, `file`, `image`, `message`, `name`, `on_failure` |
 | `suite.run` | `after`, `continue_on_failure`, `message`, `name`, `on_failure`, `ref` |
-| `task.run`, `test.run` | `after`, `commands`, `continue_on_failure`, `env`, `expect_exit`, `expect_logs`, `exports`, `fail_on_logs`, `file`, `image`, `message`, `name`, `on_failure`, `reset_mocks` |
-| `traffic.baseline`, `traffic.constant_pacing`, `traffic.constant_throughput`, `traffic.open_model`, `traffic.scalability`, `traffic.smoke`, `traffic.soak`, `traffic.spike`, `traffic.staged`, `traffic.step`, `traffic.stress`, `traffic.wave` | `after`, `arrival_rate`, `continue_on_failure`, `env`, `expect_exit`, `expect_logs`, `exports`, `fail_on_logs`, `message`, `min_users`, `name`, `on_failure`, `plan`, `rps`, `target`, `target_rps` |
+| `task.run`, `test.run` | `after`, `commands`, `continue_on_failure`, `env`, `expect_exit`, `expect_logs`, `fail_on_logs`, `file`, `image`, `message`, `name`, `on_failure`, `reset_mocks` |
+| `traffic.baseline`, `traffic.constant_pacing`, `traffic.constant_throughput`, `traffic.open_model`, `traffic.scalability`, `traffic.smoke`, `traffic.soak`, `traffic.spike`, `traffic.staged`, `traffic.step`, `traffic.stress`, `traffic.wave` | `after`, `arrival_rate`, `continue_on_failure`, `env`, `expect_exit`, `expect_logs`, `fail_on_logs`, `message`, `min_users`, `name`, `on_failure`, `plan`, `rps`, `target`, `target_rps` |
 | `.export(...)` on a step that runs something | `path`, `name`, `on`, `format`, `enforce` |
 
 <!-- /generated:step-keywords -->

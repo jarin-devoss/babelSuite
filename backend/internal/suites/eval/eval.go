@@ -555,6 +555,9 @@ func buildNodeFunc(reg *starlarkRegistry, variant string) starkit.Builder {
 			// then ran without it: expect_throtle=True asked for a rate limit to
 			// be required and required nothing.
 			if !declared.allowed[key] {
+				if _, runs := node.spec.(runner); runs && key == "exports" {
+					return nil, fmt.Errorf("%s: unknown argument %q; write .export(path, ...) after the call; allowed: %s", variant, key, declared.keyList())
+				}
 				return nil, fmt.Errorf("%s: unknown argument %q; allowed: %s", variant, key, declared.keyList())
 			}
 			if err := stepArgs[key].apply(call, kwarg[1]); err != nil {
@@ -675,83 +678,6 @@ func extractNodeList(val starlark.Value, call, param string) ([]*starlarkNode, e
 			return nil, fmt.Errorf("%s: %s elements must be node references", call, param)
 		}
 		out = append(out, node)
-	}
-	return out, nil
-}
-
-func extractArtifactExports(val starlark.Value, call string) ([]model.ArtifactExport, error) {
-	list, ok := val.(*starlark.List)
-	if !ok {
-		return nil, fmt.Errorf("%s: exports must be a list of dicts", call)
-	}
-	out := make([]model.ArtifactExport, 0, list.Len())
-	for i := 0; i < list.Len(); i++ {
-		d, ok := list.Index(i).(*starlark.Dict)
-		if !ok {
-			return nil, fmt.Errorf("%s: exports elements must be dicts", call)
-		}
-		export := model.ArtifactExport{On: "success"}
-		enforceSet := false
-		for _, item := range d.Items() {
-			k, ok := starlark.AsString(item[0])
-			if !ok {
-				continue
-			}
-			switch k {
-			case "path":
-				s, ok := starlark.AsString(item[1])
-				if !ok {
-					return nil, fmt.Errorf("%s: exports path must be a string", call)
-				}
-				export.Path = strings.TrimSpace(s)
-			case "name":
-				s, ok := starlark.AsString(item[1])
-				if !ok {
-					return nil, fmt.Errorf("%s: exports name must be a string", call)
-				}
-				export.Name = strings.TrimSpace(s)
-			case "on":
-				s, ok := starlark.AsString(item[1])
-				if !ok {
-					return nil, fmt.Errorf("%s: exports on must be a string", call)
-				}
-				export.On = strings.TrimSpace(s)
-			case "format":
-				s, ok := starlark.AsString(item[1])
-				if !ok {
-					return nil, fmt.Errorf("%s: exports format must be a string", call)
-				}
-				export.Format = strings.ToLower(strings.TrimSpace(s))
-			case "enforce":
-				b, ok := item[1].(starlark.Bool)
-				if !ok {
-					return nil, fmt.Errorf("%s: exports enforce must be True or False", call)
-				}
-				export.NotEnforced = !bool(b)
-				enforceSet = true
-			default:
-				return nil, fmt.Errorf("%s: exports entry has an unknown key %q; use path, name, on, format or enforce", call, k)
-			}
-		}
-		if strings.TrimSpace(export.Path) == "" {
-			return nil, fmt.Errorf("%s: exports entry missing required path", call)
-		}
-		switch export.Format {
-		case "", "junit", "ctrf", "cobertura":
-		default:
-			return nil, fmt.Errorf("%s: exports format %q is not supported; use junit, ctrf or cobertura", call, export.Format)
-		}
-		if enforceSet && export.Format != "junit" && export.Format != "ctrf" {
-			return nil, fmt.Errorf("%s: exports enforce applies only to a junit or ctrf export", call)
-		}
-		switch export.On {
-		case "", "success":
-			export.On = "success"
-		case "failure", "always":
-		default:
-			return nil, fmt.Errorf("%s: exports unsupported trigger %q", call, export.On)
-		}
-		out = append(out, export)
 	}
 	return out, nil
 }
