@@ -1101,6 +1101,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../backends/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backends
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../environments/" class="md-nav__link">
         
   
@@ -1481,6 +1509,45 @@
       
     </span>
   </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#every-route" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Every Route
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Every Route">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#control-plane" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Control plane
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#remote-agent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Remote agent
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1866,6 +1933,45 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#every-route" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Every Route
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Every Route">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#control-plane" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Control plane
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#remote-agent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Remote agent
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1915,8 +2021,8 @@
 <li><code>GET /api/v1/auth/oidc/callback</code></li>
 <li><code>GET /api/v1/auth/oidc/exchange</code></li>
 </ul>
-<p>The <code>oidc/*</code> routes are registered but SSO cannot currently be enabled — see
-<a href="../auth/#oidc-single-sign-on">Authentication</a>.</p>
+<p>The <code>oidc/*</code> routes work when <a href="../auth/#oidc-single-sign-on">single sign-on</a> is
+configured, and answer <code>404</code> otherwise.</p>
 <h2 id="catalog">Catalog<a class="headerlink" href="#catalog" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>GET /api/v1/catalog/packages</code></li>
@@ -2101,6 +2207,417 @@ registration. Suites using those must come from a registry instead.</p>
 <p>These are the suite gateway's back end. They are not session-authenticated: each requires the gateway's token (see <code>MOCK_SHARED_SECRET</code>) and answers <code>401</code> without it. A test reaches a mock through the gateway.</p>
 <h2 id="authentication-requirement">Authentication Requirement<a class="headerlink" href="#authentication-requirement" title="Permanent link">&para;</a></h2>
 <p>Most application routes are protected. Streaming routes allow session lookup from the query token so the browser can connect to SSE endpoints.</p>
+<h2 id="every-route">Every Route<a class="headerlink" href="#every-route" title="Permanent link">&para;</a></h2>
+<p>Every HTTP route the code registers, generated from those registrations. The Connect (gRPC) services have paths of their own and are not listed. The sections above say what the main routes do.</p>
+<!-- generated:routes -->
+
+<h3 id="control-plane">Control plane<a class="headerlink" href="#control-plane" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET</code></td>
+<td><code>/</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/agent-control/claims/next</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/agent-control/jobs/{jobId}/complete</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/agent-control/jobs/{jobId}/lease</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/agent-control/jobs/{jobId}/logs</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/agent-control/jobs/{jobId}/state</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/agents</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/agents/register</code></td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/api/v1/agents/{agentId}</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/agents/{agentId}/heartbeat</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/auth/change-password</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/auth/config</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/auth/forgot-password</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/auth/me</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/auth/oidc/callback</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/auth/oidc/exchange</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/auth/oidc/login</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/auth/refresh</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/auth/reset-password</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/auth/sign-in</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/auth/sign-out</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/auth/sign-up</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/auth/sso/providers</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/catalog/favorites</code></td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/api/v1/catalog/favorites/{packageId}</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/catalog/favorites/{packageId}</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/catalog/packages</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/catalog/packages/{packageId}</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/cron-jobs</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/cron-jobs</code></td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/api/v1/cron-jobs/{id}</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/cron-jobs/{id}</code></td>
+</tr>
+<tr>
+<td><code>PUT</code></td>
+<td><code>/api/v1/cron-jobs/{id}</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/engine/overview</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/engine/overview/stream</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/executions</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/executions</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/executions/backends</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/executions/launch-suites</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/executions/overview</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/executions/resolve-ref</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/executions/{executionId}</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/executions/{executionId}/events</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/executions/{executionId}/logs</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/executions/{executionId}/logs/snapshot</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/platform-settings</code></td>
+</tr>
+<tr>
+<td><code>PUT</code></td>
+<td><code>/api/v1/platform-settings</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/platform-settings/plugins</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/platform-settings/plugins</code></td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/api/v1/platform-settings/plugins/{name}</code></td>
+</tr>
+<tr>
+<td><code>PUT</code></td>
+<td><code>/api/v1/platform-settings/plugins/{name}</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/platform-settings/plugins/{name}/check</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/platform-settings/plugins/{name}/validate</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/platform-settings/registries/{registryId}/sync</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/profiles/suites</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/profiles/suites/{suiteId}</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/profiles/suites/{suiteId}</code></td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/api/v1/profiles/suites/{suiteId}/{profileId}</code></td>
+</tr>
+<tr>
+<td><code>PUT</code></td>
+<td><code>/api/v1/profiles/suites/{suiteId}/{profileId}</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/profiles/suites/{suiteId}/{profileId}/default</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/sandboxes</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/sandboxes/events</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/sandboxes/reap-all</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/sandboxes/{sandboxId}/reap</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/suites</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/suites</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/suites/{suiteId}</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/system/healthz</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/system/readyz</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/system/readyz/{subsystem}</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/telemetry/metrics</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/telemetry/traces</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/auth/config</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/auth/forgot-password</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/auth/login</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/auth/logout</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/auth/me</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/auth/oidc/callback</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/auth/oidc/exchange</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/auth/oidc/login</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/auth/register</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/auth/reset-password</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/auth/sso/providers</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/healthz</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/mocks/async/{suiteId}/{surfaceId}/{operationId}</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/mocks/grpc/{suiteId}/{surfaceId}/{operationId}</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/mocks/ws/{suiteId}/{surfaceId}/{operationId}</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/readyz</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/readyz/{subsystem}</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="remote-agent">Remote agent<a class="headerlink" href="#remote-agent" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/agent/executions/{executionId}/reap</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/agent/info</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/agent/inventory</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/agent/jobs/{jobId}/cancel</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/agent/jobs/{jobId}/cleanup</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/agent/run</code></td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/healthz</code></td>
+</tr>
+</tbody>
+</table>
+<!-- /generated:routes -->
 
 
 

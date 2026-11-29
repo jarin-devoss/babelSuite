@@ -14,7 +14,7 @@
         <link rel="prev" href="../execution/">
       
       
-        <link rel="next" href="../environments/">
+        <link rel="next" href="../backends/">
       
       
         
@@ -1280,6 +1280,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../backends/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backends
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../environments/" class="md-nav__link">
         
   
@@ -1814,7 +1842,7 @@
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">cd</span><span class="w"> </span>backend
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>go<span class="w"> </span>run<span class="w"> </span>./cmd/agent
 </span></code></pre></div>
-<p>The worker listens on port <code>8091</code> by default. Set <code>AGENT_SHARED_SECRET</code> on both the control plane and the agent to authenticate registrations.</p>
+<p>The worker listens on port <code>8091</code> by default. Set <code>AGENT_SHARED_SECRET</code> on both the control plane and the agent to authenticate registrations. <strong>Without it, the control plane accepts agent requests from anyone who can reach it.</strong></p>
 <table>
 <thead>
 <tr>
@@ -1828,6 +1856,21 @@
 <td><code>AGENT_ID</code></td>
 <td>hostname</td>
 <td>Identity; must match the <code>agentId</code> of the <code>remote-agent</code> entry in platform settings, because claims are matched to that backend by id</td>
+</tr>
+<tr>
+<td><code>AGENT_NAME</code></td>
+<td><code>BabelSuite Worker</code></td>
+<td>Display name</td>
+</tr>
+<tr>
+<td><code>AGENT_PORT</code></td>
+<td><code>8091</code></td>
+<td>Port the worker listens on</td>
+</tr>
+<tr>
+<td><code>AGENT_PUBLIC_URL</code></td>
+<td><code>http://127.0.0.1:&lt;AGENT_PORT&gt;</code></td>
+<td>Address the control plane reaches this worker at. Set it when the two are on different hosts</td>
 </tr>
 <tr>
 <td><code>AGENT_CONTROL_PLANE_URL</code></td>
@@ -2044,7 +2087,7 @@
 <li><code>service.run(image=...)</code> pods are <strong>detached</strong>: the step returns once the container is running and has survived a 500 ms crash window, and the pod keeps running for later steps. Image pull back-off, an unschedulable pod, or an immediate exit fail the step at once instead of waiting out the 15-minute start timeout.</li>
 <li>A service pod's hostname is its network alias and its subdomain the execution's headless Service; every pod of the execution searches that subdomain, so <code>db:5432</code> resolves to that execution's <code>db</code> only. Kubernetes tries the namespace's own domain before that search entry, so keep the namespace for BabelSuite runs: a Service named <code>db</code> there would answer for every execution's <code>db</code>.</li>
 <li>Ports a plugin references on a service (<code>http://broker:8082</code>) are port-forwarded to <code>127.0.0.1</code> on the control plane host, and the plugin config is rewritten to <code>host.docker.internal:&lt;port&gt;</code>, the way Docker-published ports are.</li>
-<li>Pods run as the image's own user, with the profile's <code>services.&lt;name&gt;.memory</code> as their memory limit and no CPU limit, and <code>imagePullPolicy: IfNotPresent</code>.</li>
+<li>Pods run as the image's own user, with the profile's <code>services.&lt;name&gt;.memory</code> and <code>services.&lt;name&gt;.cpu</code> as their limits (no CPU limit when the profile sets none), and <code>imagePullPolicy: IfNotPresent</code>.</li>
 <li>Artifact collection uses an <code>emptyDir</code> volume shared between the step container and a <code>busybox</code> sidecar. After the step container exits, every declared export is read through the pod exec API before the pod is deleted, with the same file and size limits as the Docker backend.</li>
 </ol>
 <div class="admonition note">
@@ -2059,11 +2102,10 @@
 </span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="nt">enabled</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 </span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">    </span><span class="nt">kubeconfigPath</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/etc/babelsuite/kubeconfig</span><span class="w">   </span><span class="c1"># omit to use in-cluster config</span>
 </span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">    </span><span class="nt">targetNamespace</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">babelsuite-jobs</span>
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">    </span><span class="nt">serviceAccountToken</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;&quot;</span><span class="w">                       </span><span class="c1"># leave empty for kubeconfig auth</span>
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">    </span><span class="nt">apisixSidecar</span><span class="p">:</span>
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">      </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">apache/apisix:3.9.0-debian</span>
-</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">      </span><span class="nt">listenPort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">9080</span>
-</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">      </span><span class="nt">adminPort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">9180</span>
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">    </span><span class="nt">apisixSidecar</span><span class="p">:</span>
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">      </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">apache/apisix:3.9.0-debian</span>
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">      </span><span class="nt">listenPort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">9080</span>
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">      </span><span class="nt">adminPort</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">9180</span>
 </span></code></pre></div>
 <table>
 <thead>
@@ -2083,7 +2125,7 @@
 </tr>
 <tr>
 <td><code>serviceAccountToken</code></td>
-<td>Explicit token for service-account auth. Leave empty when using kubeconfig or in-cluster config.</td>
+<td>Stored, but no backend uses it yet: authentication comes from <code>kubeconfigPath</code> or the in-cluster service account.</td>
 </tr>
 </tbody>
 </table>
@@ -2112,7 +2154,7 @@
 </tr>
 <tr>
 <td><code>tlsCert</code> / <code>tlsKey</code></td>
-<td>TLS credentials for encrypted connections</td>
+<td>Stored, but not used yet: put TLS in front of the worker, or use an <code>https</code> <code>hostUrl</code> with a certificate the control plane trusts</td>
 </tr>
 </tbody>
 </table>
@@ -2176,13 +2218,13 @@
         
         
           
-          <a href="../environments/" class="md-footer__link md-footer__link--next" aria-label="Next: Environments">
+          <a href="../backends/" class="md-footer__link md-footer__link--next" aria-label="Next: Backends">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Environments
+                Backends
               </div>
             </div>
             <div class="md-footer__button md-icon">

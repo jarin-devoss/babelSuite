@@ -796,6 +796,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#secrets-in-a-runs-output" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Secrets In A Run's Output
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#settings-sections" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1314,6 +1325,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../backends/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backends
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../environments/" class="md-nav__link">
         
   
@@ -1698,6 +1737,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#secrets-in-a-runs-output" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Secrets In A Run's Output
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#settings-sections" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1946,6 +1996,14 @@
 </table>
 <p>A reference is shown as written, since it is only a name. It is resolved when the secret is used. A variable that is not set, or a file that cannot be read, is an error that names the field: saving is refused, and the server does not start with such a settings file. References are read with the server's own permissions, so only admins, who alone can save settings, can add them.</p>
 <p>The settings file, the profile store and the agent runtime file are written readable by their owner only (<code>0600</code>). At start the server tightens one that is not, and logs that it did. A read-only mount is reported and left alone.</p>
+<h2 id="secrets-in-a-runs-output">Secrets In A Run's Output<a class="headerlink" href="#secrets-in-a-runs-output" title="Permanent link">&para;</a></h2>
+<p>A run replaces every secret value it holds with <code>********</code> before it records or streams anything: step logs, events, error messages, collected report contents and the resolved view of the suite. The values are:</p>
+<ul>
+<li>a profile's resolved <code>secretRefs</code></li>
+<li>a global override marked <code>sensitive</code></li>
+<li>the settings secrets listed above, including those read from <code>${env:...}</code> or <code>${file:...}</code></li>
+</ul>
+<p>A value of fewer than 4 characters is not replaced, and a value of several lines is replaced line by line. Only the value as stored is recognised: a step that prints it encoded (base64, URL-escaped) or one character at a time still shows it. A plain <code>env:</code> value is not a secret and is never replaced.</p>
 <h2 id="settings-sections">Settings Sections<a class="headerlink" href="#settings-sections" title="Permanent link">&para;</a></h2>
 <h3 id="agents">Agents<a class="headerlink" href="#agents" title="Permanent link">&para;</a></h3>
 <p>Execution agents are the backends where suite steps run. The control plane routes work to agents based on the selected backend and routing tags.</p>
@@ -1991,7 +2049,7 @@
 </tr>
 <tr>
 <td><code>tlsCert</code> / <code>tlsKey</code></td>
-<td>TLS certificate and key for secure remote connections</td>
+<td>Stored, but no backend uses them yet</td>
 </tr>
 <tr>
 <td><code>kubeconfigPath</code></td>
@@ -2003,7 +2061,7 @@
 </tr>
 <tr>
 <td><code>serviceAccountToken</code></td>
-<td>Kubernetes service account token</td>
+<td>Stored, but no backend uses it yet</td>
 </tr>
 <tr>
 <td><code>apisixSidecar</code></td>
@@ -2130,7 +2188,7 @@
 <tbody>
 <tr>
 <td><code>provider</code></td>
-<td><code>none</code>, <code>vault</code>, or <code>aws-secrets-manager</code></td>
+<td><code>none</code> or <code>vault</code>. <code>aws-secrets-manager</code> is not resolved yet</td>
 </tr>
 <tr>
 <td><code>vaultAddress</code></td>
@@ -2142,11 +2200,11 @@
 </tr>
 <tr>
 <td><code>vaultRole</code></td>
-<td>Vault AppRole or Kubernetes role</td>
+<td>Not used yet: Vault is reached with the <code>BABELSUITE_VAULT_TOKEN</code> or <code>VAULT_TOKEN</code> environment variable</td>
 </tr>
 <tr>
 <td><code>awsRegion</code></td>
-<td>AWS region for Secrets Manager</td>
+<td>Not used yet</td>
 </tr>
 <tr>
 <td><code>secretPrefix</code></td>

@@ -1101,6 +1101,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../backends/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Backends
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../environments/" class="md-nav__link">
         
   
@@ -1910,13 +1938,12 @@
 </span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="nv">OIDC_CLIENT_SECRET</span><span class="o">=</span>...
 </span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="nv">OIDC_REDIRECT_URL</span><span class="o">=</span>http://localhost:8090/api/v1/auth/oidc/callback
 </span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="nv">OIDC_FRONTEND_CALLBACK_URL</span><span class="o">=</span>http://localhost:5173/auth/callback
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="nv">OIDC_SCOPES</span><span class="o">=</span>openid<span class="w"> </span>email<span class="w"> </span>profile
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="nv">OIDC_SCOPES</span><span class="o">=</span>openid,profile,email,groups
 </span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="nv">OIDC_PKCE_ENABLED</span><span class="o">=</span><span class="nb">true</span>
 </span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="nv">OIDC_EMAIL_CLAIM</span><span class="o">=</span>email
 </span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="nv">OIDC_NAME_CLAIM</span><span class="o">=</span>name
 </span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="nv">OIDC_GROUPS_CLAIM</span><span class="o">=</span>groups
 </span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="nv">OIDC_ADMIN_GROUPS</span><span class="o">=</span>platform-admins,devops
-</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="nv">AUTH_STATE_SECRET</span><span class="o">=</span>random-32-char-string
 </span></code></pre></div>
 <h3 id="environment-variables_1">Environment Variables<a class="headerlink" href="#environment-variables_1" title="Permanent link">&para;</a></h3>
 <table>
@@ -1970,8 +1997,8 @@
 </tr>
 <tr>
 <td><code>OIDC_SCOPES</code></td>
-<td><code>openid email profile</code></td>
-<td>Space-separated scopes to request</td>
+<td><code>openid,profile,email,groups</code></td>
+<td>Comma-separated scopes to request</td>
 </tr>
 <tr>
 <td><code>OIDC_PKCE_ENABLED</code></td>
@@ -2000,8 +2027,8 @@
 </tr>
 <tr>
 <td><code>AUTH_STATE_SECRET</code></td>
-<td>—</td>
-<td>Secret used to sign the OIDC state cookie</td>
+<td>derived from <code>JWT_SECRET</code></td>
+<td>Secret used to sign the OIDC state cookie. Set it only to choose the value</td>
 </tr>
 </tbody>
 </table>
