@@ -72,7 +72,7 @@ func (r *Runner) commandGroups() []rootCommandGroup {
 				{
 					name:        "create",
 					usage:       "create <name> [destination]",
-					description: "Create a starter suite template on disk",
+					description: "Create a suite on disk to start from",
 					run: func(ctx context.Context, r *Runner, opts support.GlobalOptions, args []string) int {
 						return createcmd.Run(ctx, r.runtime(), opts, args)
 					},
