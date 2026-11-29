@@ -217,6 +217,8 @@ Each entry in `registries` is an OCI registry that the catalog scans for suite a
 
 ### Secrets
 
+Secret fields anywhere in this file may be a `${env:NAME}` or `${file:/path}` reference, and the API never returns them. See [Secrets In The Settings File](platform.md#secrets-in-the-settings-file).
+
 | Field | Description |
 |-------|-------------|
 | `provider` | `none`, `vault`, or `aws-secrets-manager` |

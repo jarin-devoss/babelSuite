@@ -22,6 +22,7 @@ import (
 	"github.com/babelsuite/babelsuite/internal/mocking"
 	"github.com/babelsuite/babelsuite/internal/mocking/grpcmock"
 	"github.com/babelsuite/babelsuite/internal/platform"
+	"github.com/babelsuite/babelsuite/internal/privatefile"
 	"github.com/babelsuite/babelsuite/internal/profiles"
 	"github.com/babelsuite/babelsuite/internal/runner"
 	"github.com/babelsuite/babelsuite/internal/store"
@@ -98,7 +99,7 @@ func New(ctx context.Context, cfg Config) (*App, error) {
 				return auth.SMTPConfig{}
 			}
 			smtp := settings.Notifications.SMTP
-			return auth.SMTPConfig{Host: smtp.Host, Port: smtp.Port, Username: smtp.Username, Password: smtp.Password, From: smtp.From}
+			return auth.SMTPConfig{Host: smtp.Host, Port: smtp.Port, Username: smtp.Username, Password: platform.ResolveSecret(smtp.Password), From: smtp.From}
 		},
 		TrustedProxyCIDRs: cfg.TrustedProxies,
 	})
@@ -109,6 +110,9 @@ func New(ctx context.Context, cfg Config) (*App, error) {
 	if agentRuntimeFile == "" {
 		agentRuntimeFile = "babelsuite-agents.yaml"
 	}
+	// These hold registry passwords, tokens and profile secrets. A file an
+	// earlier version wrote is readable by everyone until it is tightened.
+	privatefile.Secure(cfg.PlatformSettingsFile, cfg.ProfilesFile, agentRuntimeFile)
 	var agentRuntimeStore agent.RuntimeStore = agent.NewFileRuntimeStore(agentRuntimeFile)
 	if repository, ok := primaryStore.(agent.RuntimeRepository); ok {
 		agentRuntimeStore = agent.NewDBRuntimeStore(repository)
@@ -190,7 +194,7 @@ func New(ctx context.Context, cfg Config) (*App, error) {
 				Host:     n.Host,
 				Port:     n.Port,
 				Username: n.Username,
-				Password: n.Password,
+				Password: platform.ResolveSecret(n.Password),
 				From:     n.From,
 			}
 		}

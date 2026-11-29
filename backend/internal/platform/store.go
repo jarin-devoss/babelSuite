@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/babelsuite/babelsuite/internal/privatefile"
 )
 
 func NewFileStore(path string) *FileStore {
@@ -70,6 +72,9 @@ func (s *FileStore) loadUnlocked() (*PlatformSettings, error) {
 	if err := validate(&settings); err != nil {
 		return nil, err
 	}
+	if err := checkSecretReferences(&settings); err != nil {
+		return nil, err
+	}
 	return &settings, nil
 }
 
@@ -89,7 +94,7 @@ func (s *FileStore) saveUnlocked(settings *PlatformSettings) error {
 		}
 	}
 
-	return os.WriteFile(s.path, data, 0o644)
+	return privatefile.Write(s.path, data)
 }
 
 func registryByID(settings *PlatformSettings, registryID string) *OCIRegistry {

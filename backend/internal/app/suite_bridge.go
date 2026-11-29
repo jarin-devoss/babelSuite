@@ -812,7 +812,7 @@ func applyAuth(req *http.Request, reg *platform.OCIRegistry) {
 		return
 	}
 	user := strings.TrimSpace(reg.Username)
-	secret := strings.TrimSpace(reg.Secret)
+	secret := strings.TrimSpace(platform.ResolveSecret(reg.Secret))
 	if user != "" && secret != "" && !strings.Contains(secret, "://") {
 		req.SetBasicAuth(user, secret)
 	}

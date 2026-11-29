@@ -95,7 +95,7 @@ func (s *Service) getJSON(ctx context.Context, target string, registry platform.
 	}
 
 	username := strings.TrimSpace(registry.Username)
-	secret := strings.TrimSpace(registry.Secret)
+	secret := strings.TrimSpace(platform.ResolveSecret(registry.Secret))
 	if strings.Contains(secret, "://") {
 		secret = ""
 	}

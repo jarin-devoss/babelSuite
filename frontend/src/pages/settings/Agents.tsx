@@ -457,7 +457,7 @@ export default function Agents() {
                   </div>
                   <div>
                     <label>TLS Key</label>
-                    <input value={panelAgent.tlsKey} onChange={(e) => updatePanelAgent('tlsKey', e.target.value)} />
+                    <input value={panelAgent.tlsKey} placeholder={isNewAgent ? '' : 'Leave blank to keep the stored value'} onChange={(e) => updatePanelAgent('tlsKey', e.target.value)} />
                   </div>
                 </div>
               </div>
@@ -477,7 +477,7 @@ export default function Agents() {
                   </div>
                   <div>
                     <label>TLS Key</label>
-                    <input value={panelAgent.tlsKey} onChange={(e) => updatePanelAgent('tlsKey', e.target.value)} />
+                    <input value={panelAgent.tlsKey} placeholder={isNewAgent ? '' : 'Leave blank to keep the stored value'} onChange={(e) => updatePanelAgent('tlsKey', e.target.value)} />
                   </div>
                 </div>
               </div>
@@ -497,7 +497,7 @@ export default function Agents() {
                   </div>
                   <div>
                     <label>Service Account Token</label>
-                    <input value={panelAgent.serviceAccountToken} onChange={(e) => updatePanelAgent('serviceAccountToken', e.target.value)} />
+                    <input value={panelAgent.serviceAccountToken} placeholder={isNewAgent ? '' : 'Leave blank to keep the stored value'} onChange={(e) => updatePanelAgent('serviceAccountToken', e.target.value)} />
                   </div>
                 </div>
               </div>

@@ -12,7 +12,7 @@ Platform settings define the physical execution environment for the control plan
 
 | Method | Path | Description |
 |--------|------|-------------|
-| `GET` | `/api/v1/platform-settings` | Read current settings — passwords and secrets are redacted |
+| `GET` | `/api/v1/platform-settings` | Read current settings — [secrets](#secrets-in-the-settings-file) are never returned |
 | `PUT` | `/api/v1/platform-settings` | Replace settings — requires admin session |
 | `POST` | `/api/v1/platform-settings/registries/{registryId}/sync` | Trigger a registry catalog sync |
 | `GET` | `/api/v1/platform-settings/plugins` | List all registered Lua plugins |
@@ -21,6 +21,28 @@ Platform settings define the physical execution environment for the control plan
 | `DELETE` | `/api/v1/platform-settings/plugins/{name}` | Remove a plugin — admin only |
 | `GET` | `/api/v1/platform-settings/plugins/{name}/check` | Static health check: validates trigger path and CUE schema |
 | `POST` | `/api/v1/platform-settings/plugins/{name}/validate` | Validate a step config object against the plugin's CUE schema |
+
+## Secrets In The Settings File
+
+These fields hold secrets:
+
+- `registries[].secret`
+- `notifications.smtp.password`
+- `agents[].tlsKey` and `agents[].serviceAccountToken`
+- the `value` of a global override marked `sensitive`
+
+**The API never returns them**, to any user. On save, a blank secret field means "unchanged" and the stored value is kept, so saving what the settings page shows does not wipe a password. To clear one, remove its entry or edit the settings file. Two cases need the value typed again: unmarking a `sensitive` override, and renaming a registry or agent id.
+
+**They need not be in the file at all.** A secret field may name where the server finds the secret:
+
+| Value | The secret is |
+|-------|---------------|
+| `${env:ZOT_TOKEN}` | the server's environment variable `ZOT_TOKEN` |
+| `${file:/run/secrets/zot}` | the content of that file, without a trailing newline |
+
+A reference is shown as written, since it is only a name. It is resolved when the secret is used. A variable that is not set, or a file that cannot be read, is an error that names the field: saving is refused, and the server does not start with such a settings file. References are read with the server's own permissions, so only admins, who alone can save settings, can add them.
+
+The settings file, the profile store and the agent runtime file are written readable by their owner only (`0600`). At start the server tightens one that is not, and logs that it did. A read-only mount is reported and left alone.
 
 ## Settings Sections
 

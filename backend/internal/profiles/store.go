@@ -6,6 +6,8 @@ import (
 	"sync"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/babelsuite/babelsuite/internal/privatefile"
 )
 
 type Store interface {
@@ -62,7 +64,7 @@ func (s *FileStore) Save(document *Document) error {
 		}
 	}
 
-	return os.WriteFile(s.path, data, 0o644)
+	return privatefile.Write(s.path, data)
 }
 
 type MemoryStore struct {

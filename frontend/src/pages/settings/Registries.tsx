@@ -345,7 +345,7 @@ export default function Registries() {
                 </div>
                 <div>
                   <label>Access Token / Password</label>
-                  <input type='password' value={panelRegistry.secret} onChange={(e) => updatePanelRegistry('secret', e.target.value)} />
+                  <input type='password' value={panelRegistry.secret} placeholder={isNewRegistry ? '' : 'Leave blank to keep the stored value'} onChange={(e) => updatePanelRegistry('secret', e.target.value)} />
                 </div>
               </div>
               <div className='bs-form-row'>
