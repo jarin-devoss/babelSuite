@@ -185,8 +185,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(*from_soap(status, body))
         self.reply(404, {"error": "not found"})
 
-    def log_message(self, *_):
-        pass
+    def log_message(self, fmt, *args):
+        # one line per request, when the profile asks for it
+        if os.environ.get("LOG_LEVEL") == "debug":
+            print(fmt % args, flush=True)
 
 
 if __name__ == "__main__":
