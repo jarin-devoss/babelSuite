@@ -42,8 +42,8 @@ for name in SUITES_TO_CHECK:
             "TIMEOUT_SECONDS":  READINESS_TIMEOUT,
         },
         fail_on_logs = ["SUITE_NOT_READY"],
-        exports = [{"path": "reports/readiness-" + name + ".xml", "name": "readiness-" + name, "on": "always", "format": "junit"}],
-    ))
+    ) \
+      .export("reports/readiness-" + name + ".xml", name="readiness-" + name, format="junit", on="always"))
 
 # ── the composed environment as a whole ──────────────────────────────────────
 endpoints = []
@@ -57,7 +57,7 @@ summary = test.run(
     after   = readiness_nodes,
     env     = {"ENDPOINTS": ",".join(endpoints), "TIMEOUT_SECONDS": READINESS_TIMEOUT},
     fail_on_logs = ["HEALTH_CHECK_FAILED"],
-    exports = [{"path": "reports/composite-summary.xml", "name": "composite-health-summary", "on": "always", "format": "junit"}],
-)
+) \
+  .export("reports/composite-summary.xml", name="composite-health-summary", format="junit", on="always")
 
 log.info(str(len(SUITES_TO_CHECK)) + " imported suites are ready", after = [summary])

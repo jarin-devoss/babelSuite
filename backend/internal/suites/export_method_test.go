@@ -128,3 +128,34 @@ ready.export("out.txt")
 		t.Fatalf("a step made as the module loaded must be refused, got %v", err)
 	}
 }
+
+func TestPlaywrightHelpersDeclareTheirReports(t *testing.T) {
+	t.Parallel()
+	nodes, err := evalStarlarkTopology(`load("@babelsuite/playwright", "a11y_audit", "browser_test", "visual_diff")
+browser_test(spec="shop.spec.ts", base_url="http://shop", collect_video=True)
+a11y_audit(url="http://shop")
+visual_diff(spec="look.spec.ts", base_url="http://shop")
+`, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, node := range nodes {
+		for _, export := range node.Exports {
+			got = append(got, strings.TrimSpace(export.Path+" "+export.On+" "+export.Format))
+		}
+	}
+	want := []string{
+		"reports/shop-spec-ts-chromium-desktop-junit.xml always junit",
+		"traces/shop-spec-ts-chromium-desktop.zip failure",
+		"screenshots/shop-spec-ts-chromium-desktop failure",
+		"videos/shop-spec-ts-chromium-desktop failure",
+		"reports/a11y-audit-http-shop.xml always junit",
+		"reports/a11y-audit-http-shop.json always",
+		"snapshots/look-spec-ts-visual-chromium always",
+		"diffs/look-spec-ts-visual-chromium failure",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("reports = %q, want %q", got, want)
+	}
+}

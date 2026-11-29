@@ -46,16 +46,16 @@ checkout_smoke = test.run(
     reset_mocks  = [stripe_mock],
     fail_on_logs = ["Traceback"],
     after        = [t],
-    exports      = [{"path": "reports/junit.xml", "name": "checkout-tests", "format": "junit", "on": "always"}],
-)
+) \
+  .export("reports/junit.xml", name="checkout-tests", format="junit", on="always")
 
 refund_regression = test.run(
     name    = "refund-regression",
     image   = "python:3.12-alpine",
     file    = "refund_regression.py",
     after   = [checkout_smoke],
-    exports = [{"path": "reports/refund-regression.xml", "name": "refund-regression", "format": "junit", "on": "always"}],
-)
+) \
+  .export("reports/refund-regression.xml", name="refund-regression", format="junit", on="always")
 
 for currency in CURRENCY_MARKETS:
     test.run(
@@ -64,5 +64,5 @@ for currency in CURRENCY_MARKETS:
         file    = "reconcile_smoke.py",
         after   = [refund_regression],
         env     = {"TARGET_CURRENCY": currency},
-        exports = [{"path": "reports/reconcile-" + currency + ".xml", "name": "reconcile-" + currency, "format": "junit", "on": "always"}],
-    )
+    ) \
+      .export("reports/reconcile-" + currency + ".xml", name="reconcile-" + currency, format="junit", on="always")
