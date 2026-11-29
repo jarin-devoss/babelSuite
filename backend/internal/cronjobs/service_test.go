@@ -199,7 +199,7 @@ func TestRunSuitesCallsExecutionRunner(t *testing.T) {
 	targets := []SuiteTarget{
 		{SuiteID: "payment-suite", Profile: "default", BackendID: "local"},
 	}
-	results := svc.runSuites(context.Background(), targets)
+	results := svc.runSuites(context.Background(), &CronJob{Suites: targets, WorkspaceID: "w1"})
 	if len(results) != 1 {
 		t.Fatalf("expected 1 result, got %d", len(results))
 	}
@@ -209,6 +209,10 @@ func TestRunSuitesCallsExecutionRunner(t *testing.T) {
 	if len(runner.created) != 1 || runner.created[0].SuiteID != "payment-suite" {
 		t.Fatal("expected CreateExecution to be called with the right suite ID")
 	}
+	// Listed in the saver's workspace, and shown as started by a schedule.
+	if got := runner.created[0]; got.WorkspaceID != "w1" || got.Trigger != CronTrigger {
+		t.Fatalf("workspace = %q, trigger = %q", got.WorkspaceID, got.Trigger)
+	}
 }
 
 func TestRunSuitesReturnsErrorWhenExecutionFails(t *testing.T) {
@@ -216,7 +220,7 @@ func TestRunSuitesReturnsErrorWhenExecutionFails(t *testing.T) {
 	runner := &fakeExecRunner{err: errors.New("backend unavailable")}
 	svc := NewService(newFakeStore(), noSMTP, runner)
 
-	results := svc.runSuites(context.Background(), []SuiteTarget{{SuiteID: "x"}})
+	results := svc.runSuites(context.Background(), &CronJob{Suites: []SuiteTarget{{SuiteID: "x"}}})
 	if results[0].err == nil {
 		t.Fatal("expected error when execution runner fails")
 	}
@@ -226,7 +230,7 @@ func TestRunSuitesWithNilRunnerReturnsError(t *testing.T) {
 	t.Parallel()
 	svc := NewService(newFakeStore(), noSMTP, nil)
 
-	results := svc.runSuites(context.Background(), []SuiteTarget{{SuiteID: "x"}})
+	results := svc.runSuites(context.Background(), &CronJob{Suites: []SuiteTarget{{SuiteID: "x"}}})
 	if results[0].err == nil {
 		t.Fatal("expected error when execution runner is nil")
 	}
@@ -507,4 +511,30 @@ func TestUnscheduleRemovesEntryAndIgnoresMissingID(t *testing.T) {
 
 	// Calling unschedule on an unknown ID must not panic.
 	svc.unschedule(fmt.Sprintf("nonexistent-%d", time.Now().UnixNano()))
+}
+
+// A job says when it next runs, only while it is enabled, and keeps its
+// workspace when someone else edits it.
+func TestNextRunAndWorkspace(t *testing.T) {
+	t.Parallel()
+	svc := NewService(newFakeStore(), noSMTP, nil)
+	job, err := svc.Create(context.Background(), &CronJob{Name: "n", Schedule: "0 9 * * 1", Enabled: true, WorkspaceID: "w1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if job.NextRunAt == nil || !job.NextRunAt.After(time.Now()) || job.NextRunAt.In(time.Local).Hour() != 9 {
+		t.Fatalf("next run = %v", job.NextRunAt)
+	}
+	listed, err := svc.List(context.Background())
+	if err != nil || len(listed) != 1 || listed[0].NextRunAt == nil {
+		t.Fatalf("listed = %+v, %v", listed, err)
+	}
+
+	updated, err := svc.Update(context.Background(), &CronJob{ID: job.ID, Name: "n", Schedule: "0 9 * * 1", Enabled: false, WorkspaceID: "w2"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updated.NextRunAt != nil || updated.WorkspaceID != "w1" {
+		t.Fatalf("disabled: next = %v, workspace = %q", updated.NextRunAt, updated.WorkspaceID)
+	}
 }

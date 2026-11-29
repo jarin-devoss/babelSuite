@@ -1,5 +1,5 @@
 import type { Api } from '../../api/client'
-import { knownBug, test, expect } from '../../fixtures'
+import { test, expect } from '../../fixtures'
 
 interface CronJob {
   id: string
@@ -55,9 +55,6 @@ test.describe('Cron jobs', () => {
   })
 
   test('an enabled job shows when it will run next', async ({ page, api, uniq, cleanup }) => {
-    // E-N10: nextRunAt is declared on the model and shown in the History panel,
-    // but nothing ever sets it, so it is always null.
-    knownBug('E-N10: nextRunAt is never set')
     const name = uniq('next')
     cleanup.add(() => removeJobs(api, name))
     await createInUi(page, name, '0 9 * * 1', 'UI Pass')
@@ -90,10 +87,6 @@ test.describe('Cron jobs', () => {
     })
 
     test('the run it started is listed with trigger cron', async ({ api }) => {
-      // E-N11: the scheduler creates executions with no workspace, and the run
-      // list only returns executions of the caller's workspace, so a cron run
-      // can never be found in the list or opened from the UI.
-      knownBug('E-N11: cron-started runs are invisible in the run list')
       expect(state.firedAfter, 'the previous test must have seen the job fire').toBeGreaterThan(0)
       const cronRuns = (await api.runs()).filter((r) => r.suiteId === 'ui-pass' && r.trigger === 'cron')
       expect(cronRuns.length).toBeGreaterThan(0)

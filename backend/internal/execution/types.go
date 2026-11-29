@@ -178,6 +178,8 @@ type CreateRequest struct {
 	Profile     string `json:"profile"`
 	Backend     string `json:"backend,omitempty"`
 	WorkspaceID string `json:"-"`
+	// Trigger says what started the run when no person did, such as a schedule.
+	Trigger string `json:"-"`
 }
 
 type StepSnapshot struct {

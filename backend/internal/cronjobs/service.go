@@ -68,11 +68,38 @@ func (s *Service) Stop() {
 }
 
 func (s *Service) List(ctx context.Context) ([]CronJob, error) {
-	return s.store.ListCronJobs(ctx)
+	jobs, err := s.store.ListCronJobs(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for i := range jobs {
+		setNextRun(&jobs[i], time.Now())
+	}
+	return jobs, nil
 }
 
 func (s *Service) Get(ctx context.Context, id string) (*CronJob, error) {
-	return s.store.GetCronJob(ctx, id)
+	job, err := s.store.GetCronJob(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	setNextRun(job, time.Now())
+	return job, nil
+}
+
+// setNextRun says when an enabled job next runs. It is worked out when the job
+// is read, so it is never a time that has passed.
+func setNextRun(job *CronJob, now time.Time) {
+	job.NextRunAt = nil
+	if !job.Enabled {
+		return
+	}
+	schedule, err := cron.ParseStandard(job.Schedule)
+	if err != nil {
+		return
+	}
+	next := schedule.Next(now).UTC()
+	job.NextRunAt = &next
 }
 
 func (s *Service) Create(ctx context.Context, job *CronJob) (*CronJob, error) {
@@ -94,6 +121,7 @@ func (s *Service) Create(ctx context.Context, job *CronJob) (*CronJob, error) {
 			slog.Warn("created job with invalid schedule", "job", job.ID, "err", err)
 		}
 	}
+	setNextRun(job, time.Now())
 	return job, nil
 }
 
@@ -111,9 +139,18 @@ func (s *Service) Update(ctx context.Context, job *CronJob) (*CronJob, error) {
 			slog.Warn("updated job with invalid schedule", "job", job.ID, "err", err)
 		}
 	}
+	// A job keeps the workspace it was first saved in.
+	if existing, err := s.store.GetCronJob(ctx, job.ID); err == nil {
+		job.CreatedAt = existing.CreatedAt
+		job.LastRunAt = existing.LastRunAt
+		if existing.WorkspaceID != "" {
+			job.WorkspaceID = existing.WorkspaceID
+		}
+	}
 	if err := s.store.UpdateCronJob(ctx, job); err != nil {
 		return nil, err
 	}
+	setNextRun(job, time.Now())
 	return job, nil
 }
 
@@ -173,7 +210,7 @@ type suiteResult struct {
 }
 
 func (s *Service) dispatch(ctx context.Context, job *CronJob) error {
-	results := s.runSuites(ctx, job.Suites)
+	results := s.runSuites(ctx, job)
 	body := formatResults(job.Name, results)
 
 	var errs []string
@@ -193,7 +230,11 @@ func (s *Service) dispatch(ctx context.Context, job *CronJob) error {
 	return nil
 }
 
-func (s *Service) runSuites(ctx context.Context, targets []SuiteTarget) []suiteResult {
+// CronTrigger is the trigger of a run a cron job started.
+const CronTrigger = "cron"
+
+func (s *Service) runSuites(ctx context.Context, job *CronJob) []suiteResult {
+	targets := job.Suites
 	results := make([]suiteResult, len(targets))
 	for i, target := range targets {
 		results[i] = suiteResult{target: target}
@@ -205,6 +246,8 @@ func (s *Service) runSuites(ctx context.Context, targets []SuiteTarget) []suiteR
 			SuiteID:   target.SuiteID,
 			Profile:   target.Profile,
 			Backend:   target.BackendID,
+			WorkspaceID: job.WorkspaceID,
+			Trigger:     CronTrigger,
 		})
 		if err != nil {
 			results[i].err = err
