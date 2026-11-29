@@ -655,7 +655,7 @@ func TestCreateExecutionMaterializesJUnitArtifactSummary(t *testing.T) {
 				ID:    "artifact-suite",
 				Title: "Artifact Suite",
 				SuiteStar: strings.Join([]string{
-					`smoke = test.run(file="smoke.py", image="python:3.12", exports=[{"path": "reports/junit.xml", "name": "smoke-results", "format": "junit", "on": "always"}])`,
+					`smoke = test.run(file="smoke.py", image="python:3.12").export("reports/junit.xml", name="smoke-results", format="junit", on="always")`,
 				}, "\n"),
 				SourceFiles: []suites.SourceFile{
 					{

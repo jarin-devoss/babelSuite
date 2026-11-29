@@ -402,13 +402,13 @@ HTTP-layer security scanning. The scanner runs inside the suite's APISIX sidecar
 
 ```python
 api   = service.run(name="api", image="my-api:latest")
-probe = security.probe(name="probe", target="http://api:8000", after=[api],
-    exports=[{"path": "/findings/probe.json", "on": "always"}])
-fuzz  = security.fuzz(name="fuzz", technique="sqli", target="http://api:8000", after=[probe],
-    exports=[{"path": "/findings/fuzz.json", "on": "always"}])
+probe = security.probe(name="probe", target="http://api:8000", after=[api]) \
+  .export("/findings/probe.json", on="always")
+fuzz  = security.fuzz(name="fuzz", technique="sqli", target="http://api:8000", after=[probe]) \
+  .export("/findings/fuzz.json", on="always")
 flood = security.flood(name="flood", target="http://api:8000", path="/api/v1/resource",
-    rate=50.0, duration=5.0, expect_throttle=True, after=[api],
-    exports=[{"path": "/findings/flood.json", "on": "always"}])
+    rate=50.0, duration=5.0, expect_throttle=True, after=[api]) \
+  .export("/findings/flood.json", on="always")
 ```
 
 `security(...)` is intentionally rejected. Use one of the explicit `security.*` forms. A key a mode does not use (for example `technique=` on `security.headers`) is rejected when the suite loads, with the list of keys it accepts.
@@ -465,7 +465,7 @@ The log ends with `Assessment complete: total=N passed=N failed=N unknown=N find
 
 #### Reports
 
-A security step runs inside the control plane, not in a container, so it has no files of its own. Its JSON report (`mode`, `target`, `total`, `passed`, `failed`, `unknown`, `findings`, ...) is the artifact `exports=` collects. On a Docker backend it is also written to the execution's workspace at the exported path, so a later task can read it, as `security-suite`'s `verify-findings` does.
+A security step runs inside the control plane, not in a container, so it has no files of its own. Its JSON report (`mode`, `target`, `total`, `passed`, `failed`, `unknown`, `findings`, ...) is the artifact its `.export()` collects. On a Docker backend it is also written to the execution's workspace at the exported path, so a later task can read it, as `security-suite`'s `verify-findings` does.
 
 #### Hardening and `security.*` checks
 
@@ -605,39 +605,57 @@ A call accepts a fixed set of keywords, and any other is an error that lists the
 |------|---------------------|
 | `log.debug`, `log.error`, `log.info`, `log.warn` | `after`, `continue_on_failure`, `message`, `name`, `on_failure` |
 | `mock.api` | `after`, `continue_on_failure`, `harden`, `message`, `name`, `on_failure` |
-| `security.auth`, `security.cors`, `security.graphql`, `security.headers`, `security.probe`, `security.verbs` | `after`, `continue_on_failure`, `env`, `expect_exit`, `expect_logs`, `exports`, `fail_on`, `fail_on_logs`, `message`, `name`, `on_failure`, `target` |
-| `security.flood` | `after`, `continue_on_failure`, `duration`, `env`, `expect_exit`, `expect_logs`, `expect_throttle`, `exports`, `fail_on`, `fail_on_logs`, `message`, `name`, `on_failure`, `path`, `rate`, `target` |
-| `security.fuzz` | `after`, `continue_on_failure`, `env`, `expect_exit`, `expect_logs`, `exports`, `fail_on`, `fail_on_logs`, `message`, `name`, `on_failure`, `target`, `technique` |
-| `service.run` | `after`, `commands`, `continue_on_failure`, `env`, `expect_exit`, `expect_logs`, `exports`, `fail_on_logs`, `file`, `image`, `message`, `name`, `on_failure` |
+| `security.auth`, `security.cors`, `security.graphql`, `security.headers`, `security.probe`, `security.verbs` | `after`, `continue_on_failure`, `env`, `expect_exit`, `expect_logs`, `fail_on`, `fail_on_logs`, `message`, `name`, `on_failure`, `target` |
+| `security.flood` | `after`, `continue_on_failure`, `duration`, `env`, `expect_exit`, `expect_logs`, `expect_throttle`, `fail_on`, `fail_on_logs`, `message`, `name`, `on_failure`, `path`, `rate`, `target` |
+| `security.fuzz` | `after`, `continue_on_failure`, `env`, `expect_exit`, `expect_logs`, `fail_on`, `fail_on_logs`, `message`, `name`, `on_failure`, `target`, `technique` |
+| `service.run` | `after`, `commands`, `continue_on_failure`, `env`, `expect_exit`, `expect_logs`, `fail_on_logs`, `file`, `image`, `message`, `name`, `on_failure` |
 | `suite.run` | `after`, `continue_on_failure`, `message`, `name`, `on_failure`, `ref` |
-| `task.run`, `test.run` | `after`, `commands`, `continue_on_failure`, `env`, `expect_exit`, `expect_logs`, `exports`, `fail_on_logs`, `file`, `image`, `message`, `name`, `on_failure`, `reset_mocks` |
-| `traffic.baseline`, `traffic.constant_pacing`, `traffic.constant_throughput`, `traffic.open_model`, `traffic.scalability`, `traffic.smoke`, `traffic.soak`, `traffic.spike`, `traffic.staged`, `traffic.step`, `traffic.stress`, `traffic.wave` | `after`, `arrival_rate`, `continue_on_failure`, `env`, `expect_exit`, `expect_logs`, `exports`, `fail_on_logs`, `message`, `min_users`, `name`, `on_failure`, `plan`, `rps`, `target`, `target_rps` |
+| `task.run`, `test.run` | `after`, `commands`, `continue_on_failure`, `env`, `expect_exit`, `expect_logs`, `fail_on_logs`, `file`, `image`, `message`, `name`, `on_failure`, `reset_mocks` |
+| `traffic.baseline`, `traffic.constant_pacing`, `traffic.constant_throughput`, `traffic.open_model`, `traffic.scalability`, `traffic.smoke`, `traffic.soak`, `traffic.spike`, `traffic.staged`, `traffic.step`, `traffic.stress`, `traffic.wave` | `after`, `arrival_rate`, `continue_on_failure`, `env`, `expect_exit`, `expect_logs`, `fail_on_logs`, `message`, `min_users`, `name`, `on_failure`, `plan`, `rps`, `target`, `target_rps` |
+| `.export(...)` on a step that runs something | `path`, `name`, `on`, `format`, `enforce` |
 
 <!-- /generated:step-keywords -->
 
 ## Artifact Exports
 
-A node attaches artifact export rules with `exports=[...]`:
+A step that runs something declares each file it leaves behind with `.export()`, one call per report:
 
 ```python
-smoke = test.run(
-    file="go/smoke_test.go",
-    image="golang:1.24",
-    exports=[
-        {"path": "coverage/*.xml", "name": "go-coverage", "on": "always", "format": "cobertura"},
-        {"path": "reports/junit.xml", "name": "go-tests", "format": "junit"},
-        {"path": "logs/crash.dump", "name": "crash-debug", "on": "failure"},
-    ],
-)
+smoke = test.run(file="go/smoke_test.go", image="golang:1.24") \
+  .export("coverage/*.xml", name="go-coverage", on="always", format="cobertura") \
+  .export("reports/junit.xml", name="go-tests", format="junit") \
+  .export("logs/crash.dump", name="crash-debug", on="failure")
 ```
 
-Each entry is a dict with these keys. Any other key is a suite validation error, so a typo is caught when the suite loads:
+`.export()` returns the step, so calls chain and `smoke` is still the step to name in `after=`. A backslash at the end of a line continues it. `service.run`, `task.run`, `test.run`, `traffic.*` and `security.*` steps have the method; calling it on any other step is a suite error.
 
-- `path` (required): the artifact path or glob, relative to the step's working directory
-- `name`: the exported artifact label
-- `on`: `"success"` (the default), `"failure"` or `"always"`, to control when the export is kept
-- `format`: `"junit"`, `"ctrf"` or `"cobertura"` for structured summaries in the execution UI. Any other value is a validation error
-- `enforce`: `False` stops a `junit` or `ctrf` report from failing its step (see below). It is an error on any other format
+It can also be called after the step is made, for example on each node a module helper returned:
+
+```python
+load("@babelsuite/playwright", "browser_test")
+
+for node in browser_test(spec="checkout.spec.ts", base_url="http://shop:8080"):
+    node.export("reports/trace.zip", name=node.name + "-extra", on="always")
+```
+
+A step a module creates while it is being loaded belongs to the module and cannot be changed.
+
+| Argument | Meaning |
+|----------|---------|
+| `path` (required, may be the first positional argument) | the file or glob, relative to the step's working directory |
+| `name` | the label the execution view shows |
+| `on` | `"success"` (the default), `"failure"` or `"always"`: when the file is kept |
+| `format` | `"junit"`, `"ctrf"` or `"cobertura"` for a structured summary; leave it out to keep the file as text |
+| `enforce` | `False` stops a `junit` or `ctrf` report from failing its step (see below). It is an error on any other format |
+
+An argument the method does not take, or a value outside these, is a suite error, so a typo is caught when the suite loads.
+
+| `format` | What the execution view shows | Can fail the step |
+|----------|------------------------------|-------------------|
+| `"junit"` | pass, fail and skip counts | yes, unless `enforce=False` |
+| `"ctrf"` | pass, fail and skip counts | yes, unless `enforce=False` |
+| `"cobertura"` | line and branch coverage | no |
+| left out | the file's text | no |
 
 ### What happens to an export
 
@@ -667,7 +685,7 @@ A `junit` or `ctrf` export is a claim about tests, so when the step's own checks
 
 This applies to exports that are kept on success (`on="success"` or `"always"`). `continue_on_failure` and `on_failure=` treat it like any other failure. `cobertura` exports never fail a step.
 
-Add `"enforce": False` to show a report without letting it fail the step. An unenforced report that is not collected adds one warning line to the step's log.
+Add `enforce=False` to show a report without letting it fail the step. An unenforced report that is not collected adds one warning line to the step's log.
 
 ### Several files
 
@@ -681,7 +699,7 @@ When a `<testsuite>` lists `<testcase>` elements, those are counted. The `tests`
 
 - the local (Docker) runner bind-mounts the shared execution workspace into every container and reads each export from it, so a step writes `reports/junit.xml` relative to its working directory
 - the Kubernetes runner reads files from the artifact sidecar volume through the pod exec API
-- remote agents run the step on another machine and do not return files yet, so their exports are `not_collected`, and an enforced `junit` or `ctrf` export fails the step there. Use `"enforce": False` on a suite that runs on a remote agent
+- remote agents run the step on another machine and do not return files yet, so their exports are `not_collected`, and an enforced `junit` or `ctrf` export fails the step there. Use `enforce=False` on a suite that runs on a remote agent
 
 ## Evaluation Controls
 
@@ -818,7 +836,7 @@ On Docker a mock is also reachable by the name of its node: a `mock.api(name="st
 answers at `http://stripe-mock:9080`, unless a service of the suite already has that name.
 
 !!! note "`BABELSUITE_ARTIFACTS_DIR` is Kubernetes-only"
-    The Docker backend does not set it. There, `exports=` paths are read
+    The Docker backend does not set it. There, `.export()` paths are read
     from the shared workspace mount after the container exits, so write exports
     to a path relative to the working directory (`reports/junit.xml`) and the
     runner collects them.

@@ -29,7 +29,7 @@ func TestAKeywordACallDoesNotReadIsAnError(t *testing.T) {
 func TestEveryKeywordACallReadsStillWorks(t *testing.T) {
 	t.Parallel()
 	star := `load("@babelsuite/runtime", "service", "task", "test", "mock", "traffic", "log")
-db   = service.run(name="db", image="postgres:16", env={"A": "b"}, commands=["true"], exports=[], expect_exit=0, expect_logs=["x"], fail_on_logs=["y"], continue_on_failure=True, message="m")
+db   = service.run(name="db", image="postgres:16", env={"A": "b"}, commands=["true"], expect_exit=0, expect_logs=["x"], fail_on_logs=["y"], continue_on_failure=True, message="m")
 m    = mock.api(name="m", harden=True, after=[db], on_failure=[db])
 t1   = task.run(name="t1", image="alpine:3.19", file="a.sh", reset_mocks=[m], after=[m])
 t2   = test.run(name="t2", image="alpine:3.19", commands=["true"], reset_mocks=[m], after=[t1])

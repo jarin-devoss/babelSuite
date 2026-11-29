@@ -29,11 +29,16 @@ TARGET = "http://api:8000"
 log.info("api is up — starting passive surface checks", after=[api_ready])
 
 # ── passive surface checks (no authentication required) ───────────────────────
-probe   = security.probe(  name="probe",   target=TARGET, after=[api_ready], exports=[{"path": "/findings/probe.json",   "on": "always"}])
-headers = security.headers(name="headers", target=TARGET, after=[api_ready], exports=[{"path": "/findings/headers.json", "on": "always"}])
-verbs   = security.verbs(  name="verbs",   target=TARGET, after=[api_ready], exports=[{"path": "/findings/verbs.json",   "on": "always"}])
-graphql = security.graphql(name="graphql", target=TARGET, after=[api_ready], exports=[{"path": "/findings/graphql.json", "on": "always"}])
-cors    = security.cors(   name="cors",    target=TARGET, after=[api_ready], exports=[{"path": "/findings/cors.json",    "on": "always"}])
+probe   = security.probe(  name="probe",   target=TARGET, after=[api_ready]) \
+  .export("/findings/probe.json", on="always")
+headers = security.headers(name="headers", target=TARGET, after=[api_ready]) \
+  .export("/findings/headers.json", on="always")
+verbs   = security.verbs(  name="verbs",   target=TARGET, after=[api_ready]) \
+  .export("/findings/verbs.json", on="always")
+graphql = security.graphql(name="graphql", target=TARGET, after=[api_ready]) \
+  .export("/findings/graphql.json", on="always")
+cors    = security.cors(   name="cors",    target=TARGET, after=[api_ready]) \
+  .export("/findings/cors.json", on="always")
 
 passive_done = log.info(
     "passive checks complete (probe, headers, verbs, graphql, cors) — starting active injection",
@@ -46,15 +51,15 @@ fuzz = security.fuzz(
     technique = "sqli",
     target    = TARGET,
     after     = [passive_done],
-    exports   = [{"path": "/findings/fuzz.json", "on": "always"}],
-)
+) \
+  .export("/findings/fuzz.json", on="always")
 
 auth = security.auth(
     name    = "auth-check",
     target  = TARGET,
     after   = [passive_done],
-    exports = [{"path": "/findings/auth.json", "on": "always"}],
-)
+) \
+  .export("/findings/auth.json", on="always")
 
 # ── rate-limit validation ──────────────────────────────────────────────────────
 flood = security.flood(
@@ -65,8 +70,8 @@ flood = security.flood(
     duration        = 5.0,
     expect_throttle = True,
     after           = [passive_done],
-    exports         = [{"path": "/findings/flood.json", "on": "always"}],
-)
+) \
+  .export("/findings/flood.json", on="always")
 
 log.info("all 8 security modes complete — aggregating findings", after=[fuzz, auth, flood])
 

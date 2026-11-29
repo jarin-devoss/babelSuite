@@ -79,8 +79,8 @@ for channel in CHANNELS:
         image   = PYTHON,
         after   = [channels_ready],
         env     = {"CHANNEL": channel, "DLQ_ENABLED": "true" if ENABLE_DLQ else "false"},
-        exports = [{"path": "reports/" + channel + "-junit.xml", "name": "notify-smoke-" + channel, "on": "always", "format": "junit"}],
-    ))
+    ) \
+      .export("reports/" + channel + "-junit.xml", name="notify-smoke-" + channel, format="junit", on="always"))
 
 # ── locale rendering tests ───────────────────────────────────────────────────
 for locale in LOCALES:
@@ -90,8 +90,8 @@ for locale in LOCALES:
         image   = PYTHON,
         after   = smoke_nodes,
         env     = {"LOCALE": locale, "CATEGORIES": ",".join(TEMPLATE_CATEGORIES)},
-        exports = [{"path": "reports/render-" + locale + ".xml", "name": "render-" + locale, "on": "always", "format": "junit"}],
-    )
+    ) \
+      .export("reports/render-" + locale + ".xml", name="render-" + locale, format="junit", on="always")
 
 # ── DLQ audit (only when the DLQ is on) ──────────────────────────────────────
 if ENABLE_DLQ and "sms" in CHANNELS:
@@ -101,8 +101,8 @@ if ENABLE_DLQ and "sms" in CHANNELS:
         image        = PYTHON,
         after        = smoke_nodes,
         fail_on_logs = ["DLQ_OVERFLOW", "UNPARSEABLE_MESSAGE"],
-        exports      = [{"path": "reports/dlq-audit.xml", "name": "dlq-audit", "on": "always", "format": "junit"}],
-    )
+    ) \
+      .export("reports/dlq-audit.xml", name="dlq-audit", format="junit", on="always")
 
 # ── rate limit boundary ──────────────────────────────────────────────────────
 if ENABLE_RATE_LIMIT and "push" in CHANNELS:
@@ -112,8 +112,8 @@ if ENABLE_RATE_LIMIT and "push" in CHANNELS:
         image        = PYTHON,
         after        = smoke_nodes,
         fail_on_logs = ["LIMIT_NOT_ENFORCED"],
-        exports      = [{"path": "reports/rate-limit.xml", "name": "rate-limit", "on": "always", "format": "junit"}],
-    )
+    ) \
+      .export("reports/rate-limit.xml", name="rate-limit", format="junit", on="always")
 
 # ── payment events (only when the payment suite is loaded) ───────────────────
 if ENABLE_PAYMENT_NOTIFICATIONS and payment_suite != None and "email" in CHANNELS:
@@ -126,5 +126,5 @@ if ENABLE_PAYMENT_NOTIFICATIONS and payment_suite != None and "email" in CHANNEL
             after        = smoke_nodes,
             env          = {"PAYMENT_EVENT_TYPE": event_type},
             fail_on_logs = ["EVENT_DROPPED", "ROUTING_FAILED"],
-            exports      = [{"path": "reports/payment-notify-" + safe_name + ".xml", "name": "payment-notify-" + safe_name, "on": "always", "format": "junit"}],
-        )
+        ) \
+          .export("reports/payment-notify-" + safe_name + ".xml", name="payment-notify-" + safe_name, format="junit", on="always")

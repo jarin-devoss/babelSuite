@@ -47,11 +47,9 @@ api_smoke = test.run(
     env          = {"STOREFRONT_URL": "http://storefront:8080"},
     fail_on_logs = ["ORDER_CONFIRMED_FOR_SOLD_OUT"],
     after        = [soak],
-    exports      = [
-        {"path": "reports/api.xml",   "name": "api-tests", "format": "junit", "on": "always"},
-        {"path": "reports/ctrf.json", "name": "api-ctrf",  "format": "ctrf",  "on": "always"},
-    ],
-)
+) \
+  .export("reports/api.xml", name="api-tests", format="junit", on="always") \
+  .export("reports/ctrf.json", name="api-ctrf", format="ctrf", on="always")
 
 # ── the shopper's journey, in a real browser, once per browser ───────────────
 # Each browser_test installs @playwright/test into the step's workspace, and the

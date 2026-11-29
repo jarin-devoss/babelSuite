@@ -4,5 +4,5 @@ report = test.run(
     name="report",
     image="busybox:latest",
     file="ctrf.sh",
-    exports=[{"path": "reports/ctrf.json", "name": "ctrf-tests", "on": "always", "format": "ctrf"}],
-)
+) \
+  .export("reports/ctrf.json", name="ctrf-tests", format="ctrf", on="always")

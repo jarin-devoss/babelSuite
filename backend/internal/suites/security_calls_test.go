@@ -56,7 +56,7 @@ func TestSecurityCallAcceptsItsOwnArguments(t *testing.T) {
 	t.Parallel()
 	nodes, err := resolveSecuritySuite(t, `
 api = mock.api(name="api")
-fuzz  = security.fuzz(name="fuzz", after=[api], technique="sqli", target="https://api.example.test", fail_on="high", exports=[{"path": "/findings/fuzz.json", "on": "always"}])
+fuzz  = security.fuzz(name="fuzz", after=[api], technique="sqli", target="https://api.example.test", fail_on="high").export("/findings/fuzz.json", on="always")
 flood = security.flood(name="flood", after=[api], path="/api/v1/resource", rate=50.0, duration=5.0, expect_throttle=True, continue_on_failure=True)`)
 	if err != nil {
 		t.Fatalf("resolve: %v", err)
