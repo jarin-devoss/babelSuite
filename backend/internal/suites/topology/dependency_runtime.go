@@ -55,6 +55,8 @@ func (e *dependencyLockEntry) UnmarshalYAML(value *yaml.Node) error {
 type dependencyProfileRuntime struct {
 	Env      map[string]string
 	Services map[string]map[string]string
+	// ServiceNames is every name under services:, with or without env.
+	ServiceNames []string
 }
 
 func cloneResolvedTopology(input Resolved) Resolved {
@@ -115,6 +117,7 @@ func parseDependencyProfileRuntime(sourceFiles []SourceFile, fileName string) (d
 
 		if services, ok := document["services"].(map[string]any); ok {
 			for name, rawService := range services {
+				runtime.ServiceNames = append(runtime.ServiceNames, strings.TrimSpace(name))
 				serviceMap, ok := rawService.(map[string]any)
 				if !ok {
 					continue

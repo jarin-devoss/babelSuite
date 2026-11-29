@@ -107,6 +107,11 @@ func ValidateDefinition(suite Definition) error { return model.ValidateDefinitio
 // PreHookFile is the file of a suite package that gates the run on its environment.
 const PreHookFile = model.PreHookFile
 
+// CheckProfileServices refuses a services: name that names no step with a container.
+func CheckProfileServices(profile string, names []string, nodes []TopologyNode) error {
+	return model.CheckProfileServices(profile, names, nodes)
+}
+
 func containsString(items []string, target string) bool {
 	for _, item := range items {
 		if item == target {

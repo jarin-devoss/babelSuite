@@ -66,6 +66,34 @@ services:
 
 Workspace suite discovery uses `name`, `description`, `default`, `runtime.repository`, `runtime.profileFile`, and `modules` from this structure. Profile loading and execution also consume optional `env`, `services.<step>.env`, and `secretRefs` blocks from the same YAML body.
 
+## Where A Value Goes
+
+Each value lives in one place, and what it does decides the place:
+
+| The value is | Put it in |
+|--------------|-----------|
+| read by `suite.star` to decide which steps exist, or passed to a builtin or plugin | the profile's `env:`, read with `env.get()` |
+| read by several containers | the profile's `env:`, which reaches every container |
+| read by one container, and different per profile | the profile's `services.<step>.env` |
+| the same in every profile | `env=` in `suite.star` |
+| secret | `secretRefs` |
+
+When one key is set in more than one place, the later of these wins:
+
+1. the profile's `env:` (with the platform's global overrides)
+2. the step's `env=` in `suite.star`
+3. the profile's `services.<step>.env`
+4. secrets
+
+A profile that `extendsId` another overrides its parent key by key at each level.
+
+`<step>` is the id or name of a step that starts a container: `service.run`, `task.run` or `test.run`. A name under `services:` that is none of them, such as a misspelling, a mock or a log step, stops the run when it boots with an error naming it. This covers `env`, `devices`, `memory` and `cpu` alike. An imported suite's profile is checked against its own steps.
+
+Two limits to know about:
+
+- A module helper that reads `node.env` (a Postgres port, say) sees only the step's `env=` from `suite.star`, never the profile's `services:`. A value such a helper must know belongs in `env=`.
+- Every resolved secret reaches every container of the run, not only the steps that read it.
+
 ## Managed Profile Record Fields
 
 Profiles stored via the API expose:

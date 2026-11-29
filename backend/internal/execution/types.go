@@ -356,5 +356,8 @@ type executionState struct {
 type executionRuntimeOverlay struct {
 	Env       map[string]string
 	Services  map[string]serviceSpec
-	SecretEnv map[string]string
+	// ServiceNames is every name the profile puts under services:, including
+	// one with no setting this runtime reads, so each can be checked.
+	ServiceNames []string
+	SecretEnv    map[string]string
 }

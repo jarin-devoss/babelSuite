@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"path"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -43,8 +44,9 @@ type serviceSpec struct {
 
 type profileRuntimeDocument struct {
 	Env        map[string]string
-	Services   map[string]serviceSpec
-	SecretRefs []profiles.SecretReference
+	Services     map[string]serviceSpec
+	ServiceNames []string
+	SecretRefs   []profiles.SecretReference
 	// AgentTags are the routing tags a backend must carry to run this
 	// profile — agent.tags in the profile YAML.
 	AgentTags []string
@@ -62,8 +64,9 @@ func (s *Service) resolveExecutionRuntimeOverlay(ctx context.Context, suiteID, p
 	}
 
 	overlay := executionRuntimeOverlay{
-		Env:      mergeRuntimeMaps(profileRuntime.Env, platformGlobalOverrideEnv(settings)),
-		Services: cloneServiceMap(profileRuntime.Services),
+		Env:          mergeRuntimeMaps(profileRuntime.Env, platformGlobalOverrideEnv(settings)),
+		Services:     cloneServiceMap(profileRuntime.Services),
+		ServiceNames: profileRuntime.ServiceNames,
 	}
 
 	if len(profileRuntime.SecretRefs) > 0 {
@@ -204,6 +207,7 @@ func (s *Service) resolveManagedProfileRuntime(suiteID, profile string) (profile
 		}
 		runtime.Env = mergeRuntimeMaps(runtime.Env, parsed.Env)
 		runtime.Services = mergeServiceSpecs(runtime.Services, parsed.Services)
+		runtime.ServiceNames = unionNames(runtime.ServiceNames, parsed.ServiceNames)
 		runtime.SecretRefs = mergeSecretRefs(runtime.SecretRefs, parsed.SecretRefs, current.SecretRefs)
 		// A child profile that names agent tags replaces its parent's: the
 		// tags say where the run must go, and a union could ask for a
@@ -253,6 +257,7 @@ func parseManagedProfileYAML(source string) (profileRuntimeDocument, error) {
 
 	if services, ok := document["services"].(map[string]any); ok {
 		for name, rawService := range services {
+			runtime.ServiceNames = unionNames(runtime.ServiceNames, []string{strings.TrimSpace(name)})
 			svcMap, ok := rawService.(map[string]any)
 			if !ok {
 				continue
@@ -276,6 +281,16 @@ func parseManagedProfileYAML(source string) (profileRuntimeDocument, error) {
 	}
 
 	return runtime, nil
+}
+
+// unionNames is the names of both lists, each once, in order.
+func unionNames(base, more []string) []string {
+	for _, name := range more {
+		if !slices.Contains(base, name) {
+			base = append(base, name)
+		}
+	}
+	return base
 }
 
 // parseMemoryQuantity reads a profile memory value into bytes using the same
