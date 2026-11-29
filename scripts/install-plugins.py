@@ -13,6 +13,7 @@ replaces the entries it owns and leaves everything else in the file alone.
 """
 
 import argparse
+import datetime
 import pathlib
 import sys
 
@@ -31,6 +32,23 @@ TRIGGER_SUFFIX = "/start"
 
 def trigger_route(name: str) -> str:
     return TRIGGER_PREFIX + name + TRIGGER_SUFFIX
+
+
+class SettingsDumper(yaml.SafeDumper):
+    """Writes the settings file in a form the server can read back."""
+
+
+def represent_timestamp(dumper: yaml.SafeDumper, value: datetime.datetime) -> yaml.Node:
+    # PyYAML reads a timestamp as a datetime and by default writes it back with
+    # a space before the time, which the server rejects at startup. A value with
+    # no zone is UTC, as YAML defines it.
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=datetime.timezone.utc)
+    text = value.isoformat().replace("+00:00", "Z")
+    return dumper.represent_scalar("tag:yaml.org,2002:timestamp", text)
+
+
+SettingsDumper.add_representer(datetime.datetime, represent_timestamp)
 
 
 def read_manifest(manifest_path: pathlib.Path) -> dict:
@@ -156,7 +174,8 @@ def main() -> int:
         return 0
 
     with settings_path.open("w", encoding="utf-8", newline="\n") as fh:
-        yaml.safe_dump(settings, fh, sort_keys=False, default_flow_style=False, allow_unicode=True, width=10**6)
+        yaml.dump(settings, fh, Dumper=SettingsDumper, sort_keys=False, default_flow_style=False,
+                  allow_unicode=True, width=10**6)
 
     print(f"\n{len(settings['plugins'])} plugin(s) registered in {settings_path}")
     print("Restart the backend, and remove any babel-sidecar-* container so it reloads the Lua.")
