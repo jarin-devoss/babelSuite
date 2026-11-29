@@ -391,11 +391,15 @@ func cronJobs(t *testing.T, s store.Store) {
 		Email:     cronjobs.EmailConfig{Recipients: []string{"a@example.com"}, Subject: "Report"},
 		Slack:     cronjobs.SlackConfig{WebhookURL: "https://hooks.example/x"},
 		CreatedAt: now(), UpdatedAt: now(),
+		WorkspaceID: "w1",
 	}
 	noError(t, repository.CreateCronJob(ctx(), job), "create")
 
 	got, err := repository.GetCronJob(ctx(), "c1")
 	noError(t, err, "get")
+	if got.WorkspaceID != "w1" {
+		t.Fatalf("workspace = %q", got.WorkspaceID)
+	}
 	if got.Name != "Nightly" || got.Schedule != "0 2 * * *" || !got.Enabled || len(got.Suites) != 1 || got.Suites[0].SuiteID != "payment-suite" || len(got.Email.Recipients) != 1 || got.Slack.WebhookURL == "" {
 		t.Fatalf("get = %+v", got)
 	}

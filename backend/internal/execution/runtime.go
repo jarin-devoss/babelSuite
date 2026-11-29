@@ -222,7 +222,7 @@ func (s *Service) CreateExecution(ctx context.Context, request CreateRequest) (*
 			Profile:   profile,
 			BackendID: selectedBackend.option.ID,
 			Backend:   selectedBackend.option.Label,
-			Trigger:   strutil.FirstNonEmpty(meta.DefaultTrigger, "Manual"),
+			Trigger:   strutil.FirstNonEmpty(request.Trigger, meta.DefaultTrigger, "Manual"),
 			Status:    "Booting",
 			StartedAt: startedAt,
 			UpdatedAt: startedAt,

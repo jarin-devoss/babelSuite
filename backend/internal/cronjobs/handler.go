@@ -45,12 +45,21 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 		httpserver.WriteError(w, http.StatusBadRequest, "Invalid request body.")
 		return
 	}
+	job.WorkspaceID = workspaceOf(r)
 	created, err := h.svc.Create(r.Context(), &job)
 	if err != nil {
 		httpserver.WriteError(w, http.StatusInternalServerError, "Could not create cron job.")
 		return
 	}
 	httpserver.WriteJSON(w, http.StatusCreated, created)
+}
+
+// workspaceOf is the caller's workspace.
+func workspaceOf(r *http.Request) string {
+	if claims, ok := auth.SessionFromContext(r.Context()); ok {
+		return claims.WorkspaceID
+	}
+	return ""
 }
 
 func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
@@ -75,6 +84,7 @@ func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	patch.ID = id
+	patch.WorkspaceID = workspaceOf(r)
 	updated, err := h.svc.Update(r.Context(), &patch)
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {

@@ -30,4 +30,7 @@ type CronJob struct {
 	LastError string       `json:"lastError" bson:"last_error"`
 	CreatedAt time.Time    `json:"createdAt" bson:"created_at"`
 	UpdatedAt time.Time    `json:"updatedAt" bson:"updated_at"`
+	// WorkspaceID is the workspace of whoever saved the job, so that the runs it
+	// starts are listed there.
+	WorkspaceID string `json:"-" bson:"workspace_id"`
 }
