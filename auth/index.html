@@ -276,6 +276,25 @@
   
   
     <li class="md-tabs__item">
+      <a href="../first-suite/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Your First Suite
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
       <a href="../demo/" class="md-tabs__link">
         
   
@@ -546,6 +565,33 @@
   
   
     <li class="md-nav__item">
+      <a href="../first-suite/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Your First Suite
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../demo/" class="md-nav__link">
         
   
@@ -586,10 +632,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
         
           
-          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
             
   
   
@@ -607,8 +653,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1210,10 +1256,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked>
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="">
             
   
   
@@ -1231,8 +1277,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1870,7 +1916,7 @@
 <tbody>
 <tr>
 <td>No <code>ADMIN_PASSWORD</code></td>
-<td>If there is no admin yet, one is created with a random password, printed <strong>once</strong> to the server's standard error. The first sign-in must choose a new password before anything else works. <code>ADMIN_EMAIL</code> defaults to <code>admin@&lt;host of FRONTEND_URL&gt;</code></td>
+<td>If there is no admin yet, one is created with a random password, printed to the server's standard error. The first sign-in must choose a new password before anything else works. <strong>Until it does, every start replaces the password and prints the new one.</strong> <code>ADMIN_EMAIL</code> defaults to <code>admin@&lt;host of FRONTEND_URL&gt;</code></td>
 </tr>
 <tr>
 <td><code>ADMIN_PASSWORD</code></td>
@@ -2173,8 +2219,8 @@
 </tr>
 <tr>
 <td>The generated password was missed</td>
-<td>It is printed only when the account is created</td>
-<td>Use "Forgot password" if SMTP is set up. Otherwise delete the account from the database and restart</td>
+<td>It was in the log of an earlier start</td>
+<td>Restart the server: while the password has not been changed, a new one is made and printed</td>
 </tr>
 </tbody>
 </table>
