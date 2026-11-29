@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"strings"
@@ -10,10 +9,12 @@ import (
 	"github.com/babelsuite/babelsuite/internal/auth"
 )
 
-func newApp(ctx context.Context) (*app.App, error) {
+// loadConfig is the control plane's settings, from the environment.
+func loadConfig() (app.Config, error) {
+	var none app.Config
 	jwtSecret := strings.TrimSpace(os.Getenv("JWT_SECRET"))
 	if jwtSecret == "" || jwtSecret == "change-me" {
-		return nil, errorf("JWT_SECRET must be set to a secure random value")
+		return none, errorf("JWT_SECRET must be set to a secure random value")
 	}
 
 	frontendURL := envOr("FRONTEND_URL", "http://localhost:5173")
@@ -21,7 +22,7 @@ func newApp(ctx context.Context) (*app.App, error) {
 
 	oidc, err := auth.OIDCConfigFromEnv(os.Getenv, jwtSecret, frontendURL)
 	if err != nil {
-		return nil, err
+		return none, err
 	}
 
 	cfg := app.Config{
@@ -60,7 +61,7 @@ func newApp(ctx context.Context) (*app.App, error) {
 		},
 	}
 
-	return app.New(ctx, cfg)
+	return cfg, nil
 }
 
 // signUpEnabled is off unless asked for: sign-up lets anyone who can reach the
