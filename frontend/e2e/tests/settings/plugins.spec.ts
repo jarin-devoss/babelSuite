@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Api } from '../../api/client'
 import { stepStatuses } from '../../api/client'
-import { knownBug, test, expect } from '../../fixtures'
+import { test, expect } from '../../fixtures'
 import { field } from '../../support/field'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -79,9 +79,6 @@ test.describe('Settings — Plugins', () => {
   })
 
   test('the row menu deletes the only plugin in the list', async ({ page, api }) => {
-    // E-N13: .bs-table-list clips its children (overflow: hidden), so the
-    // dropdown of the last row is cut off and its Delete item cannot be clicked.
-    knownBug('E-N13: the row menu of the last table row is clipped')
     await api.send('POST', '/api/v1/platform-settings/plugins', {
       name: 'e2e-echo',
       version: '1.0.0',

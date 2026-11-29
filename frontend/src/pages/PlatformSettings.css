@@ -191,15 +191,17 @@
   transition: color 160ms ease, transform 160ms ease;
 }
 
+/* Not clipped: a row's menu opens below it, past the list's edge. The corners
+   are rounded on the head and the last row instead. */
 .bs-table-list {
   border-radius: 4px;
-  overflow: hidden;
   background: #ffffff;
   box-shadow: 0 1px 4px rgba(9, 30, 66, 0.1);
   margin-bottom: 20px;
 }
 
 .bs-table-list__head {
+  border-radius: 4px 4px 0 0;
   background: #f4f7f9;
   border-bottom: 1px solid rgba(34, 50, 68, 0.1);
 }
@@ -219,6 +221,7 @@
 }
 
 .bs-table-list__row:last-child {
+  border-radius: 0 0 4px 4px;
   border-bottom: 0;
 }
 
