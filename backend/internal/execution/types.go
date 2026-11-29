@@ -336,6 +336,8 @@ type executionState struct {
 	record      ExecutionRecord
 	workspaceID string
 	runtime     executionRuntimeOverlay
+	// masker hides the run's secrets in everything it records.
+	masker      *secretMasker
 	total       int
 	completed   int
 	stepStatus  map[string]string
@@ -360,4 +362,6 @@ type executionRuntimeOverlay struct {
 	// one with no setting this runtime reads, so each can be checked.
 	ServiceNames []string
 	SecretEnv    map[string]string
+	// Secrets are the values to hide in what the run records.
+	Secrets []string
 }

@@ -44,6 +44,16 @@ A reference is shown as written, since it is only a name. It is resolved when th
 
 The settings file, the profile store and the agent runtime file are written readable by their owner only (`0600`). At start the server tightens one that is not, and logs that it did. A read-only mount is reported and left alone.
 
+## Secrets In A Run's Output
+
+A run replaces every secret value it holds with `********` before it records or streams anything: step logs, events, error messages, collected report contents and the resolved view of the suite. The values are:
+
+- a profile's resolved `secretRefs`
+- a global override marked `sensitive`
+- the settings secrets listed above, including those read from `${env:...}` or `${file:...}`
+
+A value of fewer than 4 characters is not replaced, and a value of several lines is replaced line by line. Only the value as stored is recognised: a step that prints it encoded (base64, URL-escaped) or one character at a time still shows it. A plain `env:` value is not a secret and is never replaced.
+
 ## Settings Sections
 
 ### Agents

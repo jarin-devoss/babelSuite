@@ -230,6 +230,9 @@ func (s *Service) markNodeTerminal(executionID, nodeID, status, message, level s
 		shouldPersist bool
 	)
 
+	// The message is recorded, kept as the run's error and traced.
+	message = s.maskerFor(executionID).mask(message)
+
 	s.mu.Lock()
 	item := s.executions[executionID]
 	if item == nil {

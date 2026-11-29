@@ -203,6 +203,8 @@ func (s *Service) finishStepObservation(ctx context.Context, span trace.Span, st
 	if s.signals == nil {
 		return
 	}
+	// A span is exported to a collector, so its error is masked too.
+	err = s.maskerFor(executionID).maskError(err)
 
 	result := "ok"
 	if err != nil {

@@ -119,6 +119,21 @@ func keepStoredSecrets(edited, stored *PlatformSettings) {
 	}
 }
 
+// SecretValues is every secret the settings hold or refer to, so that what uses
+// them can keep them out of its output.
+func SecretValues(settings *PlatformSettings) []string {
+	if settings == nil {
+		return nil
+	}
+	var values []string
+	for _, field := range secretFields(settings) {
+		if value := ResolveSecret(*field.value); value != "" {
+			values = append(values, value)
+		}
+	}
+	return values
+}
+
 // checkSecretReferences fails on a reference the server cannot read, which would
 // otherwise become an empty password at the moment of use.
 func checkSecretReferences(settings *PlatformSettings) error {

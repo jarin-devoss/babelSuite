@@ -284,10 +284,18 @@ func (s *Service) bootExecution(executionID string, suite *suites.Definition, pr
 		s.failBootedExecution(executionID, err)
 		return
 	}
+	// In place before the suite is resolved, which is where a value can first
+	// end up in a message.
+	masker := newSecretMasker(runtimeOverlay.Secrets)
+	s.mu.Lock()
+	if item := s.executions[executionID]; item != nil {
+		item.masker = masker
+	}
+	s.mu.Unlock()
 
 	resolved, err := suites.ResolveRuntimeWithEnv(*suite, s.suiteSource.List(), s.pluginAwareModuleResolver(), runtimeOverlay.Env)
 	if err != nil {
-		slog.Error("suite topology resolution failed", "suiteID", suite.ID, "error", err)
+		slog.Error("suite topology resolution failed", "suiteID", suite.ID, "error", masker.maskError(err))
 		s.noteRejectedLaunch(context.Background(), suite.ID, "invalid_topology")
 		s.failBootedExecution(executionID, err)
 		return
@@ -312,6 +320,7 @@ func (s *Service) bootExecution(executionID string, suite *suites.Definition, pr
 			state.stepStatus[node.ID] = "pending"
 		}
 		state.record.Suite = buildExecutionSuite(*suite)
+		masker.maskSuite(&state.record.Suite)
 		// Computed once from the whole resolved topology, because deciding
 		// whether a service name is contested needs every node, not just one.
 		state.networks = buildNetworkPlan(resolved.Nodes, suite.ID)
@@ -548,7 +557,7 @@ func (s *Service) failBootedExecution(executionID string, err error) {
 		})
 	}
 
-	s.finishExecutionObservation(executionID, err)
+	s.finishExecutionObservation(executionID, s.maskerFor(executionID).maskError(err))
 }
 
 // backendCapacity reports the backend's own limit on concurrent steps, or nil
@@ -792,6 +801,7 @@ func (s *Service) appendEvent(executionID string, event ExecutionEvent) {
 		return
 	}
 	s.ensureStepStatusLocked(item)
+	event.Text = item.masker.mask(event.Text)
 	if source := strings.TrimSpace(event.Source); source != "" && isKnownStepStatus(event.Status) {
 		if _, exists := item.stepStatus[source]; exists {
 			item.stepStatus[source] = event.Status
@@ -926,7 +936,7 @@ func (s *Service) appendRunnerLog(executionID, source string, line logstream.Lin
 		Timestamp: timestamp,
 		Level:     strutil.FirstNonEmpty(line.Level, "info"),
 		Kind:      line.Kind,
-		Text:      line.Text,
+		Text:      s.maskerFor(executionID).mask(line.Text),
 	})
 	s.schedulePersist()
 }

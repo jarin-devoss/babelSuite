@@ -16,7 +16,7 @@ A profile can:
 - select module hints and observability settings
 - override individual service env vars — including `devices:` for hardware passthrough, `memory:` for a per-step memory ceiling and `cpu:` for a per-step CPU limit
 - name the execution network mode (`network.mode`; `execution` is the only one)
-- declare secret-backed env vars with `secretRefs`
+- declare secret-backed env vars with `secretRefs`, whose values are [hidden in a run's output](platform.md#secrets-in-a-runs-output)
 - inherit from another profile via `extendsId`
 - require agents with particular routing tags via `agent.tags`
 

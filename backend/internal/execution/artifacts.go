@@ -46,6 +46,9 @@ func (s *Service) registerStepArtifacts(executionID string, node topologyNode, s
 		if executionArtifactExists(item.record.Artifacts, artifact.ID) {
 			continue
 		}
+		// A report can print what its test was given.
+		artifact.Content = item.masker.mask(artifact.Content)
+		artifact.Problem = item.masker.mask(artifact.Problem)
 		item.record.Artifacts = append(item.record.Artifacts, artifact)
 		added = true
 	}
