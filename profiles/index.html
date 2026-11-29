@@ -944,6 +944,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Workspace Profile Shape">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#where-a-local-secret-comes-from" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where a Local secret comes from
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1733,6 +1750,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Workspace Profile Shape">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#where-a-local-secret-comes-from" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where a Local secret comes from
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1940,6 +1974,8 @@
 </span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">        </span><span class="nt">ref</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">secrets://developer/jwt-signing-key</span>
 </span></code></pre></div>
 <p>Workspace suite discovery uses <code>name</code>, <code>description</code> and <code>default</code>, and <code>runtime.repository</code>, <code>runtime.profileFile</code> and <code>modules</code> when a profile has them. A key nothing reads is ignored. Profile loading and execution also consume optional <code>env</code>, <code>services.&lt;step&gt;.env</code>, and <code>secretRefs</code> blocks from the same YAML body.</p>
+<h3 id="where-a-local-secret-comes-from">Where a <code>Local</code> secret comes from<a class="headerlink" href="#where-a-local-secret-comes-from" title="Permanent link">&para;</a></h3>
+<p>A reference with the <code>Local</code> provider takes, in this order, a global override of the platform settings whose key matches, or a variable of the server named <code>BABELSUITE_SECRET_</code> followed by the key, by the whole <code>ref</code>, or by the last part of the <code>ref</code>, upper-cased with <code>/ - . :</code> as <code>_</code>. For <code>key: JWT_SIGNING_KEY</code>, <code>ref: secrets://developer/jwt-signing-key</code>, that is <code>BABELSUITE_SECRET_JWT_SIGNING_KEY</code>, <code>BABELSUITE_SECRET_DEVELOPER_JWT_SIGNING_KEY</code> or <code>BABELSUITE_SECRET_JWT_SIGNING_KEY</code>. Nothing else is read: any signed-in user can edit a profile, so a reference never reaches the server's own variables.</p>
 <h2 id="where-a-value-goes">Where A Value Goes<a class="headerlink" href="#where-a-value-goes" title="Permanent link">&para;</a></h2>
 <p>Each value lives in one place, and what it does decides the place:</p>
 <table>

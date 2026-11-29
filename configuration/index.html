@@ -2142,6 +2142,11 @@ Vite proxy and stay same-origin.</p>
 <td>Shared secret used to authenticate remote agent workers</td>
 </tr>
 <tr>
+<td><code>BABELSUITE_SECRET_DIR</code></td>
+<td><code>/run/secrets</code></td>
+<td>The one directory whose files a settings reference <code>${file:...}</code> may name</td>
+</tr>
+<tr>
 <td><code>BABELSUITE_ENGINE_ADDR</code></td>
 <td><code>host.docker.internal:&lt;PORT&gt;</code></td>
 <td>Where a suite's gateway reaches this control plane's mock engine from inside its container. Set from <code>PORT</code> when not given, so only a control plane behind a different address needs it</td>
@@ -2642,7 +2647,7 @@ Vite proxy and stay same-origin.</p>
 </tbody>
 </table>
 <h3 id="secrets">Secrets<a class="headerlink" href="#secrets" title="Permanent link">&para;</a></h3>
-<p>Secret fields anywhere in this file may be a <code>${env:NAME}</code> or <code>${file:/path}</code> reference, and the API never returns them. See <a href="../platform/#secrets-in-the-settings-file">Secrets In The Settings File</a>.</p>
+<p>Secret fields anywhere in this file may be a <code>${env:BABELSUITE_SECRET_NAME}</code> or <code>${file:/run/secrets/key}</code> reference, and the API never returns them. See <a href="../platform/#secrets-in-the-settings-file">Secrets In The Settings File</a>.</p>
 <table>
 <thead>
 <tr>

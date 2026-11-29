@@ -1922,7 +1922,7 @@
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/platform-settings</code></td>
-<td>Read current settings — <a href="#secrets-in-the-settings-file">secrets</a> are never returned</td>
+<td>Read current settings — requires admin session; <a href="#secrets-in-the-settings-file">secrets</a> are never returned</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
@@ -1937,7 +1937,7 @@
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/platform-settings/plugins</code></td>
-<td>List all registered Lua plugins</td>
+<td>List all registered Lua plugins — admin only</td>
 </tr>
 <tr>
 <td><code>POST</code></td>
@@ -1985,8 +1985,8 @@
 </thead>
 <tbody>
 <tr>
-<td><code>${env:ZOT_TOKEN}</code></td>
-<td>the server's environment variable <code>ZOT_TOKEN</code></td>
+<td><code>${env:BABELSUITE_SECRET_ZOT_TOKEN}</code></td>
+<td>the server's environment variable of that name</td>
 </tr>
 <tr>
 <td><code>${file:/run/secrets/zot}</code></td>
@@ -1994,7 +1994,8 @@
 </tr>
 </tbody>
 </table>
-<p>A reference is shown as written, since it is only a name. It is resolved when the secret is used. A variable that is not set, or a file that cannot be read, is an error that names the field: saving is refused, and the server does not start with such a settings file. References are read with the server's own permissions, so only admins, who alone can save settings, can add them.</p>
+<p><strong>Only what the operator of the server provides can be named.</strong> A variable must start with <code>BABELSUITE_SECRET_</code>, and a file must be under <code>BABELSUITE_SECRET_DIR</code> (default <code>/run/secrets</code>), with no link leading out of it. An admin of the app chooses where a secret is sent, so without this rule they could read the server's own variables and files, such as <code>JWT_SECRET</code>.</p>
+<p>A reference is shown as written, since it is only a name. It is resolved when the secret is used. A reference that is not allowed, a variable that is not set, or a file that cannot be read is an error that names the field: saving is refused, and the server does not start with such a settings file.</p>
 <p>The settings file, the profile store and the agent runtime file are written readable by their owner only (<code>0600</code>). At start the server tightens one that is not, and logs that it did. A read-only mount is reported and left alone.</p>
 <h2 id="secrets-in-a-runs-output">Secrets In A Run's Output<a class="headerlink" href="#secrets-in-a-runs-output" title="Permanent link">&para;</a></h2>
 <p>A run replaces every secret value it holds with <code>********</code> before it records or streams anything: step logs, events, error messages, collected report contents and the resolved view of the suite. The values are:</p>
@@ -2201,6 +2202,10 @@
 <tr>
 <td><code>vaultRole</code></td>
 <td>Not used yet: Vault is reached with the <code>BABELSUITE_VAULT_TOKEN</code> or <code>VAULT_TOKEN</code> environment variable</td>
+</tr>
+<tr>
+<td></td>
+<td>A profile's Vault reference can read any path that token can, and any signed-in user can edit profiles: give the token a policy for the paths runs need, and no more</td>
 </tr>
 <tr>
 <td><code>awsRegion</code></td>
