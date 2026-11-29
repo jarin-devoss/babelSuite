@@ -14,21 +14,31 @@ BabelSuite supports two login modes: local email/password and OIDC single sign-o
 
 ### Setup
 
-Seed the initial admin account with environment variables:
+The first start creates the admin account.
 
 ```bash
 ADMIN_EMAIL=admin@example.com
-ADMIN_PASSWORD=changeme
+ADMIN_PASSWORD=            # empty: generate one
 ```
+
+| What is set | What happens |
+|-------------|--------------|
+| No `ADMIN_PASSWORD` | If there is no admin yet, one is created with a random password, printed **once** to the server's standard error. The first sign-in must choose a new password before anything else works. `ADMIN_EMAIL` defaults to `admin@<host of FRONTEND_URL>` |
+| `ADMIN_PASSWORD` | The account is created with it and no change is required |
+| A weak one (under 12 characters, or a common one) | The server warns at every start, and the UI shows a banner to an admin who signs in with it |
+
+The generated password goes to standard error and not to the logger, so it is not exported to a log collector. Anyone who can read the process or pod log of the first start can read it, which is why it has to be changed.
+
+An existing account is never modified: changing `ADMIN_PASSWORD` later does not change a password.
 
 ### Environment Variables
 
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `ADMIN_EMAIL` | — | Email for the seeded admin account |
-| `ADMIN_PASSWORD` | — | Password for the seeded admin account |
+| `ADMIN_PASSWORD` | — | Password for the seeded admin account. Empty: generated |
 | `AUTH_PASSWORD_LOGIN_ENABLED` | `true` | Show the password login form |
-| `AUTH_SIGNUP_ENABLED` | `true` | Allow new users to self-register |
+| `AUTH_SIGNUP_ENABLED` | `false` | Allow new users to self-register. **Anyone who can reach the server can then create an account** |
 
 ---
 
@@ -110,6 +120,7 @@ Protected route middleware:
 | `GET` | `/api/v1/auth/config` | No | Returns enabled login modes |
 | `POST` | `/api/v1/auth/sign-up` | No | Register a new local user |
 | `POST` | `/api/v1/auth/sign-in` | No | Sign in with email and password |
+| `POST` | `/api/v1/auth/change-password` | Yes | Replace your password: `currentPassword`, `newPassword`. Returns a new session |
 | `GET` | `/api/v1/auth/sso/providers` | No | List configured SSO providers |
 | `GET` | `/api/v1/auth/oidc/login` | No | Start the OIDC login flow |
 | `GET` | `/api/v1/auth/oidc/callback` | No | OIDC provider callback |
@@ -123,6 +134,7 @@ Protected route middleware:
 |-------|-------------|
 | `/sign-in` | Login page — shows local form and/or SSO button based on config |
 | `/sign-up` | Registration page (visible when `AUTH_SIGNUP_ENABLED=true`) |
+| `/change-password` | Change your password. A session that still has a generated one is sent here |
 | `/auth/callback` | Receives the token from the OIDC backend redirect |
 
 ---
@@ -134,7 +146,9 @@ Protected route middleware:
 | Redirect loop after SSO | `OIDC_FRONTEND_CALLBACK_URL` points to backend instead of frontend | Set it to your frontend URL (`http://localhost:5173/auth/callback`) |
 | `state mismatch` error | `AUTH_STATE_SECRET` changed between login start and callback | Use a stable, persistent secret |
 | Admin rights not granted after SSO | Group claim not in token, or claim name wrong | Check `OIDC_GROUPS_CLAIM` and `OIDC_ADMIN_GROUPS` match your provider's token |
-| Sign-up page hidden | `AUTH_SIGNUP_ENABLED=false` | Enable it, or create accounts via the admin API |
+| "Sign-up is turned off" | `AUTH_SIGNUP_ENABLED` is `false`, the default | Set it to `true`, or use SSO. There is no API to create another local account |
+| Every call answers `403 password change required` | The account still has the generated password | Sign in to the UI and choose one |
+| The generated password was missed | It is printed only when the account is created | Use "Forgot password" if SMTP is set up. Otherwise delete the account from the database and restart |
 
 ---
 

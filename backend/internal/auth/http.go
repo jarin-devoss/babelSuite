@@ -10,7 +10,13 @@ import (
 type VerifyOptions struct {
 	AllowQueryToken bool
 	Optional        bool
+	// AllowPasswordChange lets a session that must still change its password
+	// through. Only the routes needed to change it set this.
+	AllowPasswordChange bool
 }
+
+// PasswordChangeRequiredMessage answers every other route for such a session.
+const PasswordChangeRequiredMessage = "password change required"
 
 type sessionContextKey struct{}
 
@@ -38,7 +44,19 @@ func RequireAdmin(jwt *JWTService) func(http.Handler) http.Handler {
 	}
 }
 
+// SessionFromContext is the signed-in session. One that must still change its
+// password is not signed in yet, so whatever authorizes by this refuses it.
 func SessionFromContext(ctx context.Context) (*Claims, bool) {
+	claims, ok := SessionIdentity(ctx)
+	if !ok || claims.PasswordChangeRequired {
+		return nil, false
+	}
+	return claims, true
+}
+
+// SessionIdentity is who sent the request, whatever they may do. Audit records
+// and traces use it.
+func SessionIdentity(ctx context.Context) (*Claims, bool) {
 	if ctx == nil {
 		return nil, false
 	}
@@ -52,8 +70,16 @@ func withSession(jwt *JWTService, options VerifyOptions) func(http.Handler) http
 			next = http.NotFoundHandler()
 		}
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if claims, ok := SessionFromContext(r.Context()); ok {
+			serve := func(claims *Claims) {
+				if !options.Optional && claims.PasswordChangeRequired && !options.AllowPasswordChange {
+					writeSessionError(w, http.StatusForbidden, PasswordChangeRequiredMessage)
+					return
+				}
 				next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), sessionContextKey{}, claims)))
+			}
+
+			if claims, ok := SessionIdentity(r.Context()); ok {
+				serve(claims)
 				return
 			}
 
@@ -77,7 +103,7 @@ func withSession(jwt *JWTService, options VerifyOptions) func(http.Handler) http
 				return
 			}
 
-			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), sessionContextKey{}, claims)))
+			serve(claims)
 		})
 	}
 }

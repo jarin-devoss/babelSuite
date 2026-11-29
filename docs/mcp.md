@@ -174,7 +174,10 @@ The control plane protects state-changing requests with a double-submit CSRF coo
 The client did not obtain a CSRF cookie before signing in. Check that `BABELSUITE_URL` points at the control plane itself rather than a proxy that drops `Set-Cookie`.
 
 **`API error 401: Incorrect email or password.`**
-Credentials are wrong, or no admin was seeded — the control plane only creates one when both `ADMIN_EMAIL` and `ADMIN_PASSWORD` are set at startup.
+Credentials are wrong. [How the admin account is created](auth.md#setup) says what its address and password are.
+
+**`this account still has the generated password`**
+Sign in to the web UI once and choose a password, then use that one.
 
 **Tools list but every call fails**
 The server starts without credentials by design. Set `BABELSUITE_TOKEN`, or set `BABELSUITE_EMAIL` and `BABELSUITE_PASSWORD`, or call `sign_in` first.

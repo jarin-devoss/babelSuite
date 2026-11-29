@@ -12,7 +12,7 @@ func TestSeedCreatesAdminUserWithEmail(t *testing.T) {
 
 	stub := newStubStore()
 
-	Seed(context.Background(), stub, "admin@babelsuite.test", "admin")
+	Seed(context.Background(), stub, AdminSeed{Email: "admin@babelsuite.test", Password: "admin"})
 
 	user, err := stub.GetUserByEmail(context.Background(), "admin@babelsuite.test")
 	if err != nil {
@@ -57,7 +57,7 @@ func TestSeedRetriesUsernameWhenLegacyAdminExists(t *testing.T) {
 		t.Fatalf("seed legacy user: %v", err)
 	}
 
-	Seed(context.Background(), stub, "admin@babelsuite.test", "admin")
+	Seed(context.Background(), stub, AdminSeed{Email: "admin@babelsuite.test", Password: "admin"})
 
 	user, err := stub.GetUserByEmail(context.Background(), "admin@babelsuite.test")
 	if err != nil {

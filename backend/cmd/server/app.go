@@ -41,7 +41,7 @@ func newApp(ctx context.Context) (*app.App, error) {
 		FrontendURL:         frontendURL,
 		APIBaseURL:          apiBaseURL,
 		PasswordAuthEnabled: boolEnv("AUTH_PASSWORD_LOGIN_ENABLED", true),
-		SignUpEnabled:       boolEnv("AUTH_SIGNUP_ENABLED", true),
+		SignUpEnabled:       signUpEnabled(),
 		OIDC:                oidc,
 
 		MockSharedSecret:  strings.TrimSpace(os.Getenv("MOCK_SHARED_SECRET")),
@@ -61,6 +61,12 @@ func newApp(ctx context.Context) (*app.App, error) {
 	}
 
 	return app.New(ctx, cfg)
+}
+
+// signUpEnabled is off unless asked for: sign-up lets anyone who can reach the
+// server create an account.
+func signUpEnabled() bool {
+	return boolEnv("AUTH_SIGNUP_ENABLED", false)
 }
 
 func redisConfig() *app.RedisConfig {

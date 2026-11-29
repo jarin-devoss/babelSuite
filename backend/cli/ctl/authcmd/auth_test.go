@@ -68,6 +68,34 @@ func TestRunLoginSuccess(t *testing.T) {
 	}
 }
 
+// A session that owes a password change reaches nothing, so login must say so
+// instead of saving it.
+func TestRunLoginRefusesASessionThatMustChangeItsPassword(t *testing.T) {
+	t.Parallel()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"token": "limited", "passwordChangeRequired": true})
+	}))
+	defer srv.Close()
+
+	var stdout, stderr bytes.Buffer
+	rt := newRuntime(t, &stdout, &stderr)
+	code := RunLogin(context.Background(), rt, support.GlobalOptions{Server: srv.URL}, []string{"--email", "a@b.c", "--password", "p"})
+	if code == 0 {
+		t.Fatalf("login succeeded: %s", stdout.String())
+	}
+	if !strings.Contains(stdout.String()+stderr.String(), "web UI") {
+		t.Errorf("output does not say what to do: %s %s", stdout.String(), stderr.String())
+	}
+	cfg, err := rt.Store.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Token != "" {
+		t.Errorf("the limited token was saved")
+	}
+}
+
 func TestRunLoginServerError(t *testing.T) {
 	t.Parallel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

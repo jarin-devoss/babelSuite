@@ -26,6 +26,9 @@ type AuthResponse struct {
 	ExpiresAt        time.Time `json:"expiresAt"`
 	RefreshToken     string    `json:"refreshToken,omitempty"`
 	RefreshExpiresAt time.Time `json:"refreshExpiresAt,omitempty"`
+	// PasswordChangeRequired means the session reaches nothing until the
+	// password is changed.
+	PasswordChangeRequired bool `json:"passwordChangeRequired,omitempty"`
 }
 
 type CatalogPackage struct {

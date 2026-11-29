@@ -43,6 +43,19 @@ Wait until STATUS is Running:
 
 {{- end }}
 
+{{- if and (not .Values.secrets.existingSecret) (not .Values.secrets.adminPassword) }}
+
+────────────────────────────────────────────────────────────
+ First sign-in
+────────────────────────────────────────────────────────────
+
+No admin password was set, so the first start generated one. It is printed once:
+
+  kubectl logs deployment/{{ include "babelsuite.fullname" . }} \
+    --namespace {{ .Release.Namespace }} | grep "Sign in as"
+
+{{- end }}
+
 ────────────────────────────────────────────────────────────
  Health checks
 ────────────────────────────────────────────────────────────

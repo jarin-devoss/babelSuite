@@ -140,12 +140,18 @@ type authConfigResponse struct {
 }
 
 type authResponse struct {
-	Token              string            `json:"token"`
-	User               *domain.User      `json:"user"`
-	Workspace          *domain.Workspace `json:"workspace"`
-	ExpiresAt          time.Time         `json:"expiresAt"`
-	RefreshToken       string            `json:"refreshToken,omitempty"`
-	RefreshExpiresAt   time.Time         `json:"refreshExpiresAt,omitempty"`
+	Token            string            `json:"token"`
+	User             *domain.User      `json:"user"`
+	Workspace        *domain.Workspace `json:"workspace"`
+	ExpiresAt        time.Time         `json:"expiresAt"`
+	RefreshToken     string            `json:"refreshToken,omitempty"`
+	RefreshExpiresAt time.Time         `json:"refreshExpiresAt,omitempty"`
+	SessionFlags
+}
+
+type changePasswordRequest struct {
+	CurrentPassword string `json:"currentPassword"`
+	NewPassword     string `json:"newPassword"`
 }
 
 func NewHandler(st store.Store, jwt *JWTService, config Config) *Handler {
@@ -166,15 +172,17 @@ func NewHandler(st store.Store, jwt *JWTService, config Config) *Handler {
 }
 
 func (h *Handler) Register(mux *http.ServeMux) {
-	protected := RequireSession(h.jwt, VerifyOptions{})
+	// A session that must change its password reaches these and nothing else.
+	session := RequireSession(h.jwt, VerifyOptions{AllowPasswordChange: true})
 	signInLimit := newIPRateLimiter(10, time.Minute).middleware()
 	signUpLimit := newIPRateLimiter(5, time.Minute).middleware()
 	resetLimit := newIPRateLimiter(5, time.Minute).middleware()
 	mux.HandleFunc("GET /api/v1/auth/config", h.getAuthConfig)
 	mux.Handle("POST /api/v1/auth/sign-up", signUpLimit(http.HandlerFunc(h.signUp)))
 	mux.Handle("POST /api/v1/auth/sign-in", signInLimit(http.HandlerFunc(h.signIn)))
-	mux.Handle("GET /api/v1/auth/me", protected(http.HandlerFunc(h.me)))
-	mux.Handle("POST /api/v1/auth/sign-out", protected(http.HandlerFunc(h.signOut)))
+	mux.Handle("GET /api/v1/auth/me", session(http.HandlerFunc(h.me)))
+	mux.Handle("POST /api/v1/auth/sign-out", session(http.HandlerFunc(h.signOut)))
+	mux.Handle("POST /api/v1/auth/change-password", signInLimit(session(http.HandlerFunc(h.changePassword))))
 	mux.HandleFunc("GET /api/v1/auth/sso/providers", h.listSSOProviders)
 	mux.HandleFunc("GET /api/v1/auth/oidc/login", h.oidcLogin)
 	mux.HandleFunc("GET /api/v1/auth/oidc/callback", h.oidcCallback)
@@ -186,8 +194,8 @@ func (h *Handler) Register(mux *http.ServeMux) {
 	mux.HandleFunc("GET /auth/config", h.getAuthConfig)
 	mux.Handle("POST /auth/register", signUpLimit(http.HandlerFunc(h.signUp)))
 	mux.Handle("POST /auth/login", signInLimit(http.HandlerFunc(h.signIn)))
-	mux.Handle("GET /auth/me", protected(http.HandlerFunc(h.me)))
-	mux.Handle("POST /auth/logout", protected(http.HandlerFunc(h.signOut)))
+	mux.Handle("GET /auth/me", session(http.HandlerFunc(h.me)))
+	mux.Handle("POST /auth/logout", session(http.HandlerFunc(h.signOut)))
 	mux.Handle("POST /auth/forgot-password", resetLimit(http.HandlerFunc(h.forgotPassword)))
 	mux.Handle("POST /auth/reset-password", resetLimit(http.HandlerFunc(h.resetPassword)))
 	mux.Handle("GET /auth/oidc/exchange", signInLimit(http.HandlerFunc(h.oidcTokenExchange)))
@@ -235,12 +243,8 @@ func (h *Handler) signUp(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "Enter a valid email address.")
 		return
 	}
-	if len(req.Password) < 8 {
-		writeError(w, http.StatusBadRequest, "Password must be at least 8 characters.")
-		return
-	}
-	if !hasUpperRE.MatchString(req.Password) || !hasLowerRE.MatchString(req.Password) || !hasDigitRE.MatchString(req.Password) {
-		writeError(w, http.StatusBadRequest, "Password must contain at least one uppercase letter, one lowercase letter, and one number.")
+	if problem := passwordPolicyError(req.Password); problem != "" {
+		writeError(w, http.StatusBadRequest, problem)
 		return
 	}
 	if _, err := h.store.GetUserByEmail(r.Context(), req.Email); err == nil {
@@ -352,12 +356,16 @@ func (h *Handler) signIn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	token, expiresAt, err := h.jwt.Sign(user.UserID, user.WorkspaceID, user.IsAdmin, nil, "password")
+	flags := SessionFlags{
+		PasswordChangeRequired: user.PasswordChangeRequired,
+		WeakAdminPassword:      user.IsAdmin && !user.PasswordChangeRequired && isWeakPassword(req.Password),
+	}
+	token, expiresAt, err := h.jwt.Sign(user.UserID, user.WorkspaceID, user.IsAdmin, nil, "password", flags)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "Could not create your session right now.")
 		return
 	}
-	refresh, refreshExpiresAt, err := h.jwt.SignRefresh(user.UserID, user.WorkspaceID, user.IsAdmin, "password")
+	refresh, refreshExpiresAt, err := h.jwt.SignRefresh(user.UserID, user.WorkspaceID, user.IsAdmin, "password", flags)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "Could not create your session right now.")
 		return
@@ -365,6 +373,7 @@ func (h *Handler) signIn(w http.ResponseWriter, r *http.Request) {
 
 	success = true
 	writeJSON(w, http.StatusOK, authResponse{
+		SessionFlags:     flags,
 		Token:            token,
 		User:             user,
 		Workspace:        workspace,
@@ -501,7 +510,7 @@ func (h *Handler) redirectOIDCError(w http.ResponseWriter, r *http.Request, stat
 }
 
 func (h *Handler) me(w http.ResponseWriter, r *http.Request) {
-	claims, ok := SessionFromContext(r.Context())
+	claims, ok := SessionIdentity(r.Context())
 	if !ok {
 		writeError(w, http.StatusUnauthorized, "Sign in required.")
 		return
@@ -523,9 +532,97 @@ func (h *Handler) me(w http.ResponseWriter, r *http.Request) {
 	userView.IsAdmin = claims.IsAdmin
 
 	writeJSON(w, http.StatusOK, authResponse{
-		User:      &userView,
-		Workspace: workspace,
-		ExpiresAt: claims.ExpiresAt.Time,
+		User:         &userView,
+		Workspace:    workspace,
+		ExpiresAt:    claims.ExpiresAt.Time,
+		SessionFlags: claims.SessionFlags,
+	})
+}
+
+// changePassword replaces the signed-in user's password and returns a session
+// that is no longer limited.
+func (h *Handler) changePassword(w http.ResponseWriter, r *http.Request) {
+	if !h.config.PasswordAuthEnabled {
+		writeError(w, http.StatusForbidden, "Local password sign-in is disabled.")
+		return
+	}
+	claims, ok := SessionIdentity(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "Sign in required.")
+		return
+	}
+	var req changePasswordRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "Invalid request body.")
+		return
+	}
+	user, err := h.store.GetUserByID(r.Context(), claims.UserID)
+	if err != nil {
+		writeError(w, http.StatusUnauthorized, "Session expired or invalid.")
+		return
+	}
+	if h.lockout.locked(user.Email) {
+		writeError(w, http.StatusTooManyRequests, "Account temporarily locked due to too many failed sign-in attempts. Please try again later.")
+		return
+	}
+	// Not a 401: the session is fine, and the UI drops it on one.
+	if err := bcrypt.CompareHashAndPassword([]byte(user.PassHash), []byte(req.CurrentPassword)); err != nil {
+		h.lockout.record(user.Email)
+		writeError(w, http.StatusBadRequest, "Your current password is incorrect.")
+		return
+	}
+	h.lockout.reset(user.Email)
+
+	if problem := passwordPolicyError(req.NewPassword); problem != "" {
+		writeError(w, http.StatusBadRequest, problem)
+		return
+	}
+	if user.IsAdmin && isWeakPassword(req.NewPassword) {
+		writeError(w, http.StatusBadRequest, fmt.Sprintf("Admin passwords must be at least %d characters and not a common one.", minAdminPasswordLength))
+		return
+	}
+	if req.NewPassword == req.CurrentPassword {
+		writeError(w, http.StatusBadRequest, "Choose a password different from the current one.")
+		return
+	}
+
+	hash, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.DefaultCost)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "Could not change your password right now.")
+		return
+	}
+	if err := h.store.UpdatePassword(r.Context(), user.UserID, string(hash)); err != nil {
+		writeError(w, http.StatusInternalServerError, "Could not change your password right now.")
+		return
+	}
+	user.PasswordChangeRequired = false
+
+	workspace, err := h.store.GetWorkspaceByID(r.Context(), user.WorkspaceID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "Could not load your workspace.")
+		return
+	}
+	token, expiresAt, err := h.jwt.Sign(user.UserID, user.WorkspaceID, user.IsAdmin, nil, "password")
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "Could not create your session right now.")
+		return
+	}
+	refresh, refreshExpiresAt, err := h.jwt.SignRefresh(user.UserID, user.WorkspaceID, user.IsAdmin, "password")
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "Could not create your session right now.")
+		return
+	}
+	if bearer, present := tokenFromRequest(r, false); present {
+		h.jwt.Revoke(bearer)
+	}
+
+	writeJSON(w, http.StatusOK, authResponse{
+		Token:            token,
+		User:             user,
+		Workspace:        workspace,
+		ExpiresAt:        expiresAt,
+		RefreshToken:     refresh,
+		RefreshExpiresAt: refreshExpiresAt,
 	})
 }
 
@@ -770,18 +867,25 @@ func (h *Handler) refreshToken(w http.ResponseWriter, r *http.Request) {
 
 	h.jwt.Revoke(req.RefreshToken)
 
-	token, expiresAt, err := h.jwt.Sign(user.UserID, user.WorkspaceID, user.IsAdmin, claims.Groups, claims.Provider)
+	// Whether a change is still owed comes from the account, so a refresh
+	// neither drops the limit nor keeps it after the change.
+	flags := SessionFlags{
+		PasswordChangeRequired: claims.Provider == "password" && user.PasswordChangeRequired,
+		WeakAdminPassword:      claims.WeakAdminPassword,
+	}
+	token, expiresAt, err := h.jwt.Sign(user.UserID, user.WorkspaceID, user.IsAdmin, claims.Groups, claims.Provider, flags)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "Could not create your session right now.")
 		return
 	}
-	newRefresh, refreshExpiresAt, err := h.jwt.SignRefresh(user.UserID, user.WorkspaceID, user.IsAdmin, claims.Provider)
+	newRefresh, refreshExpiresAt, err := h.jwt.SignRefresh(user.UserID, user.WorkspaceID, user.IsAdmin, claims.Provider, flags)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "Could not create your session right now.")
 		return
 	}
 
 	writeJSON(w, http.StatusOK, authResponse{
+		SessionFlags:     flags,
 		Token:            token,
 		User:             user,
 		Workspace:        workspace,

@@ -71,7 +71,9 @@ export default function SignIn() {
     <AuthLayout
       title='Sign in'
       subtitle='Access your BabelSuite environment and execution history.'
-      footer={<>Don't have an account? <Link to='/sign-up'>Sign up</Link></>}
+      footer={authConfig.signUpEnabled
+        ? <>Don't have an account? <Link to='/sign-up'>Sign up</Link></>
+        : <>Ask an administrator for access.</>}
     >
       {showSSO && <SSOButtons providers={providers} onUnavailable={showProviderHint} />}
 

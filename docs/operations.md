@@ -248,7 +248,7 @@ Never pass secrets via `--set` in CI. Use an existing Secret instead:
 kubectl create secret generic babelsuite-secrets \
   --from-literal=JWT_SECRET="$(openssl rand -hex 32)" \
   --from-literal=ADMIN_EMAIL=admin@example.com \
-  --from-literal=ADMIN_PASSWORD=changeme \
+  --from-literal=ADMIN_PASSWORD="$(openssl rand -base64 18)" \
   -n babelsuite
 
 helm install babelsuite ./helm/babelsuite \

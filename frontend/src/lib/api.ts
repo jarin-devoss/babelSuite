@@ -680,6 +680,13 @@ export async function resetPassword(token: string, password: string) {
   })
 }
 
+export async function changePassword(currentPassword: string, newPassword: string) {
+  return request<AuthResponse>('/api/v1/auth/change-password', {
+    method: 'POST',
+    body: JSON.stringify({ currentPassword, newPassword }),
+  })
+}
+
 export async function getPlatformSettings() {
   return request<PlatformSettings>('/api/v1/platform-settings')
 }

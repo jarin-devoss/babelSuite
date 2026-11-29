@@ -62,7 +62,7 @@ spec:
             - name: AUTH_PASSWORD_LOGIN_ENABLED
               value: {{ .Values.config.passwordAuthEnabled | default "true" | quote }}
             - name: AUTH_SIGNUP_ENABLED
-              value: {{ .Values.config.signUpEnabled | default "true" | quote }}
+              value: {{ .Values.config.signUpEnabled | default "false" | quote }}
             - name: PLATFORM_SETTINGS_FILE
               value: {{ .Values.config.platformSettingsFile | quote }}
             - name: PROFILES_FILE

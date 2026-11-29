@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -317,10 +318,14 @@ func (c *client) signIn(ctx context.Context, email, password string) (string, er
 		return "", err
 	}
 	var resp struct {
-		Token string `json:"token"`
+		Token                  string `json:"token"`
+		PasswordChangeRequired bool   `json:"passwordChangeRequired"`
 	}
 	if err := json.Unmarshal(data, &resp); err != nil {
 		return "", err
+	}
+	if resp.PasswordChangeRequired {
+		return "", errors.New("this account still has the generated password: choose your own in the web UI first")
 	}
 	return resp.Token, nil
 }

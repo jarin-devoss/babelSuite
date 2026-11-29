@@ -25,6 +25,7 @@ func Run(t *testing.T, newStore func(t *testing.T) store.Store) {
 	for name, check := range map[string]func(*testing.T, store.Store){
 		"workspaces":            workspaces,
 		"users":                 users,
+		"admin accounts":        adminAccounts,
 		"password reset tokens": passwordResetTokens,
 		"favorites":             favorites,
 		"audit log":             auditLog,
@@ -118,6 +119,52 @@ func users(t *testing.T, s store.Store) {
 	expect(t, s.CreateUser(ctx(), newUser("u2", "ada@example.com", "other")), store.ErrDuplicate, "a duplicate email")
 	expect(t, s.CreateUser(ctx(), newUser("u3", "other@example.com", "ada")), store.ErrDuplicate, "a duplicate username")
 	expect(t, s.CreateUser(ctx(), newUser("u1", "third@example.com", "third")), store.ErrDuplicate, "a duplicate user id")
+}
+
+func adminAccounts(t *testing.T, s store.Store) {
+	noError(t, s.CreateWorkspace(ctx(), &domain.Workspace{WorkspaceID: "w1", Slug: "acme", Name: "Acme", CreatedAt: now()}), "workspace")
+	hasAdmin := func(want bool, when string) {
+		got, err := s.HasAdmin(ctx())
+		noError(t, err, "has admin "+when)
+		if got != want {
+			t.Fatalf("has admin %s = %v, want %v", when, got, want)
+		}
+	}
+	hasAdmin(false, "on an empty store")
+
+	member := newUser("u1", "ada@example.com", "ada")
+	member.IsAdmin = false
+	noError(t, s.CreateUser(ctx(), member), "create a member")
+	hasAdmin(false, "with only a member")
+
+	admin := newUser("u2", "grace@example.com", "grace")
+	admin.PasswordChangeRequired = true
+	noError(t, s.CreateUser(ctx(), admin), "create an admin")
+	hasAdmin(true, "with an admin")
+
+	owes := func(when string, want bool, hash string) {
+		user, err := s.GetUserByID(ctx(), "u2")
+		noError(t, err, "get "+when)
+		if user.PasswordChangeRequired != want || user.PassHash != hash {
+			t.Fatalf("%s: change required = %v, hash = %q", when, user.PasswordChangeRequired, user.PassHash)
+		}
+	}
+	owes("as created", true, "hash-1")
+	noError(t, s.UpdatePassword(ctx(), "u2", "hash-2"), "update")
+	owes("after an update", false, "hash-2")
+	expect(t, s.UpdatePassword(ctx(), "missing", "hash-3"), store.ErrNotFound, "an unknown user")
+
+	// A reset by mail is also a password the owner chose.
+	third := newUser("u3", "joan@example.com", "joan")
+	third.PasswordChangeRequired = true
+	noError(t, s.CreateUser(ctx(), third), "create another")
+	noError(t, s.StorePasswordResetToken(ctx(), "u3", "reset-hash", time.Now().Add(time.Hour)), "store a token")
+	noError(t, s.ConsumePasswordResetToken(ctx(), "reset-hash", "hash-4"), "consume it")
+	user, err := s.GetUserByID(ctx(), "u3")
+	noError(t, err, "get after reset")
+	if user.PasswordChangeRequired {
+		t.Fatal("a reset left the change required")
+	}
 }
 
 func passwordResetTokens(t *testing.T, s store.Store) {

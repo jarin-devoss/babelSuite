@@ -20,4 +20,8 @@ export interface AuthResponse {
   user: User
   workspace: Workspace
   expiresAt: string
+  /** The session reaches nothing but the change of its password. */
+  passwordChangeRequired?: boolean
+  /** An admin signed in with a weak password. */
+  weakAdminPassword?: boolean
 }

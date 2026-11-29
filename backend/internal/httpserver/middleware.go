@@ -111,7 +111,7 @@ func TraceContextMiddleware() Middleware {
 				if requestID := RequestIDFromContext(r.Context()); requestID != "" {
 					span.SetAttributes(attribute.String("http.request_id", requestID))
 				}
-				if claims, ok := auth.SessionFromContext(r.Context()); ok {
+				if claims, ok := auth.SessionIdentity(r.Context()); ok {
 					span.SetAttributes(
 						attribute.String("enduser.id", claims.UserID),
 						attribute.String("enduser.workspace_id", claims.WorkspaceID),
@@ -161,7 +161,7 @@ func AuditMiddleware(writer AuditWriter) Middleware {
 			if route := effectiveRoute(r); route != "" {
 				entry.Route = route
 			}
-			if claims, ok := auth.SessionFromContext(r.Context()); ok {
+			if claims, ok := auth.SessionIdentity(r.Context()); ok {
 				entry.UserID = claims.UserID
 				entry.WorkspaceID = claims.WorkspaceID
 			}

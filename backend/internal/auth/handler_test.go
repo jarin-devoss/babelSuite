@@ -311,6 +311,25 @@ func (s *stubStore) GetUserByUsername(_ context.Context, username string) (*doma
 	return user, nil
 }
 
+func (s *stubStore) HasAdmin(_ context.Context) (bool, error) {
+	for _, user := range s.usersByID {
+		if user.IsAdmin {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func (s *stubStore) UpdatePassword(_ context.Context, userID, passHash string) error {
+	user, ok := s.usersByID[userID]
+	if !ok {
+		return store.ErrNotFound
+	}
+	user.PassHash = passHash
+	user.PasswordChangeRequired = false
+	return nil
+}
+
 func (s *stubStore) ListFavoritePackageIDs(_ context.Context, userID string) ([]string, error) {
 	packageSet, ok := s.favoritesByUser[userID]
 	if !ok {

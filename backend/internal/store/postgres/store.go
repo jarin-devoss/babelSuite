@@ -89,9 +89,9 @@ func (s *Store) GetWorkspaceBySlug(ctx context.Context, slug string) (*domain.Wo
 
 func (s *Store) CreateUser(ctx context.Context, user *domain.User) error {
 	_, err := s.pool.Exec(ctx,
-		`INSERT INTO users (user_id, workspace_id, username, email, full_name, is_admin, pass_hash, created_at)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-		user.UserID, user.WorkspaceID, user.Username, user.Email, user.FullName, user.IsAdmin, user.PassHash, user.CreatedAt,
+		`INSERT INTO users (user_id, workspace_id, username, email, full_name, is_admin, pass_hash, created_at, password_change_required)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+		user.UserID, user.WorkspaceID, user.Username, user.Email, user.FullName, user.IsAdmin, user.PassHash, user.CreatedAt, user.PasswordChangeRequired,
 	)
 	return wrap(err)
 }
@@ -99,27 +99,27 @@ func (s *Store) CreateUser(ctx context.Context, user *domain.User) error {
 func (s *Store) GetUserByID(ctx context.Context, id string) (*domain.User, error) {
 	var user domain.User
 	err := s.pool.QueryRow(ctx,
-		`SELECT user_id, workspace_id, username, email, full_name, is_admin, pass_hash, created_at FROM users WHERE user_id = $1`,
+		`SELECT user_id, workspace_id, username, email, full_name, is_admin, pass_hash, created_at, password_change_required FROM users WHERE user_id = $1`,
 		id,
-	).Scan(&user.UserID, &user.WorkspaceID, &user.Username, &user.Email, &user.FullName, &user.IsAdmin, &user.PassHash, &user.CreatedAt)
+	).Scan(&user.UserID, &user.WorkspaceID, &user.Username, &user.Email, &user.FullName, &user.IsAdmin, &user.PassHash, &user.CreatedAt, &user.PasswordChangeRequired)
 	return &user, wrap(err)
 }
 
 func (s *Store) GetUserByEmail(ctx context.Context, email string) (*domain.User, error) {
 	var user domain.User
 	err := s.pool.QueryRow(ctx,
-		`SELECT user_id, workspace_id, username, email, full_name, is_admin, pass_hash, created_at FROM users WHERE email = $1`,
+		`SELECT user_id, workspace_id, username, email, full_name, is_admin, pass_hash, created_at, password_change_required FROM users WHERE email = $1`,
 		email,
-	).Scan(&user.UserID, &user.WorkspaceID, &user.Username, &user.Email, &user.FullName, &user.IsAdmin, &user.PassHash, &user.CreatedAt)
+	).Scan(&user.UserID, &user.WorkspaceID, &user.Username, &user.Email, &user.FullName, &user.IsAdmin, &user.PassHash, &user.CreatedAt, &user.PasswordChangeRequired)
 	return &user, wrap(err)
 }
 
 func (s *Store) GetUserByUsername(ctx context.Context, username string) (*domain.User, error) {
 	var user domain.User
 	err := s.pool.QueryRow(ctx,
-		`SELECT user_id, workspace_id, username, email, full_name, is_admin, pass_hash, created_at FROM users WHERE username = $1`,
+		`SELECT user_id, workspace_id, username, email, full_name, is_admin, pass_hash, created_at, password_change_required FROM users WHERE username = $1`,
 		username,
-	).Scan(&user.UserID, &user.WorkspaceID, &user.Username, &user.Email, &user.FullName, &user.IsAdmin, &user.PassHash, &user.CreatedAt)
+	).Scan(&user.UserID, &user.WorkspaceID, &user.Username, &user.Email, &user.FullName, &user.IsAdmin, &user.PassHash, &user.CreatedAt, &user.PasswordChangeRequired)
 	return &user, wrap(err)
 }
 
@@ -141,7 +141,7 @@ func (s *Store) ConsumePasswordResetToken(ctx context.Context, tokenHash, newPas
 	if err != nil {
 		return wrap(err)
 	}
-	_, err = s.pool.Exec(ctx, `UPDATE users SET pass_hash = $1 WHERE user_id = $2`, newPassHash, userID)
+	_, err = s.pool.Exec(ctx, `UPDATE users SET pass_hash = $1, password_change_required = false WHERE user_id = $2`, newPassHash, userID)
 	return wrap(err)
 }
 
@@ -485,6 +485,23 @@ func (s *Store) DeleteCronJob(ctx context.Context, id string) error {
 	}
 	if res.RowsAffected() == 0 {
 		return cronjobs.ErrNotFound
+	}
+	return nil
+}
+
+func (s *Store) HasAdmin(ctx context.Context) (bool, error) {
+	var exists bool
+	err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE is_admin)`).Scan(&exists)
+	return exists, wrap(err)
+}
+
+func (s *Store) UpdatePassword(ctx context.Context, userID, passHash string) error {
+	result, err := s.pool.Exec(ctx, `UPDATE users SET pass_hash = $1, password_change_required = false WHERE user_id = $2`, passHash, userID)
+	if err != nil {
+		return wrap(err)
+	}
+	if result.RowsAffected() == 0 {
+		return store.ErrNotFound
 	}
 	return nil
 }

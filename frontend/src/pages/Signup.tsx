@@ -142,7 +142,9 @@ export default function SignUp() {
         </form>
       ) : (
         <div className='auth-message auth-message--info'>
-          Local sign-up is disabled for this environment. Continue with the configured identity provider.
+          {showSSO
+            ? 'Local sign-up is disabled for this environment. Continue with the configured identity provider.'
+            : 'Sign-up is turned off for this server.'}
         </div>
       )}
     </AuthLayout>

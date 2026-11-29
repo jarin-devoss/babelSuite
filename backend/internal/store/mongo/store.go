@@ -198,8 +198,24 @@ func (s *Store) ConsumePasswordResetToken(ctx context.Context, tokenHash, newPas
 	if len(userID) > 4 {
 		userID = userID[4:]
 	}
-	_, err = s.users.UpdateOne(ctx, bson.M{"user_id": userID}, bson.M{"$set": bson.M{"pass_hash": newPassHash}})
-	return wrap(err)
+	return s.UpdatePassword(ctx, userID, newPassHash)
+}
+
+func (s *Store) HasAdmin(ctx context.Context) (bool, error) {
+	count, err := s.users.CountDocuments(ctx, bson.M{"is_admin": true}, options.Count().SetLimit(1))
+	return count > 0, wrap(err)
+}
+
+func (s *Store) UpdatePassword(ctx context.Context, userID, passHash string) error {
+	result, err := s.users.UpdateOne(ctx, bson.M{"user_id": userID},
+		bson.M{"$set": bson.M{"pass_hash": passHash, "password_change_required": false}})
+	if err != nil {
+		return wrap(err)
+	}
+	if result.MatchedCount == 0 {
+		return store.ErrNotFound
+	}
+	return nil
 }
 
 func wrap(err error) error {
