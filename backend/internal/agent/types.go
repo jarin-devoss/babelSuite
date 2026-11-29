@@ -64,8 +64,10 @@ type StepRequest struct {
 	ArtifactExports  []ArtifactExport       `json:"artifactExports,omitempty" yaml:"artifactExports,omitempty"`
 	Node             StepNode               `json:"node" yaml:"node"`
 	// The suite sidecar's address as the control plane sees it; the agent
-	// points its loopback host at the control plane before handing it to the
-	// step, so a test can reach the suite's mocks from another machine.
+	// replaces its loopback host with the host it reaches the control plane by,
+	// before handing it to the step. The sidecar listens on loopback only, so
+	// this reaches it where that host does too: a VM behind NAT (10.0.2.2), or
+	// Docker Desktop's host.docker.internal. Across a network it does not.
 	GatewayURL  string   `json:"gatewayUrl,omitempty" yaml:"gatewayUrl,omitempty"`
 	GatewayURLs []string `json:"gatewayUrls,omitempty" yaml:"gatewayUrls,omitempty"`
 	// The hostnames the step answers to on the execution network, as the
