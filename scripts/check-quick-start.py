@@ -58,10 +58,12 @@ def wait(what, url, process, timeout):
 
 
 def expect(sweep, suite, profile, want, timeout=300):
-    ended, _, execution = sweep.run(suite, profile, timeout)
+    ended, _, uncollected, execution = sweep.run(suite, profile, timeout)
     print("%s (%s) ended %s, want %s: %s" % (suite, profile, ended, want, execution), flush=True)
     if ended != want:
         sys.exit("%s ended %s, want %s" % (suite, ended, want))
+    if want == "Healthy" and uncollected:
+        sys.exit("%s did not collect: %s" % (suite, ", ".join(uncollected)))
 
 
 def push(suites_dir):
