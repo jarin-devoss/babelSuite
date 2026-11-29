@@ -683,6 +683,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#secrets-in-the-settings-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      Secrets In The Settings File
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#settings-sections" class="md-nav__link">
     <span class="md-ellipsis">
       Settings Sections
@@ -1377,6 +1386,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#secrets-in-the-settings-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      Secrets In The Settings File
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#settings-sections" class="md-nav__link">
     <span class="md-ellipsis">
       Settings Sections
@@ -1527,7 +1545,7 @@
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/platform-settings</code></td>
-<td>Read current settings — passwords and secrets are redacted</td>
+<td>Read current settings — <a href="#secrets-in-the-settings-file">secrets</a> are never returned</td>
 </tr>
 <tr>
 <td><code>PUT</code></td>
@@ -1571,6 +1589,36 @@
 </tr>
 </tbody>
 </table>
+<h2 id="secrets-in-the-settings-file">Secrets In The Settings File<a class="headerlink" href="#secrets-in-the-settings-file" title="Permanent link">&para;</a></h2>
+<p>These fields hold secrets:</p>
+<ul>
+<li><code>registries[].secret</code></li>
+<li><code>notifications.smtp.password</code></li>
+<li><code>agents[].tlsKey</code> and <code>agents[].serviceAccountToken</code></li>
+<li>the <code>value</code> of a global override marked <code>sensitive</code></li>
+</ul>
+<p><strong>The API never returns them</strong>, to any user. On save, a blank secret field means "unchanged" and the stored value is kept, so saving what the settings page shows does not wipe a password. To clear one, remove its entry or edit the settings file. Two cases need the value typed again: unmarking a <code>sensitive</code> override, and renaming a registry or agent id.</p>
+<p><strong>They need not be in the file at all.</strong> A secret field may name where the server finds the secret:</p>
+<table>
+<thead>
+<tr>
+<th>Value</th>
+<th>The secret is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>${env:ZOT_TOKEN}</code></td>
+<td>the server's environment variable <code>ZOT_TOKEN</code></td>
+</tr>
+<tr>
+<td><code>${file:/run/secrets/zot}</code></td>
+<td>the content of that file, without a trailing newline</td>
+</tr>
+</tbody>
+</table>
+<p>A reference is shown as written, since it is only a name. It is resolved when the secret is used. A variable that is not set, or a file that cannot be read, is an error that names the field: saving is refused, and the server does not start with such a settings file. References are read with the server's own permissions, so only admins, who alone can save settings, can add them.</p>
+<p>The settings file, the profile store and the agent runtime file are written readable by their owner only (<code>0600</code>). At start the server tightens one that is not, and logs that it did. A read-only mount is reported and left alone.</p>
 <h2 id="settings-sections">Settings Sections<a class="headerlink" href="#settings-sections" title="Permanent link">&para;</a></h2>
 <h3 id="agents">Agents<a class="headerlink" href="#agents" title="Permanent link">&para;</a></h3>
 <p>Execution agents are the backends where suite steps run. The control plane routes work to agents based on the selected backend and routing tags.</p>
