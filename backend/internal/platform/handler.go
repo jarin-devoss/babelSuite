@@ -33,10 +33,10 @@ func NewHandler(store Store, jwt *auth.JWTService) *Handler {
 func (h *Handler) Register(mux *http.ServeMux) {
 	protected := auth.RequireSession(h.jwt, auth.VerifyOptions{})
 	admin := auth.RequireAdmin(h.jwt)
-	httpserver.HandleFunc(mux, "GET /api/v1/platform-settings", h.getSettings, protected)
+	httpserver.HandleFunc(mux, "GET /api/v1/platform-settings", h.getSettings, admin)
 	httpserver.HandleFunc(mux, "PUT /api/v1/platform-settings", h.updateSettings, admin)
 	httpserver.HandleFunc(mux, "POST /api/v1/platform-settings/registries/{registryId}/sync", h.syncRegistry, admin)
-	httpserver.HandleFunc(mux, "GET /api/v1/platform-settings/plugins", h.listPlugins, protected)
+	httpserver.HandleFunc(mux, "GET /api/v1/platform-settings/plugins", h.listPlugins, admin)
 	httpserver.HandleFunc(mux, "POST /api/v1/platform-settings/plugins", h.createPlugin, admin)
 	httpserver.HandleFunc(mux, "PUT /api/v1/platform-settings/plugins/{name}", h.updatePlugin, admin)
 	httpserver.HandleFunc(mux, "DELETE /api/v1/platform-settings/plugins/{name}", h.deletePlugin, admin)

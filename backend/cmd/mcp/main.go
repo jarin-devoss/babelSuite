@@ -279,7 +279,7 @@ func main() {
 
 	add(toolRead,
 		mcp.NewTool("get_platform_settings",
-			mcp.WithDescription("Get the platform configuration: execution agents, OCI registries, and secrets provider settings."),
+			mcp.WithDescription("Get the platform configuration: execution agents, OCI registries, and secrets provider settings. Needs an admin account."),
 		),
 		func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			return callGet(ctx, c, "/api/v1/platform-settings", nil)
@@ -324,7 +324,7 @@ func main() {
 
 	add(toolRead,
 		mcp.NewTool("list_plugins",
-			mcp.WithDescription("List all registered APISIX Lua plugins. Each plugin can be used in a suite with plugin.run()."),
+			mcp.WithDescription("List all registered APISIX Lua plugins. Each plugin can be used in a suite with plugin.run(). Needs an admin account."),
 		),
 		func(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 			return callGet(ctx, c, "/api/v1/platform-settings/plugins", nil)

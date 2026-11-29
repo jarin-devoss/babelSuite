@@ -57,6 +57,10 @@ services:
 
 Workspace suite discovery uses `name`, `description` and `default`, and `runtime.repository`, `runtime.profileFile` and `modules` when a profile has them. A key nothing reads is ignored. Profile loading and execution also consume optional `env`, `services.<step>.env`, and `secretRefs` blocks from the same YAML body.
 
+### Where a `Local` secret comes from
+
+A reference with the `Local` provider takes, in this order, a global override of the platform settings whose key matches, or a variable of the server named `BABELSUITE_SECRET_` followed by the key, by the whole `ref`, or by the last part of the `ref`, upper-cased with `/ - . :` as `_`. For `key: JWT_SIGNING_KEY`, `ref: secrets://developer/jwt-signing-key`, that is `BABELSUITE_SECRET_JWT_SIGNING_KEY`, `BABELSUITE_SECRET_DEVELOPER_JWT_SIGNING_KEY` or `BABELSUITE_SECRET_JWT_SIGNING_KEY`. Nothing else is read: any signed-in user can edit a profile, so a reference never reaches the server's own variables.
+
 ## Where A Value Goes
 
 Each value lives in one place, and what it does decides the place:

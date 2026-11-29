@@ -12,10 +12,10 @@ Platform settings define the physical execution environment for the control plan
 
 | Method | Path | Description |
 |--------|------|-------------|
-| `GET` | `/api/v1/platform-settings` | Read current settings — [secrets](#secrets-in-the-settings-file) are never returned |
+| `GET` | `/api/v1/platform-settings` | Read current settings — requires admin session; [secrets](#secrets-in-the-settings-file) are never returned |
 | `PUT` | `/api/v1/platform-settings` | Replace settings — requires admin session |
 | `POST` | `/api/v1/platform-settings/registries/{registryId}/sync` | Trigger a registry catalog sync |
-| `GET` | `/api/v1/platform-settings/plugins` | List all registered Lua plugins |
+| `GET` | `/api/v1/platform-settings/plugins` | List all registered Lua plugins — admin only |
 | `POST` | `/api/v1/platform-settings/plugins` | Register a new plugin — admin only |
 | `PUT` | `/api/v1/platform-settings/plugins/{name}` | Update an existing plugin in-place — admin only |
 | `DELETE` | `/api/v1/platform-settings/plugins/{name}` | Remove a plugin — admin only |
@@ -37,10 +37,12 @@ These fields hold secrets:
 
 | Value | The secret is |
 |-------|---------------|
-| `${env:ZOT_TOKEN}` | the server's environment variable `ZOT_TOKEN` |
+| `${env:BABELSUITE_SECRET_ZOT_TOKEN}` | the server's environment variable of that name |
 | `${file:/run/secrets/zot}` | the content of that file, without a trailing newline |
 
-A reference is shown as written, since it is only a name. It is resolved when the secret is used. A variable that is not set, or a file that cannot be read, is an error that names the field: saving is refused, and the server does not start with such a settings file. References are read with the server's own permissions, so only admins, who alone can save settings, can add them.
+**Only what the operator of the server provides can be named.** A variable must start with `BABELSUITE_SECRET_`, and a file must be under `BABELSUITE_SECRET_DIR` (default `/run/secrets`), with no link leading out of it. An admin of the app chooses where a secret is sent, so without this rule they could read the server's own variables and files, such as `JWT_SECRET`.
+
+A reference is shown as written, since it is only a name. It is resolved when the secret is used. A reference that is not allowed, a variable that is not set, or a file that cannot be read is an error that names the field: saving is refused, and the server does not start with such a settings file.
 
 The settings file, the profile store and the agent runtime file are written readable by their owner only (`0600`). At start the server tightens one that is not, and logs that it did. A read-only mount is reported and left alone.
 
@@ -123,6 +125,7 @@ The secrets section configures how the control plane sources runtime secrets and
 | `vaultAddress` | Vault server URL |
 | `vaultNamespace` | Vault namespace |
 | `vaultRole` | Not used yet: Vault is reached with the `BABELSUITE_VAULT_TOKEN` or `VAULT_TOKEN` environment variable |
+| | A profile's Vault reference can read any path that token can, and any signed-in user can edit profiles: give the token a policy for the paths runs need, and no more |
 | `awsRegion` | Not used yet |
 | `secretPrefix` | Path prefix for secret lookups (e.g. `kv/platform`) |
 | `globalOverrides` | List of key-value pairs injected into every execution as environment variables |

@@ -167,9 +167,11 @@ grafana:
     additionalLabels: {}
 
 ## ── Extra environment, volumes ──────────────────────────────────────────────
-## For secrets configuration.yaml refers to as ${env:NAME} or ${file:/path}.
+## For secrets configuration.yaml refers to as ${env:BABELSUITE_SECRET_NAME}, or
+## as ${file:/run/secrets/...} (the only directory allowed unless
+## BABELSUITE_SECRET_DIR says otherwise).
 extraEnv: []
-# - name: ZOT_TOKEN
+# - name: BABELSUITE_SECRET_ZOT_TOKEN
 #   valueFrom:
 #     secretKeyRef: {name: registry-credentials, key: token}
 extraVolumes: []
