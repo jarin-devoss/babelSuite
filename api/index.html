@@ -2194,6 +2194,7 @@ registration. Suites using those must come from a registry instead.</p>
 <li><code>POST /api/v1/agent-control/jobs/{jobId}/lease</code></li>
 <li><code>POST /api/v1/agent-control/jobs/{jobId}/state</code></li>
 <li><code>POST /api/v1/agent-control/jobs/{jobId}/logs</code></li>
+<li><code>POST /api/v1/agent-control/jobs/{jobId}/artifacts</code>: one declared export's result, sent before the step is marked done. A file is at most 10 MB, and a step's exports together at most 50 MB — the same limits as the local backend's.</li>
 <li><code>POST /api/v1/agent-control/jobs/{jobId}/complete</code></li>
 <li><code>GET /api/v1/agent-control/executions/{executionId}/mock-gateway</code>: what an agent needs to <a href="../backends/#mocks-from-a-remote-agent">serve a run's mocks</a> next to its steps, including the mock engine's secret. It answers <code>403</code> when the control plane has no <code>AGENT_SHARED_SECRET</code>, and <code>404</code> for a run that is over or has no mocks.</li>
 </ul>
@@ -2278,6 +2279,10 @@ registration. Suites using those must come from a registry instead.</p>
 <tr>
 <td><code>GET</code></td>
 <td><code>/api/v1/agent-control/executions/{executionId}/mock-gateway</code></td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/v1/agent-control/jobs/{jobId}/artifacts</code></td>
 </tr>
 <tr>
 <td><code>POST</code></td>

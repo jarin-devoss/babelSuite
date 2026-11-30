@@ -2348,7 +2348,7 @@
 </tr>
 <tr>
 <td><code>babelctl create &lt;name&gt; [destination]</code></td>
-<td>Create a starter suite template on disk</td>
+<td>Create a suite on disk to start from</td>
 </tr>
 <tr>
 <td><code>babelctl suites list \| get &lt;suite&gt; \| inspect &lt;suite&gt;</code></td>
@@ -2448,7 +2448,7 @@
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>babelctl<span class="w"> </span>create<span class="w"> </span>my-suite
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>babelctl<span class="w"> </span>create<span class="w"> </span>payment-flow<span class="w"> </span>./suites/payment-flow
 </span></code></pre></div>
-<p>Scaffolds a starter suite layout on disk. Creates <code>suite.star</code>, <code>README.md</code>, and a <code>mock/</code> directory. Use <code>--force</code> to overwrite an existing destination.</p>
+<p>Writes a suite to start from: the one of <a href="../first-suite/">Your First Suite</a>, under your name and title. It has a small service, the weather API it calls as a mock, a test that writes a JUnit report and a local profile, and it runs as generated once published to a registry. <code>--title</code> sets the title, and <code>--force</code> overwrites files that exist.</p>
 <h3 id="suites-list"><code>suites list</code><a class="headerlink" href="#suites-list" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>babelctl<span class="w"> </span>suites<span class="w"> </span>list
 </span></code></pre></div>

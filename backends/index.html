@@ -1222,6 +1222,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#reports-from-a-remote-agent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reports From A Remote Agent
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1610,6 +1621,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#reports-from-a-remote-agent" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reports From A Remote Agent
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1671,7 +1693,7 @@
 <td>Reports from <code>.export()</code></td>
 <td>collected</td>
 <td>collected</td>
-<td>not collected, so an enforced <code>junit</code> or <code>ctrf</code> export fails the step</td>
+<td>collected, uploaded by the agent before the step is marked done</td>
 </tr>
 <tr>
 <td><a href="../mocking/#stateful-mocking">Stateful mock state</a></td>
@@ -1707,6 +1729,9 @@
 </div>
 <p>Without <code>AGENT_SHARED_SECRET</code> no gateway is started, and the step's log says so. The step is given the control plane's gateway address instead, with the host from <code>AGENT_CONTROL_PLANE_URL</code> in place of <code>127.0.0.1</code>. That gateway listens on the loopback only, so it is reached from a VM behind NAT, such as VirtualBox's <code>10.0.2.2</code>, or from Docker Desktop's <code>host.docker.internal</code>, and not across a network.</p>
 <p>See <a href="../agents/">Agents</a> for setting up Kubernetes and remote backends, and <a href="../configuration/#mode">deployment mode</a> for which of them a run may land on.</p>
+<h2 id="reports-from-a-remote-agent">Reports From A Remote Agent<a class="headerlink" href="#reports-from-a-remote-agent" title="Permanent link">&para;</a></h2>
+<p>The agent collects a step's <code>.export()</code>s the same way the local backend does, and uploads each one to the control plane before it tells it the step is done — so the report is there in time for <code>enforce=</code> to gate on, and shows in the execution view like any other. The same limits apply as on the local backend: one file is at most 10 MB, and a step's exports together are at most 50 MB.</p>
+<p>An agent from before this existed does not upload anything, and every export falls back to not collected, the same as before.</p>
 
 
 
