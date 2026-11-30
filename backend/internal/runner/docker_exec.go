@@ -359,12 +359,18 @@ func runInDocker(ctx context.Context, step StepSpec, emit func(logstream.Line)) 
 	// Write file content to workspace before container starts so it is
 	// available at the mounted path inside the container.
 	if step.Node.FileContent != "" {
-		hostPath := filepath.Join(workspaceDir, filepath.FromSlash(step.Node.File))
-		if mkErr := os.MkdirAll(filepath.Dir(hostPath), 0755); mkErr == nil {
-			// Normalize CRLF → LF so scripts work correctly inside Linux containers.
-			content := strings.ReplaceAll(step.Node.FileContent, "\r\n", "\n")
-			content = strings.ReplaceAll(content, "\r", "\n")
-			_ = os.WriteFile(hostPath, []byte(content), 0644)
+		if relative := cleanWorkspacePath(step.Node.File); relative != "" && relative != "." {
+			if root, err := openWorkspaceRoot(workspaceDir); err == nil {
+				// Normalize CRLF → LF so scripts work correctly inside Linux containers.
+				content := strings.ReplaceAll(step.Node.FileContent, "\r\n", "\n")
+				content = strings.ReplaceAll(content, "\r", "\n")
+				// A step earlier in this run may have left a link at this exact
+				// name, to redirect what a later step's script overwrites;
+				// replaceWorkspaceFile always writes a fresh file, never
+				// through it.
+				_ = replaceWorkspaceFile(root, relative, []byte(content), 0644)
+				root.Close()
+			}
 		}
 	}
 

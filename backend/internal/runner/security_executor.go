@@ -8,8 +8,6 @@ import (
 	"io"
 	"net/http"
 	"os"
-	"path"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -365,16 +363,27 @@ func publishSecurityReport(step StepSpec, target, mode string, result *scannerRe
 }
 
 // writeWorkspaceFile writes content into an execution's workspace at a path
-// relative to its root. The path is cleaned and checked to stay inside the
-// workspace.
+// relative to its root, as a fresh file: it is never written through a link a
+// step left at that name, inside the workspace or out of it.
 func writeWorkspaceFile(executionID, relative string, content []byte) error {
-	root := filepath.Clean(ExecutionWorkspaceDir(executionID))
-	target := filepath.Join(root, filepath.FromSlash(path.Clean("/"+strings.TrimSpace(relative))))
-	if !strings.HasPrefix(target+string(filepath.Separator), root+string(filepath.Separator)) || target == root {
-		return fmt.Errorf("the path %q is outside the workspace", relative)
+	name := cleanWorkspacePath(relative)
+	if name == "" || name == "." {
+		return fmt.Errorf("the path %q is the workspace itself", relative)
 	}
-	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+	workspaceDir := ExecutionWorkspaceDir(executionID)
+	// os.OpenRoot requires the directory to already exist, where this is the
+	// first write of the run — a traffic or security step, which has no
+	// container to have created it already.
+	if err := os.MkdirAll(workspaceDir, 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(target, content, 0o644)
+	root, err := openWorkspaceRoot(workspaceDir)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	if err := replaceWorkspaceFile(root, name, content, 0o644); err != nil {
+		return fmt.Errorf("the path %q: %w", relative, err)
+	}
+	return nil
 }

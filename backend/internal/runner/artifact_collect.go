@@ -3,10 +3,7 @@ package runner
 import (
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
-	"os"
-	"path"
 	"path/filepath"
 	"strings"
 )
@@ -65,13 +62,25 @@ func collectMountArtifacts(mountDir string, exports []ArtifactExport) []Artifact
 func collectMountArtifact(mountDir, exportPath string, budget *int64) ArtifactResult {
 	result := ArtifactResult{Export: exportPath}
 
-	pattern := filepath.Join(mountDir, filepath.FromSlash(path.Clean("/"+exportPath)))
-	prefix := filepath.Clean(mountDir) + string(filepath.Separator)
-	if !strings.HasPrefix(pattern+string(filepath.Separator), prefix) {
-		result.Err = fmt.Errorf("artifact path %q escapes the workspace", exportPath)
+	relative := cleanWorkspacePath(exportPath)
+	if relative == "" || relative == "." {
+		result.Err = fmt.Errorf("artifact path %q is the workspace itself", exportPath)
 		return result
 	}
 
+	root, err := openWorkspaceRoot(mountDir)
+	if err != nil {
+		result.Err = err
+		return result
+	}
+	defer root.Close()
+
+	// Glob only lists directory entries under mountDir; it never opens or
+	// reads one, so it needs no root. Every match it finds is then read back
+	// through root, which is what refuses one a step's symlink carries
+	// outside the workspace.
+	pattern := filepath.Join(mountDir, relative)
+	prefix := filepath.Clean(mountDir) + string(filepath.Separator)
 	matches := []string{pattern}
 	if strings.ContainsAny(exportPath, "*?[") {
 		found, err := filepath.Glob(pattern)
@@ -87,12 +96,18 @@ func collectMountArtifact(mountDir, exportPath string, budget *int64) ArtifactRe
 			result.Err = fmt.Errorf("artifact glob match %q escapes the workspace", match)
 			return result
 		}
-		info, err := os.Stat(match)
+		matchRelative := strings.TrimPrefix(match, prefix)
+		name := filepath.ToSlash(matchRelative)
+
+		info, err := root.Stat(matchRelative)
 		if errors.Is(err, fs.ErrNotExist) {
 			continue
 		}
 		if err != nil {
-			result.Err = err
+			// A link this match carries outside the workspace, or enough
+			// ".."s to do the same: never followed, and reported as what it
+			// is rather than as a file that simply is not there.
+			result.Err = fmt.Errorf("artifact path %q: %w", exportPath, err)
 			return result
 		}
 		if info.IsDir() {
@@ -103,12 +118,11 @@ func collectMountArtifact(mountDir, exportPath string, budget *int64) ArtifactRe
 			continue
 		}
 
-		name := strings.TrimPrefix(filepath.ToSlash(strings.TrimPrefix(match, prefix)), "/")
 		if len(result.Files) >= maxArtifactFiles {
 			result.Files = append(result.Files, ArtifactFile{Path: name, Truncated: true})
 			continue
 		}
-		content, truncated, err := readArtifactFile(match, budget)
+		content, truncated, err := readWorkspaceFile(root, matchRelative, budget)
 		if err != nil {
 			result.Err = err
 			result.Files = nil
@@ -121,30 +135,6 @@ func collectMountArtifact(mountDir, exportPath string, budget *int64) ArtifactRe
 		result.Missing = true
 	}
 	return result
-}
-
-// readArtifactFile reads one file within the per-file limit and what is left of
-// the step's budget. A file over either is reported truncated and not read.
-func readArtifactFile(file string, budget *int64) ([]byte, bool, error) {
-	f, err := os.Open(file)
-	if err != nil {
-		return nil, false, err
-	}
-	defer f.Close()
-
-	limit := int64(maxArtifactBytes)
-	if *budget < limit {
-		limit = *budget
-	}
-	content, err := io.ReadAll(io.LimitReader(f, limit+1))
-	if err != nil {
-		return nil, false, err
-	}
-	if int64(len(content)) > limit {
-		return nil, true, nil
-	}
-	*budget -= int64(len(content))
-	return content, false, nil
 }
 
 // notCollectedResults reports every declared export as one a backend could not
