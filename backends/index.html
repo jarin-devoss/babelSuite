@@ -1709,12 +1709,13 @@
 </tr>
 <tr>
 <td>Profile <code>devices</code></td>
-<td>Docker device mappings</td>
-<td>pod resource limits</td>
-<td>the agent's Docker</td>
+<td>Docker device mappings, allowed by <code>BABELSUITE_LOCAL_DEVICES</code></td>
+<td>pod resource limits, allowed by <code>allowedDevices</code></td>
+<td>the agent's Docker, allowed by <code>AGENT_DEVICES</code></td>
 </tr>
 </tbody>
 </table>
+<p>A profile can be edited by any signed-in user, so none of the three backends allows a device until its operator lists it; see <a href="../profiles/#servicesnamedevices"><code>services.&lt;name&gt;.devices</code></a>.</p>
 <h2 id="mocks-from-a-remote-agent">Mocks From A Remote Agent<a class="headerlink" href="#mocks-from-a-remote-agent" title="Permanent link">&para;</a></h2>
 <p>For a run of a suite that has mocks, the agent starts a gateway for them on its own Docker, on the run's network. Steps reach it as they do on the local backend: by a mock's name or host, and at <code>BABELSUITE_GATEWAY_URL</code>. It answers only the mocks, publishes no port and is removed with the run. Load, security and plugin steps do not go to the agent; they run on the control plane against its own gateway.</p>
 <p>It needs:</p>

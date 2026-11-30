@@ -2188,6 +2188,7 @@ gets a single publisher rather than being shared — see
 </tr>
 </tbody>
 </table>
+<p>A profile is editable by any signed-in user, so the backend a step lands on decides whether a device is actually given, not the profile: the local Docker backend allows only what <a href="../configuration/"><code>BABELSUITE_LOCAL_DEVICES</code></a> lists, a remote agent only what its own <a href="../agents/#starting-a-remote-agent"><code>AGENT_DEVICES</code></a> lists, and a Kubernetes backend only what its <a href="../configuration/#agents"><code>allowedDevices</code></a> names. None of the three allows anything until its operator lists it; a step asking for a device its backend does not allow fails at boot, naming the device and the setting.</p>
 <p>Different profiles can assign different hardware to the same node:</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1"># local.yaml — no GPU</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nt">services</span><span class="p">:</span>

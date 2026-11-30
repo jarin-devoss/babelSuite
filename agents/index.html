@@ -1948,6 +1948,11 @@
 <td>the same host, port <code>8095</code></td>
 <td><code>host:port</code> where it reaches the gRPC mock front end</td>
 </tr>
+<tr>
+<td><code>AGENT_DEVICES</code></td>
+<td><em>(empty)</em></td>
+<td>Comma list of hardware this agent's host has (<code>gpu</code>, <code>/dev/ttyUSB0</code>, ...), registered as <code>device:*</code> capabilities and the allow list for <a href="../profiles/#servicesnamedevices"><code>services.&lt;name&gt;.devices</code></a> on it. A step asking for a device not listed here finds no agent that declares it and fails at boot; it is also the allow list this worker enforces on its own Docker when it actually runs the step</td>
+</tr>
 </tbody>
 </table>
 <hr />

@@ -2137,6 +2137,11 @@
 <td>number of CPUs</td>
 <td>Steps the <strong>local Docker</strong> backend runs at once. Each backend has its own limit — Kubernetes leaves it to the cluster scheduler, remote agents declare theirs with <code>AGENT_MAX_JOBS</code> — so a slow step on one backend never holds back another. See <a href="../agents/#how-steps-are-scheduled">Agents</a></td>
 </tr>
+<tr>
+<td><code>BABELSUITE_LOCAL_DEVICES</code></td>
+<td><em>(empty)</em></td>
+<td>Comma list of hardware the <strong>local Docker</strong> backend may give a step (<code>gpu</code>, <code>/dev/ttyUSB0</code>, ...), via <a href="../profiles/#servicesnamedevices"><code>services.&lt;name&gt;.devices</code></a>. A profile is editable by any signed-in user, so a device not listed here is refused at boot rather than passed through. A remote agent has its own such list, <a href="../agents/#starting-a-remote-agent"><code>AGENT_DEVICES</code></a>; this variable does nothing on one</td>
+</tr>
 </tbody>
 </table>
 <div class="admonition warning">
@@ -2617,6 +2622,10 @@ Vite proxy and stay same-origin.</p>
 <tr>
 <td><code>targetNamespace</code></td>
 <td>Kubernetes namespace to dispatch steps into</td>
+</tr>
+<tr>
+<td><code>allowedDevices</code></td>
+<td>This <code>kubernetes</code> backend's allow list for <a href="../profiles/#servicesnamedevices"><code>services.&lt;name&gt;.devices</code></a> (<code>gpu</code>, <code>/dev/ttyUSB0</code>, ...). A device not listed here is refused at boot, before a pod is created. Unset allows none — the local Docker backend and remote agents have the equivalent <code>BABELSUITE_LOCAL_DEVICES</code> and <code>AGENT_DEVICES</code> instead</td>
 </tr>
 <tr>
 <td><code>serviceAccountToken</code></td>
