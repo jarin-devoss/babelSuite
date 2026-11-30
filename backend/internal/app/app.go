@@ -385,7 +385,11 @@ func buildHandler(frontendURL string, jwt *auth.JWTService, trust *httpserver.Pr
 		httpserver.SecurityHeadersMiddleware(trust),
 		corsMiddleware(frontendURL),
 		httpserver.CSRFMiddleware(),
-		httpserver.BodyLimitMiddleware(10*1024*1024),
+		httpserver.BodyLimitMiddleware(10*1024*1024, map[string]int64{
+			// A step's export can be as large as the local backend allows; the
+			// JSON envelope and a little headroom add to that.
+			"/artifacts": runner.MaxArtifactBytes + 1<<20,
+		}),
 		httpserver.RequestIDMiddleware(),
 		auth.PopulateSession(jwt, auth.VerifyOptions{}),
 		telemetry.WrapHTTP,

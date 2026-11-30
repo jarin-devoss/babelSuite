@@ -189,6 +189,26 @@ func RegisterGateway(mux *http.ServeMux, registry *Registry, coordinator *Coordi
 		}
 		writeGatewayJSON(w, http.StatusOK, map[string]string{"status": "recorded"})
 	}, auth)
+	httpserver.HandleFunc(mux, "POST /api/v1/agent-control/jobs/{jobId}/artifacts", func(w http.ResponseWriter, r *http.Request) {
+		if coordinator == nil {
+			writeGatewayJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "coordinator unavailable"})
+			return
+		}
+		var request ReportArtifactRequest
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+			writeGatewayJSON(w, http.StatusBadRequest, map[string]string{"error": "artifact payload is invalid"})
+			return
+		}
+		if err := coordinator.ReportArtifact(r.PathValue("jobId"), request.AgentID, request.Result); err != nil {
+			status := http.StatusBadRequest
+			if errors.Is(err, ErrAssignmentNotFound) {
+				status = http.StatusNotFound
+			}
+			writeGatewayJSON(w, status, map[string]string{"error": err.Error()})
+			return
+		}
+		writeGatewayJSON(w, http.StatusOK, map[string]string{"status": "recorded"})
+	}, auth)
 	httpserver.HandleFunc(mux, "POST /api/v1/agent-control/jobs/{jobId}/complete", func(w http.ResponseWriter, r *http.Request) {
 		if coordinator == nil {
 			writeGatewayJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "coordinator unavailable"})

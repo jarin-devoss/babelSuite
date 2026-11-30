@@ -14,7 +14,7 @@ A run uses one backend, chosen at launch. The suite file is the same on each, bu
 | `mock.api`, `plugin`, `security.*`, `traffic.*`, `log.*` | the control plane | the control plane | the control plane |
 | A step calls the suite's mocks | yes | yes, where pods resolve `host.docker.internal` (Docker Desktop, kind) | yes, with `AGENT_SHARED_SECRET` set (see [below](#mocks-from-a-remote-agent)) |
 | `traffic.*` or `security.*` aimed at a service of the suite | yes | no: the gateway cannot reach a pod | no: the service is on the agent's host |
-| Reports from `.export()` | collected | collected | not collected, so an enforced `junit` or `ctrf` export fails the step |
+| Reports from `.export()` | collected | collected | collected, uploaded by the agent before the step is marked done |
 | [Stateful mock state](mocking.md#stateful-mocking) | one per run | shared by every run of the suite | shared by every run of the suite |
 | Profile `memory` and `cpu` | container limits | pod limits | container limits on the agent |
 | Profile `devices` | Docker device mappings | pod resource limits | the agent's Docker |
@@ -35,3 +35,9 @@ It needs:
 Without `AGENT_SHARED_SECRET` no gateway is started, and the step's log says so. The step is given the control plane's gateway address instead, with the host from `AGENT_CONTROL_PLANE_URL` in place of `127.0.0.1`. That gateway listens on the loopback only, so it is reached from a VM behind NAT, such as VirtualBox's `10.0.2.2`, or from Docker Desktop's `host.docker.internal`, and not across a network.
 
 See [Agents](agents.md) for setting up Kubernetes and remote backends, and [deployment mode](configuration.md#mode) for which of them a run may land on.
+
+## Reports From A Remote Agent
+
+The agent collects a step's `.export()`s the same way the local backend does, and uploads each one to the control plane before it tells it the step is done — so the report is there in time for `enforce=` to gate on, and shows in the execution view like any other. The same limits apply as on the local backend: one file is at most 10 MB, and a step's exports together are at most 50 MB.
+
+An agent from before this existed does not upload anything, and every export falls back to not collected, the same as before.

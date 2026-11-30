@@ -82,7 +82,7 @@ func (d *BrokerDispatcher) Release(executionID string) {
 	}()
 }
 
-func (d *BrokerDispatcher) Dispatch(ctx context.Context, request StepRequest, _ func(logstream.Line)) error {
+func (d *BrokerDispatcher) Dispatch(ctx context.Context, request StepRequest, _ func(logstream.Line), onArtifact func(ArtifactResult)) error {
 	if d == nil || d.coordinator == nil {
 		return errors.New("remote broker is not configured")
 	}
@@ -100,5 +100,15 @@ func (d *BrokerDispatcher) Dispatch(ctx context.Context, request StepRequest, _ 
 	}
 	defer d.coordinator.Cleanup(assignment.JobID)
 
-	return d.coordinator.Wait(ctx, assignment.JobID)
+	waitErr := d.coordinator.Wait(ctx, assignment.JobID)
+	// Fetched before Cleanup (deferred above) removes the assignment, and
+	// handed on whether the step passed or failed: an enforced export is
+	// collected "on=always" too, and a failed step's report is the evidence
+	// of why.
+	if onArtifact != nil {
+		for _, result := range d.coordinator.Artifacts(assignment.JobID) {
+			onArtifact(result)
+		}
+	}
+	return waitErr
 }

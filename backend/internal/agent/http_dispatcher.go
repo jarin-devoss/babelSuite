@@ -63,7 +63,10 @@ func (d *HTTPDispatcher) IsAvailable(ctx context.Context) bool {
 	return response.StatusCode == http.StatusOK
 }
 
-func (d *HTTPDispatcher) Dispatch(ctx context.Context, request StepRequest, emit func(logstream.Line)) error {
+// Dispatch never calls onArtifact: this transport pushes a step straight to
+// the agent's own HTTP server and streams its logs back, with no job for a
+// later report to attach to.
+func (d *HTTPDispatcher) Dispatch(ctx context.Context, request StepRequest, emit func(logstream.Line), _ func(ArtifactResult)) error {
 	if d == nil || d.baseURL == "" || d.client == nil {
 		return errors.New("remote dispatcher is not configured")
 	}

@@ -17,7 +17,7 @@ type countingDispatcher struct {
 
 func (d *countingDispatcher) IsAvailable(context.Context) bool { return true }
 
-func (d *countingDispatcher) Dispatch(_ context.Context, request agent.StepRequest, _ func(logstream.Line)) error {
+func (d *countingDispatcher) Dispatch(_ context.Context, request agent.StepRequest, _ func(logstream.Line), _ func(agent.ArtifactResult)) error {
 	d.kinds = append(d.kinds, request.Node.Kind)
 	d.requests = append(d.requests, request)
 	return nil

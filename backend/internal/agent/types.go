@@ -34,6 +34,34 @@ type ArtifactExport struct {
 	NotEnforced bool   `json:"notEnforced,omitempty" yaml:"notEnforced,omitempty"`
 }
 
+// ArtifactFile is one file an agent's step found for a declared export.
+type ArtifactFile struct {
+	Path      string `json:"path"`
+	Content   []byte `json:"content,omitempty"`
+	Truncated bool   `json:"truncated,omitempty"`
+}
+
+// ArtifactResult is what an agent found for one declared export, reported
+// back over ReportArtifact — the same shape runner.ArtifactResult carries
+// in process for the local backend; Err is its error as a string, since this
+// crosses the wire.
+type ArtifactResult struct {
+	Export       string         `json:"export"`
+	Files        []ArtifactFile `json:"files,omitempty"`
+	Missing      bool           `json:"missing,omitempty"`
+	Err          string         `json:"err,omitempty"`
+	NotCollected string         `json:"notCollected,omitempty"`
+}
+
+// maxArtifactFileBytes and maxStepArtifactBytes mirror the same limits in
+// internal/runner (runner.MaxArtifactBytes, runner.MaxStepArtifactBytes):
+// applied again here because an agent's host runs an untrusted step, and this
+// package cannot import runner (runner imports agent).
+const (
+	maxArtifactFileBytes = 10 * 1024 * 1024
+	maxStepArtifactBytes = 50 * 1024 * 1024
+)
+
 type StepRequest struct {
 	JobID            string                 `json:"jobId" yaml:"jobId"`
 	ExecutionID      string                 `json:"executionId" yaml:"executionId"`
@@ -183,6 +211,13 @@ type LogReport struct {
 	Line    logstream.Line `json:"line"`
 }
 
+// ReportArtifactRequest is one agent's report of one declared export, sent
+// before it tells the control plane the step is done.
+type ReportArtifactRequest struct {
+	AgentID string         `json:"agentId"`
+	Result  ArtifactResult `json:"result"`
+}
+
 type CompleteRequest struct {
 	AgentID string `json:"agentId"`
 	Error   string `json:"error,omitempty"`
@@ -198,7 +233,11 @@ func (fn ExecutorFunc) Run(ctx context.Context, request StepRequest, emit func(l
 	return fn(ctx, request, emit)
 }
 
+// Dispatcher sends a step to a remote worker and waits for it to finish.
+// onArtifact, when the dispatcher's transport supports it, is called once per
+// export the worker reported, before Dispatch returns; a transport that
+// cannot carry reports back (HTTPDispatcher's push model) never calls it.
 type Dispatcher interface {
 	IsAvailable(ctx context.Context) bool
-	Dispatch(ctx context.Context, request StepRequest, emit func(logstream.Line)) error
+	Dispatch(ctx context.Context, request StepRequest, emit func(logstream.Line), onArtifact func(ArtifactResult)) error
 }

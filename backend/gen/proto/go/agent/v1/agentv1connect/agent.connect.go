@@ -48,6 +48,9 @@ const (
 	// AgentControlServiceReportLogProcedure is the fully-qualified name of the AgentControlService's
 	// ReportLog RPC.
 	AgentControlServiceReportLogProcedure = "/babelsuite.agent.v1.AgentControlService/ReportLog"
+	// AgentControlServiceReportArtifactProcedure is the fully-qualified name of the
+	// AgentControlService's ReportArtifact RPC.
+	AgentControlServiceReportArtifactProcedure = "/babelsuite.agent.v1.AgentControlService/ReportArtifact"
 	// AgentControlServiceCompleteProcedure is the fully-qualified name of the AgentControlService's
 	// Complete RPC.
 	AgentControlServiceCompleteProcedure = "/babelsuite.agent.v1.AgentControlService/Complete"
@@ -71,6 +74,7 @@ type AgentControlServiceClient interface {
 	ExtendLease(context.Context, *connect.Request[v1.LeaseRequest]) (*connect.Response[v1.LeaseResponse], error)
 	ReportState(context.Context, *connect.Request[v1.StateReport]) (*connect.Response[emptypb.Empty], error)
 	ReportLog(context.Context, *connect.Request[v1.LogReport]) (*connect.Response[emptypb.Empty], error)
+	ReportArtifact(context.Context, *connect.Request[v1.ReportArtifactRequest]) (*connect.Response[emptypb.Empty], error)
 	Complete(context.Context, *connect.Request[v1.CompleteRequest]) (*connect.Response[emptypb.Empty], error)
 }
 
@@ -109,6 +113,12 @@ func NewAgentControlServiceClient(httpClient connect.HTTPClient, baseURL string,
 			connect.WithSchema(agentControlServiceMethods.ByName("ReportLog")),
 			connect.WithClientOptions(opts...),
 		),
+		reportArtifact: connect.NewClient[v1.ReportArtifactRequest, emptypb.Empty](
+			httpClient,
+			baseURL+AgentControlServiceReportArtifactProcedure,
+			connect.WithSchema(agentControlServiceMethods.ByName("ReportArtifact")),
+			connect.WithClientOptions(opts...),
+		),
 		complete: connect.NewClient[v1.CompleteRequest, emptypb.Empty](
 			httpClient,
 			baseURL+AgentControlServiceCompleteProcedure,
@@ -120,11 +130,12 @@ func NewAgentControlServiceClient(httpClient connect.HTTPClient, baseURL string,
 
 // agentControlServiceClient implements AgentControlServiceClient.
 type agentControlServiceClient struct {
-	claimNext   *connect.Client[v1.ClaimRequest, v1.ClaimResponse]
-	extendLease *connect.Client[v1.LeaseRequest, v1.LeaseResponse]
-	reportState *connect.Client[v1.StateReport, emptypb.Empty]
-	reportLog   *connect.Client[v1.LogReport, emptypb.Empty]
-	complete    *connect.Client[v1.CompleteRequest, emptypb.Empty]
+	claimNext      *connect.Client[v1.ClaimRequest, v1.ClaimResponse]
+	extendLease    *connect.Client[v1.LeaseRequest, v1.LeaseResponse]
+	reportState    *connect.Client[v1.StateReport, emptypb.Empty]
+	reportLog      *connect.Client[v1.LogReport, emptypb.Empty]
+	reportArtifact *connect.Client[v1.ReportArtifactRequest, emptypb.Empty]
+	complete       *connect.Client[v1.CompleteRequest, emptypb.Empty]
 }
 
 // ClaimNext calls babelsuite.agent.v1.AgentControlService.ClaimNext.
@@ -147,6 +158,11 @@ func (c *agentControlServiceClient) ReportLog(ctx context.Context, req *connect.
 	return c.reportLog.CallUnary(ctx, req)
 }
 
+// ReportArtifact calls babelsuite.agent.v1.AgentControlService.ReportArtifact.
+func (c *agentControlServiceClient) ReportArtifact(ctx context.Context, req *connect.Request[v1.ReportArtifactRequest]) (*connect.Response[emptypb.Empty], error) {
+	return c.reportArtifact.CallUnary(ctx, req)
+}
+
 // Complete calls babelsuite.agent.v1.AgentControlService.Complete.
 func (c *agentControlServiceClient) Complete(ctx context.Context, req *connect.Request[v1.CompleteRequest]) (*connect.Response[emptypb.Empty], error) {
 	return c.complete.CallUnary(ctx, req)
@@ -159,6 +175,7 @@ type AgentControlServiceHandler interface {
 	ExtendLease(context.Context, *connect.Request[v1.LeaseRequest]) (*connect.Response[v1.LeaseResponse], error)
 	ReportState(context.Context, *connect.Request[v1.StateReport]) (*connect.Response[emptypb.Empty], error)
 	ReportLog(context.Context, *connect.Request[v1.LogReport]) (*connect.Response[emptypb.Empty], error)
+	ReportArtifact(context.Context, *connect.Request[v1.ReportArtifactRequest]) (*connect.Response[emptypb.Empty], error)
 	Complete(context.Context, *connect.Request[v1.CompleteRequest]) (*connect.Response[emptypb.Empty], error)
 }
 
@@ -193,6 +210,12 @@ func NewAgentControlServiceHandler(svc AgentControlServiceHandler, opts ...conne
 		connect.WithSchema(agentControlServiceMethods.ByName("ReportLog")),
 		connect.WithHandlerOptions(opts...),
 	)
+	agentControlServiceReportArtifactHandler := connect.NewUnaryHandler(
+		AgentControlServiceReportArtifactProcedure,
+		svc.ReportArtifact,
+		connect.WithSchema(agentControlServiceMethods.ByName("ReportArtifact")),
+		connect.WithHandlerOptions(opts...),
+	)
 	agentControlServiceCompleteHandler := connect.NewUnaryHandler(
 		AgentControlServiceCompleteProcedure,
 		svc.Complete,
@@ -209,6 +232,8 @@ func NewAgentControlServiceHandler(svc AgentControlServiceHandler, opts ...conne
 			agentControlServiceReportStateHandler.ServeHTTP(w, r)
 		case AgentControlServiceReportLogProcedure:
 			agentControlServiceReportLogHandler.ServeHTTP(w, r)
+		case AgentControlServiceReportArtifactProcedure:
+			agentControlServiceReportArtifactHandler.ServeHTTP(w, r)
 		case AgentControlServiceCompleteProcedure:
 			agentControlServiceCompleteHandler.ServeHTTP(w, r)
 		default:
@@ -234,6 +259,10 @@ func (UnimplementedAgentControlServiceHandler) ReportState(context.Context, *con
 
 func (UnimplementedAgentControlServiceHandler) ReportLog(context.Context, *connect.Request[v1.LogReport]) (*connect.Response[emptypb.Empty], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("babelsuite.agent.v1.AgentControlService.ReportLog is not implemented"))
+}
+
+func (UnimplementedAgentControlServiceHandler) ReportArtifact(context.Context, *connect.Request[v1.ReportArtifactRequest]) (*connect.Response[emptypb.Empty], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("babelsuite.agent.v1.AgentControlService.ReportArtifact is not implemented"))
 }
 
 func (UnimplementedAgentControlServiceHandler) Complete(context.Context, *connect.Request[v1.CompleteRequest]) (*connect.Response[emptypb.Empty], error) {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -23,6 +24,14 @@ var (
 	// as, leaving "context deadline exceeded" as the only clue that the
 	// agent, not the step, had gone quiet.
 	ErrLeaseExpired = fmt.Errorf("the agent stopped renewing the step's lease: %w", context.DeadlineExceeded)
+	// ErrArtifactNotDeclared is a reported export the step never declared.
+	ErrArtifactNotDeclared = errors.New("the step did not declare this export")
+	// ErrArtifactTooLarge is one file over maxArtifactFileBytes.
+	ErrArtifactTooLarge = fmt.Errorf("a file is over the %d byte limit", maxArtifactFileBytes)
+	// ErrArtifactBudgetExceeded is a step's exports together over
+	// maxStepArtifactBytes — checked again here because the agent's host runs
+	// an untrusted step, the same as the local backend's own budget.
+	ErrArtifactBudgetExceeded = fmt.Errorf("the step's exports together are over the %d byte limit", maxStepArtifactBytes)
 )
 
 type AssignmentObserver interface {
@@ -67,6 +76,11 @@ type assignmentEntry struct {
 	err             error
 	done            chan struct{}
 	completed       bool
+	// artifacts holds the latest report for each export the agent has sent,
+	// keyed by export path so a retried report replaces rather than doubles
+	// what counts against artifactBytes.
+	artifacts     map[string]ArtifactResult
+	artifactBytes int64
 }
 
 func NewCoordinator(registry RegistryReader, observer AssignmentObserver) *Coordinator {
@@ -205,6 +219,80 @@ func (c *Coordinator) ReportLog(jobID string, report LogReport) error {
 		c.observer.AssignmentLog(request, report.Line)
 	}
 	return nil
+}
+
+// ReportArtifact records an agent's report of one of its step's declared
+// exports, before the step completes. A retried report for the same export
+// replaces the one before it rather than counting twice against the step's
+// byte budget.
+func (c *Coordinator) ReportArtifact(jobID, agentID string, result ArtifactResult) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	entry, ok := c.assignments[jobID]
+	if !ok {
+		return ErrAssignmentNotFound
+	}
+	if entry.claimedBy != agentID {
+		return ErrAssignmentClaimed
+	}
+	if entry.completed {
+		return ErrAssignmentClosed
+	}
+
+	declared := false
+	for _, export := range entry.request.ArtifactExports {
+		if export.Path == result.Export {
+			declared = true
+			break
+		}
+	}
+	if !declared {
+		return ErrArtifactNotDeclared
+	}
+
+	var size int64
+	for _, file := range result.Files {
+		if int64(len(file.Content)) > maxArtifactFileBytes {
+			return ErrArtifactTooLarge
+		}
+		size += int64(len(file.Content))
+	}
+	if entry.artifacts == nil {
+		entry.artifacts = make(map[string]ArtifactResult)
+	}
+	previous := entry.artifactBytes
+	if existing, found := entry.artifacts[result.Export]; found {
+		for _, file := range existing.Files {
+			previous -= int64(len(file.Content))
+		}
+	}
+	if previous+size > maxStepArtifactBytes {
+		return ErrArtifactBudgetExceeded
+	}
+
+	entry.artifactBytes = previous + size
+	entry.artifacts[result.Export] = result
+	return nil
+}
+
+// Artifacts returns what the job's agent has reported so far, one per export
+// it has sent. An export the agent never reported is simply absent — the
+// caller decides what that means once the job is done.
+func (c *Coordinator) Artifacts(jobID string) []ArtifactResult {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	entry, ok := c.assignments[jobID]
+	if !ok || len(entry.artifacts) == 0 {
+		return nil
+	}
+	results := make([]ArtifactResult, 0, len(entry.artifacts))
+	for _, result := range entry.artifacts {
+		results = append(results, result)
+	}
+	sort.Slice(results, func(i, j int) bool { return results[i].Export < results[j].Export })
+	return results
 }
 
 func (c *Coordinator) Complete(jobID string, request CompleteRequest) error {
