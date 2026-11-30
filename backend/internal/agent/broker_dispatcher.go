@@ -24,26 +24,18 @@ func NewBrokerDispatcher(backendID string, registry RegistryReader, coordinator 
 	}
 }
 
-func anyAgentSatisfies(registrations []Registration, devices []string) bool {
+// backendAgentSatisfiesDevices checks the one agent this backend is served
+// by, not any agent the registry happens to have: a backend is served by one
+// agent (see agentCapacity in internal/execution/backend.go), and a device
+// another backend's agent has is not reachable from this run.
+func backendAgentSatisfiesDevices(registrations []Registration, backendID string, devices []string) bool {
 	for _, reg := range registrations {
-		if capabilitiesSatisfied(reg.Capabilities, devices) {
-			return true
+		if strings.TrimSpace(reg.AgentID) != backendID {
+			continue
 		}
+		return agentHasDevices(reg.Capabilities, devices)
 	}
 	return false
-}
-
-func capabilitiesSatisfied(have, need []string) bool {
-	caps := make(map[string]struct{}, len(have))
-	for _, c := range have {
-		caps[strings.SplitN(c, ":", 2)[0]] = struct{}{}
-	}
-	for _, n := range need {
-		if _, ok := caps[strings.SplitN(n, ":", 2)[0]]; !ok {
-			return false
-		}
-	}
-	return true
 }
 
 func (d *BrokerDispatcher) IsAvailable(context.Context) bool {
@@ -88,8 +80,9 @@ func (d *BrokerDispatcher) Dispatch(ctx context.Context, request StepRequest, _ 
 	}
 
 	if len(request.Node.Devices) > 0 && d.registry != nil {
-		if !anyAgentSatisfies(d.registry.ListRegistrations(), request.Node.Devices) {
-			return errors.New("no available agent satisfies device requirements: " + strings.Join(request.Node.Devices, ", "))
+		if !backendAgentSatisfiesDevices(d.registry.ListRegistrations(), d.backendID, request.Node.Devices) {
+			return errors.New("this backend's agent does not declare device requirements (" +
+				strings.Join(request.Node.Devices, ", ") + "); set AGENT_DEVICES on it")
 		}
 	}
 

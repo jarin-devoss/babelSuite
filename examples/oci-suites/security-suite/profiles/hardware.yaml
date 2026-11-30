@@ -2,7 +2,8 @@ name: Hardware Device
 description: Runs the security suite against an API served by a physical device connected over USB serial.
 default: false
 # Only an agent tagged usb-serial — a host with the device attached — may run
-# this profile: a step below needs /dev/ttyUSB0.
+# this profile: a step below needs /dev/ttyUSB0. That agent must also list it
+# in its own AGENT_DEVICES, which only its operator sets.
 agent:
   tags: [usb-serial]
 runtime:

@@ -17,7 +17,9 @@ A run uses one backend, chosen at launch. The suite file is the same on each, bu
 | Reports from `.export()` | collected | collected | collected, uploaded by the agent before the step is marked done |
 | [Stateful mock state](mocking.md#stateful-mocking) | one per run | shared by every run of the suite | shared by every run of the suite |
 | Profile `memory` and `cpu` | container limits | pod limits | container limits on the agent |
-| Profile `devices` | Docker device mappings | pod resource limits | the agent's Docker |
+| Profile `devices` | Docker device mappings, allowed by `BABELSUITE_LOCAL_DEVICES` | pod resource limits, allowed by `allowedDevices` | the agent's Docker, allowed by `AGENT_DEVICES` |
+
+A profile can be edited by any signed-in user, so none of the three backends allows a device until its operator lists it; see [`services.<name>.devices`](profiles.md#servicesnamedevices).
 
 ## Mocks From A Remote Agent
 

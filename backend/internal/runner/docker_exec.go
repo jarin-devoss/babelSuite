@@ -324,10 +324,65 @@ func buildDeviceConfig(devices []string) ([]container.DeviceRequest, []container
 	return requests, mappings
 }
 
+// deviceBaseName strips a step's device count ("gpu:2") so an allow list
+// names a device once regardless of how many a step asks for.
+func deviceBaseName(d string) string {
+	if d == "gpu" || strings.HasPrefix(d, "gpu:") {
+		return "gpu"
+	}
+	return d
+}
+
+// localDeviceAllowList is the operator setting that gates services.<step>.devices
+// on whichever process this code runs in: BABELSUITE_LOCAL_DEVICES for the
+// control plane's own local backend, AGENT_DEVICES for a remote agent (which
+// runs steps through this same Docker code on its own host). Only one of the
+// two is ever set in a given process. Unset, nothing is allowed: any signed-in
+// user can edit a profile, and devices: ["/dev/sda"] mapped a real host disk
+// into a step's container with no gate at all until this allow list existed.
+func localDeviceAllowList() (devices []string, setting string) {
+	if raw := strings.TrimSpace(os.Getenv("AGENT_DEVICES")); raw != "" {
+		return parseDeviceList(raw), "AGENT_DEVICES"
+	}
+	return parseDeviceList(os.Getenv("BABELSUITE_LOCAL_DEVICES")), "BABELSUITE_LOCAL_DEVICES"
+}
+
+func parseDeviceList(raw string) []string {
+	var out []string
+	for _, part := range strings.Split(raw, ",") {
+		if d := strings.TrimSpace(part); d != "" {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+// checkDevicesAllowed fails a step at boot, naming the device and the
+// setting, rather than letting it reach a host device nothing approved.
+func checkDevicesAllowed(stepName string, requested []string, allowed []string, setting string) error {
+	have := make(map[string]struct{}, len(allowed))
+	for _, a := range allowed {
+		have[deviceBaseName(strings.TrimSpace(a))] = struct{}{}
+	}
+	for _, d := range requested {
+		if _, ok := have[deviceBaseName(d)]; !ok {
+			return fmt.Errorf("step %q: device %q is not in %s", stepName, d, setting)
+		}
+	}
+	return nil
+}
+
 func runInDocker(ctx context.Context, step StepSpec, emit func(logstream.Line)) error {
 	cli, ok := sharedDockerClient()
 	if !ok {
 		return fmt.Errorf("docker daemon unavailable")
+	}
+
+	if len(step.Node.Devices) > 0 {
+		allowed, setting := localDeviceAllowList()
+		if err := checkDevicesAllowed(step.Node.Name, step.Node.Devices, allowed, setting); err != nil {
+			return err
+		}
 	}
 
 	img := step.Node.Image

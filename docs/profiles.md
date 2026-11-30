@@ -157,6 +157,8 @@ Hardware devices to pass through into the step's container. The profile controls
 | `"gpu:N"` | N GPUs | `nvidia.com/gpu: N` |
 | `"/dev/foo"` | `DeviceMapping` bind | `smarter-devices/foo: 1` |
 
+A profile is editable by any signed-in user, so the backend a step lands on decides whether a device is actually given, not the profile: the local Docker backend allows only what [`BABELSUITE_LOCAL_DEVICES`](configuration.md) lists, a remote agent only what its own [`AGENT_DEVICES`](agents.md#starting-a-remote-agent) lists, and a Kubernetes backend only what its [`allowedDevices`](configuration.md#agents) names. None of the three allows anything until its operator lists it; a step asking for a device its backend does not allow fails at boot, naming the device and the setting.
+
 Different profiles can assign different hardware to the same node:
 
 ```yaml

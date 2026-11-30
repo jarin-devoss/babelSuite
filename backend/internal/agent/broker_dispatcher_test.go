@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -80,5 +81,63 @@ func TestBrokerDispatcherCallsNoArtifactWhenTheAgentReportedNone(t *testing.T) {
 	}
 	if calls != 0 {
 		t.Fatalf("onArtifact was called %d times, want 0", calls)
+	}
+}
+
+// Dispatch checks only the one agent this backend is served by. Another
+// agent declaring the device must not let the step through: the device is
+// on a host this run never reaches.
+func TestBrokerDispatcherChecksOnlyItsOwnBackendsAgent(t *testing.T) {
+	registry := NewRegistry(nil)
+	registry.Register(RegisterRequest{AgentID: "worker-1", Capabilities: []string{"service", "task"}})
+	registry.Register(RegisterRequest{AgentID: "worker-2", Capabilities: DeviceCapabilities([]string{"gpu"})})
+	coordinator := NewCoordinator(registry, nil)
+	defer coordinator.Close()
+	dispatcher := NewBrokerDispatcher("worker-1", registry, coordinator)
+
+	err := dispatcher.Dispatch(context.Background(), StepRequest{
+		JobID: "run-1:tests", ExecutionID: "run-1", BackendID: "worker-1",
+		Node: StepNode{ID: "tests", Name: "tests", Kind: "test", Devices: []string{"gpu"}},
+	}, func(logstream.Line) {}, nil)
+	if err == nil {
+		t.Fatal("dispatch succeeded, want it refused: worker-2's gpu is not reachable from the worker-1 backend")
+	}
+}
+
+// gpu:2 is declared by the same capability as plain "gpu": a step may ask
+// for a count, the agent declares having the device at all.
+func TestBrokerDispatcherDeviceCountMatchesTheAgentsPlainCapability(t *testing.T) {
+	registry := NewRegistry(nil)
+	registry.Register(RegisterRequest{AgentID: "worker-1", Capabilities: DeviceCapabilities([]string{"gpu"})})
+	coordinator := NewCoordinator(registry, nil)
+	defer coordinator.Close()
+	dispatcher := NewBrokerDispatcher("worker-1", registry, coordinator)
+
+	ctx, cancel := context.WithTimeout(context.Background(), time.Millisecond)
+	defer cancel()
+	err := dispatcher.Dispatch(ctx, StepRequest{
+		JobID: "run-1:tests", ExecutionID: "run-1", BackendID: "worker-1",
+		Node: StepNode{ID: "tests", Name: "tests", Kind: "test", Devices: []string{"gpu:2"}},
+	}, func(logstream.Line) {}, nil)
+	if err == nil || !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("dispatch = %v, want it to pass the device check and time out waiting for a claim", err)
+	}
+}
+
+// A device the agent never declared is refused before the job is even
+// submitted, regardless of what else it does declare.
+func TestBrokerDispatcherRefusesAnUndeclaredDevice(t *testing.T) {
+	registry := NewRegistry(nil)
+	registry.Register(RegisterRequest{AgentID: "worker-1", Capabilities: DeviceCapabilities([]string{"gpu"})})
+	coordinator := NewCoordinator(registry, nil)
+	defer coordinator.Close()
+	dispatcher := NewBrokerDispatcher("worker-1", registry, coordinator)
+
+	err := dispatcher.Dispatch(context.Background(), StepRequest{
+		JobID: "run-1:tests", ExecutionID: "run-1", BackendID: "worker-1",
+		Node: StepNode{ID: "tests", Name: "tests", Kind: "test", Devices: []string{"gpu", "/dev/ttyUSB0"}},
+	}, func(logstream.Line) {}, nil)
+	if err == nil {
+		t.Fatal("dispatch succeeded, want it refused: /dev/ttyUSB0 was never declared")
 	}
 }

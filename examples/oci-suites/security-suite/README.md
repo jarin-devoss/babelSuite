@@ -27,7 +27,7 @@ the gateway. The step says so in its log.
 ## Profiles
 
 - `local.yaml`: the default run.
-- `hardware.yaml`: runs `verify-findings` on an agent with a USB serial device attached.
+- `hardware.yaml`: runs `verify-findings` on an agent with a USB serial device attached. That agent must also list the device in its own `AGENT_DEVICES` (e.g. `AGENT_DEVICES=/dev/ttyUSB0`) — an agent's operator decides what hardware it may give a step, so the profile alone no longer reaches the device.
 
 ## Structure
 

@@ -40,6 +40,11 @@ func main() {
 	controlPlaneURL := strings.TrimSpace(os.Getenv("AGENT_CONTROL_PLANE_URL"))
 	heartbeatInterval := durationOr("AGENT_HEARTBEAT_INTERVAL", 15*time.Second)
 	pollInterval := durationOr("AGENT_POLL_INTERVAL", time.Second)
+	// The hardware this agent's host actually has, and so the only devices a
+	// step may be given on it. A step asking for one not listed here finds no
+	// agent that declares it and fails at boot, not partway through a run.
+	capabilities := append([]string{"service", "task", "test", "traffic", "suite", "artifacts"},
+		agent.DeviceCapabilities(agent.ParseDeviceList(os.Getenv("AGENT_DEVICES")))...)
 	// How many steps this agent runs at once. It is declared by the agent,
 	// which knows its host, and the control plane schedules up to it.
 	maxJobs := intOr("AGENT_MAX_JOBS", 1)
@@ -72,7 +77,7 @@ func main() {
 		Name:         agentName,
 		HostURL:      publicURL,
 		Status:       "ready",
-		Capabilities: []string{"service", "task", "test", "traffic", "suite", "artifacts"},
+		Capabilities: capabilities,
 	}, agent.ExecutorFunc(func(ctx context.Context, request agent.StepRequest, emit func(logstream.Line)) error {
 		// The execution ended on the control plane: remove what it left on
 		// this host, detached services and its network included.
@@ -173,7 +178,7 @@ func main() {
 				AgentID:      agentID,
 				Name:         agentName,
 				HostURL:      publicURL,
-				Capabilities: []string{"service", "task", "test", "traffic", "suite", "artifacts"},
+				Capabilities: capabilities,
 				Capacity:     maxJobs,
 			})
 		}
