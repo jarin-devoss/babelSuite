@@ -163,6 +163,12 @@ func (c *ControlPlaneClient) ReportLog(ctx context.Context, jobID, agentID strin
 	})
 }
 
+// ReportArtifact uploads one declared export's result, before the step tells
+// the control plane it is done.
+func (c *ControlPlaneClient) ReportArtifact(ctx context.Context, jobID, agentID string, result ArtifactResult) error {
+	return c.postJSON(ctx, c.jobURL(jobID, "artifacts"), ReportArtifactRequest{AgentID: agentID, Result: result})
+}
+
 func (c *ControlPlaneClient) Complete(ctx context.Context, jobID string, request CompleteRequest) error {
 	return c.postJSON(ctx, c.jobURL(jobID, "complete"), request)
 }

@@ -1,8 +1,11 @@
 package httpserver
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
+	"strings"
 	"testing"
 )
 
@@ -145,5 +148,39 @@ func TestMiddlewarePreservesFlusherSupport(t *testing.T) {
 
 	if response.Code != http.StatusNoContent {
 		t.Fatalf("expected 204, got %d", response.Code)
+	}
+}
+
+// A path an override names gets its own limit; every other path keeps the
+// default.
+func TestBodyLimitMiddlewareOverridesOnePathByItsSuffix(t *testing.T) {
+	received := func(w http.ResponseWriter, r *http.Request) {
+		body, err := io.ReadAll(r.Body)
+		if err != nil {
+			w.WriteHeader(http.StatusRequestEntityTooLarge)
+			return
+		}
+		w.Write([]byte(strconv.Itoa(len(body)))) //nolint:errcheck
+	}
+	handler := BodyLimitMiddleware(10, map[string]int64{"/big": 1000})(http.HandlerFunc(received))
+
+	post := func(path string, size int) *httptest.ResponseRecorder {
+		request := httptest.NewRequest(http.MethodPost, path, strings.NewReader(strings.Repeat("x", size)))
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		return response
+	}
+
+	if response := post("/small", 5); response.Code != http.StatusOK || response.Body.String() != "5" {
+		t.Fatalf("a body under the default limit: status=%d body=%q", response.Code, response.Body.String())
+	}
+	if response := post("/small", 20); response.Code == http.StatusOK {
+		t.Fatalf("a body over the default limit on an unmatched path was accepted: status=%d", response.Code)
+	}
+	if response := post("/agent/big", 500); response.Code != http.StatusOK || response.Body.String() != "500" {
+		t.Fatalf("a body over the default but under the override, on a path ending in the override's suffix: status=%d body=%q", response.Code, response.Body.String())
+	}
+	if response := post("/agent/big", 2000); response.Code == http.StatusOK {
+		t.Fatalf("a body over the override's own limit was accepted: status=%d", response.Code)
 	}
 }

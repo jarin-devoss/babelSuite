@@ -338,6 +338,43 @@ func protoToEvaluation(p *agentv1.StepEvaluation) *suites.StepEvaluation {
 	return e
 }
 
+func artifactResultToProto(r ArtifactResult) *agentv1.ArtifactResult {
+	p := &agentv1.ArtifactResult{
+		Export:       r.Export,
+		Missing:      r.Missing,
+		Err:          r.Err,
+		NotCollected: r.NotCollected,
+	}
+	for _, file := range r.Files {
+		p.Files = append(p.Files, &agentv1.ArtifactFile{
+			Path:      file.Path,
+			Content:   file.Content,
+			Truncated: file.Truncated,
+		})
+	}
+	return p
+}
+
+func protoToArtifactResult(p *agentv1.ArtifactResult) ArtifactResult {
+	if p == nil {
+		return ArtifactResult{}
+	}
+	r := ArtifactResult{
+		Export:       p.Export,
+		Missing:      p.Missing,
+		Err:          p.Err,
+		NotCollected: p.NotCollected,
+	}
+	for _, file := range p.Files {
+		r.Files = append(r.Files, ArtifactFile{
+			Path:      file.Path,
+			Content:   file.Content,
+			Truncated: file.Truncated,
+		})
+	}
+	return r
+}
+
 func lineToProto(l logstream.Line) *logstreamv1.Line {
 	return &logstreamv1.Line{
 		Source:    l.Source,

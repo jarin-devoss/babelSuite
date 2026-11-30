@@ -72,7 +72,7 @@ func main() {
 		Name:         agentName,
 		HostURL:      publicURL,
 		Status:       "ready",
-		Capabilities: []string{"service", "task", "test", "traffic", "suite"},
+		Capabilities: []string{"service", "task", "test", "traffic", "suite", "artifacts"},
 	}, agent.ExecutorFunc(func(ctx context.Context, request agent.StepRequest, emit func(logstream.Line)) error {
 		// The execution ended on the control plane: remove what it left on
 		// this host, detached services and its network included.
@@ -134,6 +134,15 @@ func main() {
 				MilliCPU:    request.Node.MilliCPU,
 			},
 		}
+		if len(step.ArtifactExports) > 0 {
+			// Uploaded as the local backend collects each one, before this
+			// function returns and the worker tells the control plane the
+			// step is done — so a report always arrives before, never after,
+			// the step it belongs to is marked finished.
+			step.OnArtifact = func(result runner.ArtifactResult) {
+				reportArtifact(ctx, controlPlane, request.JobID, agentID, result, emit, step.Node.Name)
+			}
+		}
 		if err := mocks.serve(ctx, &step, emit); err != nil {
 			return err
 		}
@@ -164,7 +173,7 @@ func main() {
 				AgentID:      agentID,
 				Name:         agentName,
 				HostURL:      publicURL,
-				Capabilities: []string{"service", "task", "test", "traffic", "suite"},
+				Capabilities: []string{"service", "task", "test", "traffic", "suite", "artifacts"},
 				Capacity:     maxJobs,
 			})
 		}

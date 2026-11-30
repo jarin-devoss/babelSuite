@@ -2,6 +2,7 @@ package runner
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -135,6 +136,15 @@ func (r *Remote) Run(ctx context.Context, step StepSpec, emit func(logstream.Lin
 	}
 
 	emit(line(step, "info", fmt.Sprintf("[%s] Forwarding the step to the remote worker at %s.", step.Node.Name, r.baseURL)))
+	// Filled in as the dispatcher's onArtifact calls back with what the agent
+	// reported, one export at a time; whatever is left once Dispatch returns
+	// is an export the agent never reported, which is the only case that
+	// still needs the "not collected" fallback below.
+	reported := make(map[string]bool, len(step.ArtifactExports))
+	onArtifact := func(result agent.ArtifactResult) {
+		reported[result.Export] = true
+		deliverArtifacts(step, []ArtifactResult{artifactResultFromAgent(result)})
+	}
 	err = r.dispatcher.Dispatch(ctx, agent.StepRequest{
 		ExecutionID:      step.ExecutionID,
 		SuiteID:          step.SuiteID,
@@ -180,14 +190,45 @@ func (r *Remote) Run(ctx context.Context, step StepSpec, emit func(logstream.Lin
 		GatewayURL:     step.GatewayURL,
 		GatewayURLs:    append([]string{}, step.GatewayURLs...),
 		NetworkAliases: append([]string{}, step.NetworkAliases...),
-	}, emit)
-	// The agent runs the step where the control plane cannot read its files, and
-	// the agent protocol returns none, so say that instead of leaving an export
-	// that looks as if nothing was written.
-	if len(step.ArtifactExports) > 0 {
-		deliverArtifacts(step, notCollectedResults(step.ArtifactExports, "remote agents do not return reports yet"))
+	}, emit, onArtifact)
+	// An agent that supports reports has already delivered one result per
+	// export, through onArtifact above, as Dispatch ran. Anything still
+	// missing here is an export the agent never reported — an older agent
+	// that does not collect them at all, or one that genuinely found nothing
+	// — so it is reported the same way a backend with no files to read
+	// always has been.
+	var missing []ArtifactExport
+	for _, export := range step.ArtifactExports {
+		if !reported[strings.TrimSpace(export.Path)] {
+			missing = append(missing, export)
+		}
+	}
+	if len(missing) > 0 {
+		deliverArtifacts(step, notCollectedResults(missing, "the agent did not report this export"))
 	}
 	return err
+}
+
+// artifactResultFromAgent turns an agent's report of one export into the same
+// shape the local backend delivers, so a remote step's reports are masked,
+// summarised and gated exactly the way a local one's are.
+func artifactResultFromAgent(result agent.ArtifactResult) ArtifactResult {
+	out := ArtifactResult{
+		Export:       result.Export,
+		Missing:      result.Missing,
+		NotCollected: result.NotCollected,
+	}
+	if result.Err != "" {
+		out.Err = errors.New(result.Err)
+	}
+	for _, file := range result.Files {
+		out.Files = append(out.Files, ArtifactFile{
+			Path:      file.Path,
+			Content:   file.Content,
+			Truncated: file.Truncated,
+		})
+	}
+	return out
 }
 
 func cloneRunnerMap(input map[string]string) map[string]string {

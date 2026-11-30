@@ -93,6 +93,23 @@ func (s *controlServiceServer) ReportLog(
 	return connect.NewResponse(&emptypb.Empty{}), nil
 }
 
+func (s *controlServiceServer) ReportArtifact(
+	_ context.Context,
+	req *connect.Request[agentv1.ReportArtifactRequest],
+) (*connect.Response[emptypb.Empty], error) {
+	if s.coordinator == nil {
+		return nil, connect.NewError(connect.CodeUnavailable, errors.New("coordinator unavailable"))
+	}
+	err := s.coordinator.ReportArtifact(req.Msg.JobId, req.Msg.AgentId, protoToArtifactResult(req.Msg.Result))
+	if err != nil {
+		if errors.Is(err, ErrAssignmentNotFound) {
+			return nil, connect.NewError(connect.CodeNotFound, err)
+		}
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	return connect.NewResponse(&emptypb.Empty{}), nil
+}
+
 func (s *controlServiceServer) Complete(
 	_ context.Context,
 	req *connect.Request[agentv1.CompleteRequest],

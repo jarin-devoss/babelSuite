@@ -44,6 +44,29 @@ message ArtifactExport {
   bool not_enforced = 5;
 }
 
+message ArtifactFile {
+  string path = 1;
+  bytes content = 2;
+  bool truncated = 3;
+}
+
+// ArtifactResult is what an agent found for one declared export after its
+// step's container finished — the same shape the local backend reports with,
+// sent back over ReportArtifact instead of kept in process.
+message ArtifactResult {
+  string export = 1;
+  repeated ArtifactFile files = 2;
+  bool missing = 3;
+  string err = 4;
+  string not_collected = 5;
+}
+
+message ReportArtifactRequest {
+  string job_id = 1;
+  string agent_id = 2;
+  ArtifactResult result = 3;
+}
+
 message LoadThreshold {
   string metric = 1;
   string op = 2;
@@ -218,6 +241,7 @@ service AgentControlService {
   rpc ExtendLease(LeaseRequest) returns (LeaseResponse);
   rpc ReportState(StateReport) returns (google.protobuf.Empty);
   rpc ReportLog(LogReport) returns (google.protobuf.Empty);
+  rpc ReportArtifact(ReportArtifactRequest) returns (google.protobuf.Empty);
   rpc Complete(CompleteRequest) returns (google.protobuf.Empty);
 }
 

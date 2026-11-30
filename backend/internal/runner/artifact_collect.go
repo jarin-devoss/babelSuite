@@ -18,6 +18,11 @@ const (
 	maxStepArtifactBytes = 50 * 1024 * 1024
 )
 
+// MaxArtifactBytes mirrors maxArtifactBytes, exported so another package —
+// the HTTP body limit on the agent's artifact-report route, in particular —
+// can size itself to match it without duplicating the number.
+const MaxArtifactBytes = maxArtifactBytes
+
 // ArtifactFile is one file a step's export matched.
 type ArtifactFile struct {
 	Path    string

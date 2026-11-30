@@ -293,18 +293,29 @@ func SecurityHeadersMiddleware(trust *ProxyTrust) Middleware {
 	}
 }
 
-func BodyLimitMiddleware(limit int64) Middleware {
+// BodyLimitMiddleware caps a request's body at limit. A route whose own
+// payload is naturally larger — an agent's report of a step's export, which
+// this one default has to fit every other request under too — names its own
+// limit in overrides, keyed by the exact path the route is registered at.
+func BodyLimitMiddleware(limit int64, overrides map[string]int64) Middleware {
 	return func(next http.Handler) http.Handler {
 		if next == nil {
 			next = http.NotFoundHandler()
 		}
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.ContentLength > limit {
+			effective := limit
+			for suffix, override := range overrides {
+				if strings.HasSuffix(r.URL.Path, suffix) {
+					effective = override
+					break
+				}
+			}
+			if r.ContentLength > effective {
 				http.Error(w, "request body too large", http.StatusRequestEntityTooLarge)
 				return
 			}
 			if r.Body != nil {
-				r.Body = http.MaxBytesReader(w, r.Body, limit)
+				r.Body = http.MaxBytesReader(w, r.Body, effective)
 			}
 			next.ServeHTTP(w, r)
 		})

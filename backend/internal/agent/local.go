@@ -19,7 +19,9 @@ func (d *LocalDispatcher) IsAvailable(context.Context) bool {
 	return d != nil && d.service != nil
 }
 
-func (d *LocalDispatcher) Dispatch(ctx context.Context, request StepRequest, emit func(logstream.Line)) error {
+// Dispatch never calls onArtifact, for the same reason HTTPDispatcher's does
+// not: Service.Stream has no job for a report to attach to.
+func (d *LocalDispatcher) Dispatch(ctx context.Context, request StepRequest, emit func(logstream.Line), _ func(ArtifactResult)) error {
 	if d == nil || d.service == nil {
 		return errors.New("local dispatcher is not configured")
 	}

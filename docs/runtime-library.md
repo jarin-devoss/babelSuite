@@ -699,7 +699,7 @@ When a `<testsuite>` lists `<testcase>` elements, those are counted. The `tests`
 
 - the local (Docker) runner bind-mounts the shared execution workspace into every container and reads each export from it, so a step writes `reports/junit.xml` relative to its working directory
 - the Kubernetes runner reads files from the artifact sidecar volume through the pod exec API
-- remote agents run the step on another machine and do not return files yet, so their exports are `not_collected`, and an enforced `junit` or `ctrf` export fails the step there. Use `enforce=False` on a suite that runs on a remote agent
+- remote agents collect exports the same way the local runner does, on the agent's own host, and upload each one to the control plane before the step is marked done, under the same size limits (10 MB a file, 50 MB a step). An agent from before this existed returns nothing, and every export is `not_collected` there
 
 ## Evaluation Controls
 

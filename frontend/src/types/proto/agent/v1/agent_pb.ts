@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file agent/v1/agent.proto.
  */
 export const file_agent_v1_agent: GenFile = /*@__PURE__*/
-  fileDesc("ChRhZ2VudC92MS9hZ2VudC5wcm90bxITYmFiZWxzdWl0ZS5hZ2VudC52MSLnAQoIU3RlcE5vZGUSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIMCgRraW5kGAMgASgJEg8KB3ZhcmlhbnQYBCABKAkSEgoKZGVwZW5kc19vbhgFIAMoCRINCgVpbWFnZRgGIAEoCRIMCgRmaWxlGAcgASgJEhAKCGNvbW1hbmRzGAggAygJEhQKDGZpbGVfY29udGVudBgJIAEoCRIPCgdtZXNzYWdlGAogASgJEg8KB2RldmljZXMYCyADKAkSFAoMbWVtb3J5X2J5dGVzGAwgASgDEhEKCW1pbGxpX2NwdRgNIAEoAyJICg5BcnRpZmFjdEV4cG9ydBIMCgRwYXRoGAEgASgJEgwKBG5hbWUYAiABKAkSCgoCb24YAyABKAkSDgoGZm9ybWF0GAQgASgJIksKDUxvYWRUaHJlc2hvbGQSDgoGbWV0cmljGAEgASgJEgoKAm9wGAIgASgJEg0KBXZhbHVlGAMgASgBEg8KB3NhbXBsZXIYBCABKAkiUwoITG9hZFdhaXQSDAoEbW9kZRgBIAEoCRIPCgdzZWNvbmRzGAIgASgBEhMKC21pbl9zZWNvbmRzGAMgASgBEhMKC21heF9zZWNvbmRzGAQgASgBIusBCgtMb2FkUmVxdWVzdBIOCgZtZXRob2QYASABKAkSDAoEcGF0aBgCIAEoCRIMCgRuYW1lGAMgASgJEj4KB2hlYWRlcnMYBCADKAsyLS5iYWJlbHN1aXRlLmFnZW50LnYxLkxvYWRSZXF1ZXN0LkhlYWRlcnNFbnRyeRIMCgRib2R5GAUgASgJEjIKBmNoZWNrcxgGIAMoCzIiLmJhYmVsc3VpdGUuYWdlbnQudjEuTG9hZFRocmVzaG9sZBouCgxIZWFkZXJzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASKbAQoITG9hZFRhc2sSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIOCgZ3ZWlnaHQYAyABKAUSMQoHcmVxdWVzdBgEIAEoCzIgLmJhYmVsc3VpdGUuYWdlbnQudjEuTG9hZFJlcXVlc3QSMgoGY2hlY2tzGAUgAygLMiIuYmFiZWxzdWl0ZS5hZ2VudC52MS5Mb2FkVGhyZXNob2xkIo8BCghMb2FkVXNlchIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEg4KBndlaWdodBgDIAEoBRIrCgR3YWl0GAQgASgLMh0uYmFiZWxzdWl0ZS5hZ2VudC52MS5Mb2FkV2FpdBIsCgV0YXNrcxgFIAMoCzIdLmJhYmVsc3VpdGUuYWdlbnQudjEuTG9hZFRhc2siaQoJTG9hZFN0YWdlEisKCGR1cmF0aW9uGAEgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uEg0KBXVzZXJzGAIgASgFEhIKCnNwYXduX3JhdGUYAyABKAESDAoEc3RvcBgEIAEoCCKHAgoITG9hZFNwZWMSDwoHdmFyaWFudBgBIAEoCRIRCglwbGFuX3BhdGgYAiABKAkSDgoGdGFyZ2V0GAMgASgJEhsKE3JlcXVlc3RzX3Blcl9zZWNvbmQYBCABKAESFAoMYXJyaXZhbF9yYXRlGAUgASgBEiwKBXVzZXJzGAYgAygLMh0uYmFiZWxzdWl0ZS5hZ2VudC52MS5Mb2FkVXNlchIuCgZzdGFnZXMYByADKAsyHi5iYWJlbHN1aXRlLmFnZW50LnYxLkxvYWRTdGFnZRI2Cgp0aHJlc2hvbGRzGAggAygLMiIuYmFiZWxzdWl0ZS5hZ2VudC52MS5Mb2FkVGhyZXNob2xkImUKDlN0ZXBFdmFsdWF0aW9uEhgKC2V4cGVjdF9leGl0GAEgASgFSACIAQESEwoLZXhwZWN0X2xvZ3MYAiADKAkSFAoMZmFpbF9vbl9sb2dzGAMgAygJQg4KDF9leHBlY3RfZXhpdCLtBwoLU3RlcFJlcXVlc3QSDgoGam9iX2lkGAEgASgJEhQKDGV4ZWN1dGlvbl9pZBgCIAEoCRIQCghzdWl0ZV9pZBgDIAEoCRITCgtzdWl0ZV90aXRsZRgEIAEoCRIYChBzdWl0ZV9yZXBvc2l0b3J5GAUgASgJEg8KB3Byb2ZpbGUYBiABKAkSFwoPcnVudGltZV9wcm9maWxlGAcgASgJEjYKA2VudhgIIAMoCzIpLmJhYmVsc3VpdGUuYWdlbnQudjEuU3RlcFJlcXVlc3QuRW52RW50cnkSPgoHaGVhZGVycxgJIAMoCzItLmJhYmVsc3VpdGUuYWdlbnQudjEuU3RlcFJlcXVlc3QuSGVhZGVyc0VudHJ5Eg8KB3RyaWdnZXIYCiABKAkSEgoKYmFja2VuZF9pZBgLIAEoCRIUCgxiYWNrZW5kX2tpbmQYDCABKAkSFQoNYmFja2VuZF9sYWJlbBgNIAEoCRIXCg9zb3VyY2Vfc3VpdGVfaWQYDiABKAkSGgoSc291cmNlX3N1aXRlX3RpdGxlGA8gASgJEhkKEXNvdXJjZV9yZXBvc2l0b3J5GBAgASgJEhYKDnNvdXJjZV92ZXJzaW9uGBEgASgJEhQKDHJlc29sdmVkX3JlZhgSIAEoCRIOCgZkaWdlc3QYEyABKAkSGAoQZGVwZW5kZW5jeV9hbGlhcxgUIAEoCRISCgpzdGVwX2luZGV4GBUgASgFEhMKC3RvdGFsX3N0ZXBzGBYgASgFEiwKCWxlYXNlX3R0bBgXIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbhIrCgRsb2FkGBggASgLMh0uYmFiZWxzdWl0ZS5hZ2VudC52MS5Mb2FkU3BlYxI3CgpldmFsdWF0aW9uGBkgASgLMiMuYmFiZWxzdWl0ZS5hZ2VudC52MS5TdGVwRXZhbHVhdGlvbhISCgpvbl9mYWlsdXJlGBogAygJEj0KEGFydGlmYWN0X2V4cG9ydHMYGyADKAsyIy5iYWJlbHN1aXRlLmFnZW50LnYxLkFydGlmYWN0RXhwb3J0EisKBG5vZGUYHCABKAsyHS5iYWJlbHN1aXRlLmFnZW50LnYxLlN0ZXBOb2RlEhMKC2dhdGV3YXlfdXJsGB0gASgJEhQKDGdhdGV3YXlfdXJscxgeIAMoCRIXCg9uZXR3b3JrX2FsaWFzZXMYHyADKAkaKgoIRW52RW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ARouCgxIZWFkZXJzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASIgCgxDbGFpbVJlcXVlc3QSEAoIYWdlbnRfaWQYASABKAkieAoNQ2xhaW1SZXNwb25zZRI0Cgphc3NpZ25tZW50GAEgASgLMiAuYmFiZWxzdWl0ZS5hZ2VudC52MS5TdGVwUmVxdWVzdBIWCg5oYXNfYXNzaWdubWVudBgCIAEoCBIZChFwb2xsX2FmdGVyX21pbGxpcxgDIAEoBSIwCgxMZWFzZVJlcXVlc3QSDgoGam9iX2lkGAEgASgJEhAKCGFnZW50X2lkGAIgASgJImAKDUxlYXNlUmVzcG9uc2USNQoGc3RhdHVzGAEgASgOMiUuYmFiZWxzdWl0ZS5hZ2VudC52MS5Bc3NpZ25tZW50U3RhdHVzEhgKEGNhbmNlbF9yZXF1ZXN0ZWQYAiABKAgiTwoLU3RhdGVSZXBvcnQSDgoGam9iX2lkGAEgASgJEhAKCGFnZW50X2lkGAIgASgJEg0KBXN0YXRlGAMgASgJEg8KB21lc3NhZ2UYBCABKAkiWgoJTG9nUmVwb3J0Eg4KBmpvYl9pZBgBIAEoCRIQCghhZ2VudF9pZBgCIAEoCRIrCgRsaW5lGAMgASgLMh0uYmFiZWxzdWl0ZS5sb2dzdHJlYW0udjEuTGluZSJCCg9Db21wbGV0ZVJlcXVlc3QSDgoGam9iX2lkGAEgASgJEhAKCGFnZW50X2lkGAIgASgJEg0KBWVycm9yGAMgASgJImsKD1JlZ2lzdGVyUmVxdWVzdBIQCghhZ2VudF9pZBgBIAEoCRIMCgRuYW1lGAIgASgJEhAKCGhvc3RfdXJsGAMgASgJEhQKDGNhcGFiaWxpdGllcxgEIAMoCRIQCghjYXBhY2l0eRgFIAEoBSLiAQoMUmVnaXN0cmF0aW9uEhAKCGFnZW50X2lkGAEgASgJEgwKBG5hbWUYAiABKAkSEAoIaG9zdF91cmwYAyABKAkSDgoGc3RhdHVzGAQgASgJEhQKDGNhcGFiaWxpdGllcxgFIAMoCRIxCg1yZWdpc3RlcmVkX2F0GAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBI1ChFsYXN0X2hlYXJ0YmVhdF9hdBgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEAoIY2FwYWNpdHkYCCABKAUiJAoQSGVhcnRiZWF0UmVxdWVzdBIQCghhZ2VudF9pZBgBIAEoCSITChFMaXN0QWdlbnRzUmVxdWVzdCJHChJMaXN0QWdlbnRzUmVzcG9uc2USMQoGYWdlbnRzGAEgAygLMiEuYmFiZWxzdWl0ZS5hZ2VudC52MS5SZWdpc3RyYXRpb24q0gEKEEFzc2lnbm1lbnRTdGF0dXMSIQodQVNTSUdOTUVOVF9TVEFUVVNfVU5TUEVDSUZJRUQQABIdChlBU1NJR05NRU5UX1NUQVRVU19QRU5ESU5HEAESHQoZQVNTSUdOTUVOVF9TVEFUVVNfUlVOTklORxACEh8KG0FTU0lHTk1FTlRfU1RBVFVTX1NVQ0NFRURFRBADEhwKGEFTU0lHTk1FTlRfU1RBVFVTX0ZBSUxFRBAEEh4KGkFTU0lHTk1FTlRfU1RBVFVTX0NBTkNFTEVEEAUylwMKE0FnZW50Q29udHJvbFNlcnZpY2USUgoJQ2xhaW1OZXh0EiEuYmFiZWxzdWl0ZS5hZ2VudC52MS5DbGFpbVJlcXVlc3QaIi5iYWJlbHN1aXRlLmFnZW50LnYxLkNsYWltUmVzcG9uc2USVAoLRXh0ZW5kTGVhc2USIS5iYWJlbHN1aXRlLmFnZW50LnYxLkxlYXNlUmVxdWVzdBoiLmJhYmVsc3VpdGUuYWdlbnQudjEuTGVhc2VSZXNwb25zZRJHCgtSZXBvcnRTdGF0ZRIgLmJhYmVsc3VpdGUuYWdlbnQudjEuU3RhdGVSZXBvcnQaFi5nb29nbGUucHJvdG9idWYuRW1wdHkSQwoJUmVwb3J0TG9nEh4uYmFiZWxzdWl0ZS5hZ2VudC52MS5Mb2dSZXBvcnQaFi5nb29nbGUucHJvdG9idWYuRW1wdHkSSAoIQ29tcGxldGUSJC5iYWJlbHN1aXRlLmFnZW50LnYxLkNvbXBsZXRlUmVxdWVzdBoWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eTLoAgoUQWdlbnRSZWdpc3RyeVNlcnZpY2USUwoIUmVnaXN0ZXISJC5iYWJlbHN1aXRlLmFnZW50LnYxLlJlZ2lzdGVyUmVxdWVzdBohLmJhYmVsc3VpdGUuYWdlbnQudjEuUmVnaXN0cmF0aW9uElUKCUhlYXJ0YmVhdBIlLmJhYmVsc3VpdGUuYWdlbnQudjEuSGVhcnRiZWF0UmVxdWVzdBohLmJhYmVsc3VpdGUuYWdlbnQudjEuUmVnaXN0cmF0aW9uEksKClVucmVnaXN0ZXISJS5iYWJlbHN1aXRlLmFnZW50LnYxLkhlYXJ0YmVhdFJlcXVlc3QaFi5nb29nbGUucHJvdG9idWYuRW1wdHkSVwoETGlzdBImLmJhYmVsc3VpdGUuYWdlbnQudjEuTGlzdEFnZW50c1JlcXVlc3QaJy5iYWJlbHN1aXRlLmFnZW50LnYxLkxpc3RBZ2VudHNSZXNwb25zZUJAWj5naXRodWIuY29tL2JhYmVsc3VpdGUvYmFiZWxzdWl0ZS9nZW4vcHJvdG8vZ28vYWdlbnQvdjE7YWdlbnR2MWIGcHJvdG8z", [file_google_protobuf_duration, file_google_protobuf_empty, file_google_protobuf_timestamp, file_logstream_v1_logstream]);
+  fileDesc("ChRhZ2VudC92MS9hZ2VudC5wcm90bxITYmFiZWxzdWl0ZS5hZ2VudC52MSLnAQoIU3RlcE5vZGUSCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRIMCgRraW5kGAMgASgJEg8KB3ZhcmlhbnQYBCABKAkSEgoKZGVwZW5kc19vbhgFIAMoCRINCgVpbWFnZRgGIAEoCRIMCgRmaWxlGAcgASgJEhAKCGNvbW1hbmRzGAggAygJEhQKDGZpbGVfY29udGVudBgJIAEoCRIPCgdtZXNzYWdlGAogASgJEg8KB2RldmljZXMYCyADKAkSFAoMbWVtb3J5X2J5dGVzGAwgASgDEhEKCW1pbGxpX2NwdRgNIAEoAyJeCg5BcnRpZmFjdEV4cG9ydBIMCgRwYXRoGAEgASgJEgwKBG5hbWUYAiABKAkSCgoCb24YAyABKAkSDgoGZm9ybWF0GAQgASgJEhQKDG5vdF9lbmZvcmNlZBgFIAEoCCJACgxBcnRpZmFjdEZpbGUSDAoEcGF0aBgBIAEoCRIPCgdjb250ZW50GAIgASgMEhEKCXRydW5jYXRlZBgDIAEoCCKHAQoOQXJ0aWZhY3RSZXN1bHQSDgoGZXhwb3J0GAEgASgJEjAKBWZpbGVzGAIgAygLMiEuYmFiZWxzdWl0ZS5hZ2VudC52MS5BcnRpZmFjdEZpbGUSDwoHbWlzc2luZxgDIAEoCBILCgNlcnIYBCABKAkSFQoNbm90X2NvbGxlY3RlZBgFIAEoCSJuChVSZXBvcnRBcnRpZmFjdFJlcXVlc3QSDgoGam9iX2lkGAEgASgJEhAKCGFnZW50X2lkGAIgASgJEjMKBnJlc3VsdBgDIAEoCzIjLmJhYmVsc3VpdGUuYWdlbnQudjEuQXJ0aWZhY3RSZXN1bHQiSwoNTG9hZFRocmVzaG9sZBIOCgZtZXRyaWMYASABKAkSCgoCb3AYAiABKAkSDQoFdmFsdWUYAyABKAESDwoHc2FtcGxlchgEIAEoCSJTCghMb2FkV2FpdBIMCgRtb2RlGAEgASgJEg8KB3NlY29uZHMYAiABKAESEwoLbWluX3NlY29uZHMYAyABKAESEwoLbWF4X3NlY29uZHMYBCABKAEi6wEKC0xvYWRSZXF1ZXN0Eg4KBm1ldGhvZBgBIAEoCRIMCgRwYXRoGAIgASgJEgwKBG5hbWUYAyABKAkSPgoHaGVhZGVycxgEIAMoCzItLmJhYmVsc3VpdGUuYWdlbnQudjEuTG9hZFJlcXVlc3QuSGVhZGVyc0VudHJ5EgwKBGJvZHkYBSABKAkSMgoGY2hlY2tzGAYgAygLMiIuYmFiZWxzdWl0ZS5hZ2VudC52MS5Mb2FkVGhyZXNob2xkGi4KDEhlYWRlcnNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIpsBCghMb2FkVGFzaxIKCgJpZBgBIAEoCRIMCgRuYW1lGAIgASgJEg4KBndlaWdodBgDIAEoBRIxCgdyZXF1ZXN0GAQgASgLMiAuYmFiZWxzdWl0ZS5hZ2VudC52MS5Mb2FkUmVxdWVzdBIyCgZjaGVja3MYBSADKAsyIi5iYWJlbHN1aXRlLmFnZW50LnYxLkxvYWRUaHJlc2hvbGQijwEKCExvYWRVc2VyEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSDgoGd2VpZ2h0GAMgASgFEisKBHdhaXQYBCABKAsyHS5iYWJlbHN1aXRlLmFnZW50LnYxLkxvYWRXYWl0EiwKBXRhc2tzGAUgAygLMh0uYmFiZWxzdWl0ZS5hZ2VudC52MS5Mb2FkVGFzayJpCglMb2FkU3RhZ2USKwoIZHVyYXRpb24YASABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb24SDQoFdXNlcnMYAiABKAUSEgoKc3Bhd25fcmF0ZRgDIAEoARIMCgRzdG9wGAQgASgIIocCCghMb2FkU3BlYxIPCgd2YXJpYW50GAEgASgJEhEKCXBsYW5fcGF0aBgCIAEoCRIOCgZ0YXJnZXQYAyABKAkSGwoTcmVxdWVzdHNfcGVyX3NlY29uZBgEIAEoARIUCgxhcnJpdmFsX3JhdGUYBSABKAESLAoFdXNlcnMYBiADKAsyHS5iYWJlbHN1aXRlLmFnZW50LnYxLkxvYWRVc2VyEi4KBnN0YWdlcxgHIAMoCzIeLmJhYmVsc3VpdGUuYWdlbnQudjEuTG9hZFN0YWdlEjYKCnRocmVzaG9sZHMYCCADKAsyIi5iYWJlbHN1aXRlLmFnZW50LnYxLkxvYWRUaHJlc2hvbGQiZQoOU3RlcEV2YWx1YXRpb24SGAoLZXhwZWN0X2V4aXQYASABKAVIAIgBARITCgtleHBlY3RfbG9ncxgCIAMoCRIUCgxmYWlsX29uX2xvZ3MYAyADKAlCDgoMX2V4cGVjdF9leGl0Iu0HCgtTdGVwUmVxdWVzdBIOCgZqb2JfaWQYASABKAkSFAoMZXhlY3V0aW9uX2lkGAIgASgJEhAKCHN1aXRlX2lkGAMgASgJEhMKC3N1aXRlX3RpdGxlGAQgASgJEhgKEHN1aXRlX3JlcG9zaXRvcnkYBSABKAkSDwoHcHJvZmlsZRgGIAEoCRIXCg9ydW50aW1lX3Byb2ZpbGUYByABKAkSNgoDZW52GAggAygLMikuYmFiZWxzdWl0ZS5hZ2VudC52MS5TdGVwUmVxdWVzdC5FbnZFbnRyeRI+CgdoZWFkZXJzGAkgAygLMi0uYmFiZWxzdWl0ZS5hZ2VudC52MS5TdGVwUmVxdWVzdC5IZWFkZXJzRW50cnkSDwoHdHJpZ2dlchgKIAEoCRISCgpiYWNrZW5kX2lkGAsgASgJEhQKDGJhY2tlbmRfa2luZBgMIAEoCRIVCg1iYWNrZW5kX2xhYmVsGA0gASgJEhcKD3NvdXJjZV9zdWl0ZV9pZBgOIAEoCRIaChJzb3VyY2Vfc3VpdGVfdGl0bGUYDyABKAkSGQoRc291cmNlX3JlcG9zaXRvcnkYECABKAkSFgoOc291cmNlX3ZlcnNpb24YESABKAkSFAoMcmVzb2x2ZWRfcmVmGBIgASgJEg4KBmRpZ2VzdBgTIAEoCRIYChBkZXBlbmRlbmN5X2FsaWFzGBQgASgJEhIKCnN0ZXBfaW5kZXgYFSABKAUSEwoLdG90YWxfc3RlcHMYFiABKAUSLAoJbGVhc2VfdHRsGBcgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uEisKBGxvYWQYGCABKAsyHS5iYWJlbHN1aXRlLmFnZW50LnYxLkxvYWRTcGVjEjcKCmV2YWx1YXRpb24YGSABKAsyIy5iYWJlbHN1aXRlLmFnZW50LnYxLlN0ZXBFdmFsdWF0aW9uEhIKCm9uX2ZhaWx1cmUYGiADKAkSPQoQYXJ0aWZhY3RfZXhwb3J0cxgbIAMoCzIjLmJhYmVsc3VpdGUuYWdlbnQudjEuQXJ0aWZhY3RFeHBvcnQSKwoEbm9kZRgcIAEoCzIdLmJhYmVsc3VpdGUuYWdlbnQudjEuU3RlcE5vZGUSEwoLZ2F0ZXdheV91cmwYHSABKAkSFAoMZ2F0ZXdheV91cmxzGB4gAygJEhcKD25ldHdvcmtfYWxpYXNlcxgfIAMoCRoqCghFbnZFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBGi4KDEhlYWRlcnNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIiAKDENsYWltUmVxdWVzdBIQCghhZ2VudF9pZBgBIAEoCSJ4Cg1DbGFpbVJlc3BvbnNlEjQKCmFzc2lnbm1lbnQYASABKAsyIC5iYWJlbHN1aXRlLmFnZW50LnYxLlN0ZXBSZXF1ZXN0EhYKDmhhc19hc3NpZ25tZW50GAIgASgIEhkKEXBvbGxfYWZ0ZXJfbWlsbGlzGAMgASgFIjAKDExlYXNlUmVxdWVzdBIOCgZqb2JfaWQYASABKAkSEAoIYWdlbnRfaWQYAiABKAkiYAoNTGVhc2VSZXNwb25zZRI1CgZzdGF0dXMYASABKA4yJS5iYWJlbHN1aXRlLmFnZW50LnYxLkFzc2lnbm1lbnRTdGF0dXMSGAoQY2FuY2VsX3JlcXVlc3RlZBgCIAEoCCJPCgtTdGF0ZVJlcG9ydBIOCgZqb2JfaWQYASABKAkSEAoIYWdlbnRfaWQYAiABKAkSDQoFc3RhdGUYAyABKAkSDwoHbWVzc2FnZRgEIAEoCSJaCglMb2dSZXBvcnQSDgoGam9iX2lkGAEgASgJEhAKCGFnZW50X2lkGAIgASgJEisKBGxpbmUYAyABKAsyHS5iYWJlbHN1aXRlLmxvZ3N0cmVhbS52MS5MaW5lIkIKD0NvbXBsZXRlUmVxdWVzdBIOCgZqb2JfaWQYASABKAkSEAoIYWdlbnRfaWQYAiABKAkSDQoFZXJyb3IYAyABKAkiawoPUmVnaXN0ZXJSZXF1ZXN0EhAKCGFnZW50X2lkGAEgASgJEgwKBG5hbWUYAiABKAkSEAoIaG9zdF91cmwYAyABKAkSFAoMY2FwYWJpbGl0aWVzGAQgAygJEhAKCGNhcGFjaXR5GAUgASgFIuIBCgxSZWdpc3RyYXRpb24SEAoIYWdlbnRfaWQYASABKAkSDAoEbmFtZRgCIAEoCRIQCghob3N0X3VybBgDIAEoCRIOCgZzdGF0dXMYBCABKAkSFAoMY2FwYWJpbGl0aWVzGAUgAygJEjEKDXJlZ2lzdGVyZWRfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjUKEWxhc3RfaGVhcnRiZWF0X2F0GAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIQCghjYXBhY2l0eRgIIAEoBSIkChBIZWFydGJlYXRSZXF1ZXN0EhAKCGFnZW50X2lkGAEgASgJIhMKEUxpc3RBZ2VudHNSZXF1ZXN0IkcKEkxpc3RBZ2VudHNSZXNwb25zZRIxCgZhZ2VudHMYASADKAsyIS5iYWJlbHN1aXRlLmFnZW50LnYxLlJlZ2lzdHJhdGlvbirSAQoQQXNzaWdubWVudFN0YXR1cxIhCh1BU1NJR05NRU5UX1NUQVRVU19VTlNQRUNJRklFRBAAEh0KGUFTU0lHTk1FTlRfU1RBVFVTX1BFTkRJTkcQARIdChlBU1NJR05NRU5UX1NUQVRVU19SVU5OSU5HEAISHwobQVNTSUdOTUVOVF9TVEFUVVNfU1VDQ0VFREVEEAMSHAoYQVNTSUdOTUVOVF9TVEFUVVNfRkFJTEVEEAQSHgoaQVNTSUdOTUVOVF9TVEFUVVNfQ0FOQ0VMRUQQBTLtAwoTQWdlbnRDb250cm9sU2VydmljZRJSCglDbGFpbU5leHQSIS5iYWJlbHN1aXRlLmFnZW50LnYxLkNsYWltUmVxdWVzdBoiLmJhYmVsc3VpdGUuYWdlbnQudjEuQ2xhaW1SZXNwb25zZRJUCgtFeHRlbmRMZWFzZRIhLmJhYmVsc3VpdGUuYWdlbnQudjEuTGVhc2VSZXF1ZXN0GiIuYmFiZWxzdWl0ZS5hZ2VudC52MS5MZWFzZVJlc3BvbnNlEkcKC1JlcG9ydFN0YXRlEiAuYmFiZWxzdWl0ZS5hZ2VudC52MS5TdGF0ZVJlcG9ydBoWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eRJDCglSZXBvcnRMb2cSHi5iYWJlbHN1aXRlLmFnZW50LnYxLkxvZ1JlcG9ydBoWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eRJUCg5SZXBvcnRBcnRpZmFjdBIqLmJhYmVsc3VpdGUuYWdlbnQudjEuUmVwb3J0QXJ0aWZhY3RSZXF1ZXN0GhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5EkgKCENvbXBsZXRlEiQuYmFiZWxzdWl0ZS5hZ2VudC52MS5Db21wbGV0ZVJlcXVlc3QaFi5nb29nbGUucHJvdG9idWYuRW1wdHky6AIKFEFnZW50UmVnaXN0cnlTZXJ2aWNlElMKCFJlZ2lzdGVyEiQuYmFiZWxzdWl0ZS5hZ2VudC52MS5SZWdpc3RlclJlcXVlc3QaIS5iYWJlbHN1aXRlLmFnZW50LnYxLlJlZ2lzdHJhdGlvbhJVCglIZWFydGJlYXQSJS5iYWJlbHN1aXRlLmFnZW50LnYxLkhlYXJ0YmVhdFJlcXVlc3QaIS5iYWJlbHN1aXRlLmFnZW50LnYxLlJlZ2lzdHJhdGlvbhJLCgpVbnJlZ2lzdGVyEiUuYmFiZWxzdWl0ZS5hZ2VudC52MS5IZWFydGJlYXRSZXF1ZXN0GhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5ElcKBExpc3QSJi5iYWJlbHN1aXRlLmFnZW50LnYxLkxpc3RBZ2VudHNSZXF1ZXN0GicuYmFiZWxzdWl0ZS5hZ2VudC52MS5MaXN0QWdlbnRzUmVzcG9uc2VCQFo+Z2l0aHViLmNvbS9iYWJlbHN1aXRlL2JhYmVsc3VpdGUvZ2VuL3Byb3RvL2dvL2FnZW50L3YxO2FnZW50djFiBnByb3RvMw", [file_google_protobuf_duration, file_google_protobuf_empty, file_google_protobuf_timestamp, file_logstream_v1_logstream]);
 
 /**
  * @generated from message babelsuite.agent.v1.StepNode
@@ -120,6 +120,11 @@ export type ArtifactExport = Message<"babelsuite.agent.v1.ArtifactExport"> & {
    * @generated from field: string format = 4;
    */
   format: string;
+
+  /**
+   * @generated from field: bool not_enforced = 5;
+   */
+  notEnforced: boolean;
 };
 
 /**
@@ -128,6 +133,101 @@ export type ArtifactExport = Message<"babelsuite.agent.v1.ArtifactExport"> & {
  */
 export const ArtifactExportSchema: GenMessage<ArtifactExport> = /*@__PURE__*/
   messageDesc(file_agent_v1_agent, 1);
+
+/**
+ * @generated from message babelsuite.agent.v1.ArtifactFile
+ */
+export type ArtifactFile = Message<"babelsuite.agent.v1.ArtifactFile"> & {
+  /**
+   * @generated from field: string path = 1;
+   */
+  path: string;
+
+  /**
+   * @generated from field: bytes content = 2;
+   */
+  content: Uint8Array;
+
+  /**
+   * @generated from field: bool truncated = 3;
+   */
+  truncated: boolean;
+};
+
+/**
+ * Describes the message babelsuite.agent.v1.ArtifactFile.
+ * Use `create(ArtifactFileSchema)` to create a new message.
+ */
+export const ArtifactFileSchema: GenMessage<ArtifactFile> = /*@__PURE__*/
+  messageDesc(file_agent_v1_agent, 2);
+
+/**
+ * ArtifactResult is what an agent found for one declared export after its
+ * step's container finished — the same shape the local backend reports with,
+ * sent back over ReportArtifact instead of kept in process.
+ *
+ * @generated from message babelsuite.agent.v1.ArtifactResult
+ */
+export type ArtifactResult = Message<"babelsuite.agent.v1.ArtifactResult"> & {
+  /**
+   * @generated from field: string export = 1;
+   */
+  export: string;
+
+  /**
+   * @generated from field: repeated babelsuite.agent.v1.ArtifactFile files = 2;
+   */
+  files: ArtifactFile[];
+
+  /**
+   * @generated from field: bool missing = 3;
+   */
+  missing: boolean;
+
+  /**
+   * @generated from field: string err = 4;
+   */
+  err: string;
+
+  /**
+   * @generated from field: string not_collected = 5;
+   */
+  notCollected: string;
+};
+
+/**
+ * Describes the message babelsuite.agent.v1.ArtifactResult.
+ * Use `create(ArtifactResultSchema)` to create a new message.
+ */
+export const ArtifactResultSchema: GenMessage<ArtifactResult> = /*@__PURE__*/
+  messageDesc(file_agent_v1_agent, 3);
+
+/**
+ * @generated from message babelsuite.agent.v1.ReportArtifactRequest
+ */
+export type ReportArtifactRequest = Message<"babelsuite.agent.v1.ReportArtifactRequest"> & {
+  /**
+   * @generated from field: string job_id = 1;
+   */
+  jobId: string;
+
+  /**
+   * @generated from field: string agent_id = 2;
+   */
+  agentId: string;
+
+  /**
+   * @generated from field: babelsuite.agent.v1.ArtifactResult result = 3;
+   */
+  result?: ArtifactResult | undefined;
+};
+
+/**
+ * Describes the message babelsuite.agent.v1.ReportArtifactRequest.
+ * Use `create(ReportArtifactRequestSchema)` to create a new message.
+ */
+export const ReportArtifactRequestSchema: GenMessage<ReportArtifactRequest> = /*@__PURE__*/
+  messageDesc(file_agent_v1_agent, 4);
 
 /**
  * @generated from message babelsuite.agent.v1.LoadThreshold
@@ -159,7 +259,7 @@ export type LoadThreshold = Message<"babelsuite.agent.v1.LoadThreshold"> & {
  * Use `create(LoadThresholdSchema)` to create a new message.
  */
 export const LoadThresholdSchema: GenMessage<LoadThreshold> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 2);
+  messageDesc(file_agent_v1_agent, 5);
 
 /**
  * @generated from message babelsuite.agent.v1.LoadWait
@@ -191,7 +291,7 @@ export type LoadWait = Message<"babelsuite.agent.v1.LoadWait"> & {
  * Use `create(LoadWaitSchema)` to create a new message.
  */
 export const LoadWaitSchema: GenMessage<LoadWait> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 3);
+  messageDesc(file_agent_v1_agent, 6);
 
 /**
  * @generated from message babelsuite.agent.v1.LoadRequest
@@ -233,7 +333,7 @@ export type LoadRequest = Message<"babelsuite.agent.v1.LoadRequest"> & {
  * Use `create(LoadRequestSchema)` to create a new message.
  */
 export const LoadRequestSchema: GenMessage<LoadRequest> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 4);
+  messageDesc(file_agent_v1_agent, 7);
 
 /**
  * @generated from message babelsuite.agent.v1.LoadTask
@@ -270,7 +370,7 @@ export type LoadTask = Message<"babelsuite.agent.v1.LoadTask"> & {
  * Use `create(LoadTaskSchema)` to create a new message.
  */
 export const LoadTaskSchema: GenMessage<LoadTask> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 5);
+  messageDesc(file_agent_v1_agent, 8);
 
 /**
  * @generated from message babelsuite.agent.v1.LoadUser
@@ -307,7 +407,7 @@ export type LoadUser = Message<"babelsuite.agent.v1.LoadUser"> & {
  * Use `create(LoadUserSchema)` to create a new message.
  */
 export const LoadUserSchema: GenMessage<LoadUser> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 6);
+  messageDesc(file_agent_v1_agent, 9);
 
 /**
  * @generated from message babelsuite.agent.v1.LoadStage
@@ -339,7 +439,7 @@ export type LoadStage = Message<"babelsuite.agent.v1.LoadStage"> & {
  * Use `create(LoadStageSchema)` to create a new message.
  */
 export const LoadStageSchema: GenMessage<LoadStage> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 7);
+  messageDesc(file_agent_v1_agent, 10);
 
 /**
  * @generated from message babelsuite.agent.v1.LoadSpec
@@ -391,7 +491,7 @@ export type LoadSpec = Message<"babelsuite.agent.v1.LoadSpec"> & {
  * Use `create(LoadSpecSchema)` to create a new message.
  */
 export const LoadSpecSchema: GenMessage<LoadSpec> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 8);
+  messageDesc(file_agent_v1_agent, 11);
 
 /**
  * @generated from message babelsuite.agent.v1.StepEvaluation
@@ -418,7 +518,7 @@ export type StepEvaluation = Message<"babelsuite.agent.v1.StepEvaluation"> & {
  * Use `create(StepEvaluationSchema)` to create a new message.
  */
 export const StepEvaluationSchema: GenMessage<StepEvaluation> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 9);
+  messageDesc(file_agent_v1_agent, 12);
 
 /**
  * @generated from message babelsuite.agent.v1.StepRequest
@@ -590,7 +690,7 @@ export type StepRequest = Message<"babelsuite.agent.v1.StepRequest"> & {
  * Use `create(StepRequestSchema)` to create a new message.
  */
 export const StepRequestSchema: GenMessage<StepRequest> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 10);
+  messageDesc(file_agent_v1_agent, 13);
 
 /**
  * @generated from message babelsuite.agent.v1.ClaimRequest
@@ -607,7 +707,7 @@ export type ClaimRequest = Message<"babelsuite.agent.v1.ClaimRequest"> & {
  * Use `create(ClaimRequestSchema)` to create a new message.
  */
 export const ClaimRequestSchema: GenMessage<ClaimRequest> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 11);
+  messageDesc(file_agent_v1_agent, 14);
 
 /**
  * @generated from message babelsuite.agent.v1.ClaimResponse
@@ -634,7 +734,7 @@ export type ClaimResponse = Message<"babelsuite.agent.v1.ClaimResponse"> & {
  * Use `create(ClaimResponseSchema)` to create a new message.
  */
 export const ClaimResponseSchema: GenMessage<ClaimResponse> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 12);
+  messageDesc(file_agent_v1_agent, 15);
 
 /**
  * @generated from message babelsuite.agent.v1.LeaseRequest
@@ -656,7 +756,7 @@ export type LeaseRequest = Message<"babelsuite.agent.v1.LeaseRequest"> & {
  * Use `create(LeaseRequestSchema)` to create a new message.
  */
 export const LeaseRequestSchema: GenMessage<LeaseRequest> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 13);
+  messageDesc(file_agent_v1_agent, 16);
 
 /**
  * @generated from message babelsuite.agent.v1.LeaseResponse
@@ -678,7 +778,7 @@ export type LeaseResponse = Message<"babelsuite.agent.v1.LeaseResponse"> & {
  * Use `create(LeaseResponseSchema)` to create a new message.
  */
 export const LeaseResponseSchema: GenMessage<LeaseResponse> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 14);
+  messageDesc(file_agent_v1_agent, 17);
 
 /**
  * @generated from message babelsuite.agent.v1.StateReport
@@ -710,7 +810,7 @@ export type StateReport = Message<"babelsuite.agent.v1.StateReport"> & {
  * Use `create(StateReportSchema)` to create a new message.
  */
 export const StateReportSchema: GenMessage<StateReport> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 15);
+  messageDesc(file_agent_v1_agent, 18);
 
 /**
  * @generated from message babelsuite.agent.v1.LogReport
@@ -737,7 +837,7 @@ export type LogReport = Message<"babelsuite.agent.v1.LogReport"> & {
  * Use `create(LogReportSchema)` to create a new message.
  */
 export const LogReportSchema: GenMessage<LogReport> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 16);
+  messageDesc(file_agent_v1_agent, 19);
 
 /**
  * @generated from message babelsuite.agent.v1.CompleteRequest
@@ -764,7 +864,7 @@ export type CompleteRequest = Message<"babelsuite.agent.v1.CompleteRequest"> & {
  * Use `create(CompleteRequestSchema)` to create a new message.
  */
 export const CompleteRequestSchema: GenMessage<CompleteRequest> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 17);
+  messageDesc(file_agent_v1_agent, 20);
 
 /**
  * @generated from message babelsuite.agent.v1.RegisterRequest
@@ -803,7 +903,7 @@ export type RegisterRequest = Message<"babelsuite.agent.v1.RegisterRequest"> & {
  * Use `create(RegisterRequestSchema)` to create a new message.
  */
 export const RegisterRequestSchema: GenMessage<RegisterRequest> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 18);
+  messageDesc(file_agent_v1_agent, 21);
 
 /**
  * @generated from message babelsuite.agent.v1.Registration
@@ -855,7 +955,7 @@ export type Registration = Message<"babelsuite.agent.v1.Registration"> & {
  * Use `create(RegistrationSchema)` to create a new message.
  */
 export const RegistrationSchema: GenMessage<Registration> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 19);
+  messageDesc(file_agent_v1_agent, 22);
 
 /**
  * @generated from message babelsuite.agent.v1.HeartbeatRequest
@@ -872,7 +972,7 @@ export type HeartbeatRequest = Message<"babelsuite.agent.v1.HeartbeatRequest"> &
  * Use `create(HeartbeatRequestSchema)` to create a new message.
  */
 export const HeartbeatRequestSchema: GenMessage<HeartbeatRequest> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 20);
+  messageDesc(file_agent_v1_agent, 23);
 
 /**
  * @generated from message babelsuite.agent.v1.ListAgentsRequest
@@ -885,7 +985,7 @@ export type ListAgentsRequest = Message<"babelsuite.agent.v1.ListAgentsRequest">
  * Use `create(ListAgentsRequestSchema)` to create a new message.
  */
 export const ListAgentsRequestSchema: GenMessage<ListAgentsRequest> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 21);
+  messageDesc(file_agent_v1_agent, 24);
 
 /**
  * @generated from message babelsuite.agent.v1.ListAgentsResponse
@@ -902,7 +1002,7 @@ export type ListAgentsResponse = Message<"babelsuite.agent.v1.ListAgentsResponse
  * Use `create(ListAgentsResponseSchema)` to create a new message.
  */
 export const ListAgentsResponseSchema: GenMessage<ListAgentsResponse> = /*@__PURE__*/
-  messageDesc(file_agent_v1_agent, 22);
+  messageDesc(file_agent_v1_agent, 25);
 
 /**
  * @generated from enum babelsuite.agent.v1.AssignmentStatus
@@ -979,6 +1079,14 @@ export const AgentControlService: GenService<{
   reportLog: {
     methodKind: "unary";
     input: typeof LogReportSchema;
+    output: typeof EmptySchema;
+  },
+  /**
+   * @generated from rpc babelsuite.agent.v1.AgentControlService.ReportArtifact
+   */
+  reportArtifact: {
+    methodKind: "unary";
+    input: typeof ReportArtifactRequestSchema;
     output: typeof EmptySchema;
   },
   /**
