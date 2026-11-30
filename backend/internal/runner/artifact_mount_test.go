@@ -240,3 +240,112 @@ func TestCollectPodArtifactsFileOverTheLimitIsTruncated(t *testing.T) {
 		t.Fatalf("expected a truncated file, got %+v", results)
 	}
 }
+
+// symlinkOrSkip makes a symlink in the workspace being tested, skipping the
+// test rather than failing it where the host refuses to make one at all
+// (an unprivileged account on Windows).
+func symlinkOrSkip(t *testing.T, oldname, newname string) {
+	t.Helper()
+	if err := os.Symlink(oldname, newname); err != nil {
+		t.Skip("cannot create a symlink on this host:", err)
+	}
+}
+
+// A step's container can leave any link it likes in the folder every step of
+// the run shares, mounted read-write into each. The collector must never
+// follow one out of that folder onto the host — not an absolute link, and not
+// a relative one with enough ".."s — while a link that stays inside still
+// reads normally, same as a step's own container sees it.
+func TestCollectMountArtifactsRefusesASymlinkOutOfTheWorkspace(t *testing.T) {
+	workspace := t.TempDir()
+	outside := t.TempDir()
+	secret := filepath.Join(outside, "secret.txt")
+	if err := os.WriteFile(secret, []byte("OUTSIDE-THE-WORKSPACE"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	writeMountFile(t, workspace, "plain.txt", "plain")
+	if err := os.MkdirAll(filepath.Join(workspace, "reports"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	symlinkOrSkip(t, secret, filepath.Join(workspace, "reports", "abs-link.txt"))
+	symlinkOrSkip(t, filepath.FromSlash("../../../../../../etc/hostname"), filepath.Join(workspace, "reports", "deep-link.txt"))
+	symlinkOrSkip(t, "/proc/self/environ", filepath.Join(workspace, "reports", "proc-link.txt"))
+	symlinkOrSkip(t, filepath.FromSlash("../plain.txt"), filepath.Join(workspace, "reports", "inside-link.txt"))
+
+	for _, export := range []string{"reports/abs-link.txt", "reports/deep-link.txt", "reports/proc-link.txt"} {
+		result := collectOne(t, workspace, export)
+		if len(result.Files) != 0 {
+			t.Errorf("%s: the link was followed, got content %+v", export, result.Files)
+		}
+		if result.Err == nil {
+			t.Errorf("%s: expected an error naming the escaping link, got none (missing=%v)", export, result.Missing)
+		}
+	}
+
+	// A link that stays inside the workspace is not caught by any of this:
+	// a step reads its own links to its own files exactly as before.
+	inside := collectOne(t, workspace, "reports/inside-link.txt")
+	if inside.Err != nil || len(inside.Files) != 1 || string(inside.Files[0].Content) != "plain" {
+		t.Fatalf("a link that stays inside the workspace must still read normally, got %+v", inside)
+	}
+}
+
+// Writing a step's script, or a report the control plane computed, must
+// never be redirected by a link planted at that exact name — the whole point
+// of replaceWorkspaceFile, which both call. Whatever was there, symlink or
+// not, is removed first, so the write always lands in a fresh file.
+func TestReplaceWorkspaceFileNeverWritesThroughAnExistingLink(t *testing.T) {
+	workspace := t.TempDir()
+	outside := t.TempDir()
+	canary := filepath.Join(outside, "canary.txt")
+	if err := os.WriteFile(canary, []byte("untouched"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	symlinkOrSkip(t, canary, filepath.Join(workspace, "victim.sh"))
+
+	root, err := openWorkspaceRoot(workspace)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	if err := replaceWorkspaceFile(root, "victim.sh", []byte("replaced"), 0o644); err != nil {
+		t.Fatalf("replaceWorkspaceFile refused a link planted at the target name: %v", err)
+	}
+
+	if got, err := os.ReadFile(canary); err != nil || string(got) != "untouched" {
+		t.Fatalf("the file outside the workspace was overwritten through the link: %q, %v", got, err)
+	}
+	got, err := os.ReadFile(filepath.Join(workspace, "victim.sh"))
+	if err != nil || string(got) != "replaced" {
+		t.Fatalf("the workspace did not get its own fresh file: %q, %v", got, err)
+	}
+	if info, err := os.Lstat(filepath.Join(workspace, "victim.sh")); err != nil || info.Mode()&os.ModeSymlink != 0 {
+		t.Fatalf("victim.sh is still a symlink after the write: %v, %v", info, err)
+	}
+}
+
+// A symlink inside the workspace, pointing at another file inside it, is
+// replaced the same way: the link is gone afterward, not left pointing at a
+// file that now holds a different step's content.
+func TestReplaceWorkspaceFileReplacesALinkThatStaysInside(t *testing.T) {
+	workspace := t.TempDir()
+	writeMountFile(t, workspace, "shared.txt", "shared")
+	symlinkOrSkip(t, filepath.FromSlash("shared.txt"), filepath.Join(workspace, "mine.sh"))
+
+	root, err := openWorkspaceRoot(workspace)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	if err := replaceWorkspaceFile(root, "mine.sh", []byte("only mine"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if got, err := os.ReadFile(filepath.Join(workspace, "shared.txt")); err != nil || string(got) != "shared" {
+		t.Fatalf("the file the link pointed at must be untouched: %q, %v", got, err)
+	}
+	if got, err := os.ReadFile(filepath.Join(workspace, "mine.sh")); err != nil || string(got) != "only mine" {
+		t.Fatalf("mine.sh did not get its own fresh content: %q, %v", got, err)
+	}
+}
