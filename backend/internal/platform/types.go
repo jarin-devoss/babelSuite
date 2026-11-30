@@ -76,6 +76,7 @@ type ExecutionAgent struct {
 	TLSKey              string              `json:"tlsKey" yaml:"tlsKey"`
 	KubeconfigPath      string              `json:"kubeconfigPath" yaml:"kubeconfigPath"`
 	TargetNamespace     string              `json:"targetNamespace" yaml:"targetNamespace"`
+	AllowedDevices      []string            `json:"allowedDevices,omitempty" yaml:"allowedDevices,omitempty"`
 	ServiceAccountToken string              `json:"serviceAccountToken" yaml:"serviceAccountToken"`
 	APISIXSidecar       APISIXSidecarConfig `json:"apisixSidecar" yaml:"apisixSidecar"`
 }

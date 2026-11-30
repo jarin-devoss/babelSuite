@@ -201,9 +201,10 @@ func (s *Service) backendCatalog() (allowed, excluded []backendBinding, mode str
 			backend = runner.NewLocal(runner.BackendConfig{ID: option.ID, Label: option.Label, Kind: kind})
 		case "kubernetes":
 			backend = runner.NewKubernetes(runner.KubernetesConfig{
-				BackendConfig: runner.BackendConfig{ID: option.ID, Label: option.Label, Kind: kind},
-				Namespace:     agentConfig.TargetNamespace,
-				Kubeconfig:    agentConfig.KubeconfigPath,
+				BackendConfig:  runner.BackendConfig{ID: option.ID, Label: option.Label, Kind: kind},
+				Namespace:      agentConfig.TargetNamespace,
+				Kubeconfig:     agentConfig.KubeconfigPath,
+				AllowedDevices: agentConfig.AllowedDevices,
 			})
 		case "remote":
 			backend = runner.NewRemote(runner.RemoteConfig{

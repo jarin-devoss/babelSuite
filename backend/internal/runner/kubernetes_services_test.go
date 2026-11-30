@@ -37,6 +37,44 @@ func TestKubernetesRunsImagelessStepsWithoutAPod(t *testing.T) {
 	}
 }
 
+// A device outside this backend's allowedDevices is refused before a client
+// is even dialled: the kubeconfig here points nowhere, so reaching for one
+// would fail the test if the check were not first.
+func TestKubernetesRefusesAnUndeclaredDeviceAtBoot(t *testing.T) {
+	t.Parallel()
+
+	k := NewKubernetes(KubernetesConfig{Namespace: "ns", Kubeconfig: "does-not-exist", AllowedDevices: []string{"gpu"}})
+	step := StepSpec{ExecutionID: "run-1", Node: StepNode{
+		ID: "peek", Name: "peek", Kind: "task", Image: "alpine:3.19", Commands: []string{"echo hi"},
+		Devices: []string{"/dev/sda"},
+	}}
+	var lines []logstream.Line
+	err := k.Run(context.Background(), step, func(l logstream.Line) { lines = append(lines, l) })
+	if err == nil {
+		t.Fatal("Run succeeded, want it refused: /dev/sda is not in this backend's allowedDevices")
+	}
+	if !strings.Contains(err.Error(), "/dev/sda") {
+		t.Errorf("error %q does not name the device", err.Error())
+	}
+}
+
+// A device the backend does allow reaches past the device check: it then
+// fails on the unreachable kubeconfig instead, proving the check is not
+// refusing everything.
+func TestKubernetesAllowsADeclaredDeviceToReachTheClient(t *testing.T) {
+	t.Parallel()
+
+	k := NewKubernetes(KubernetesConfig{Namespace: "ns", Kubeconfig: "does-not-exist", AllowedDevices: []string{"gpu"}})
+	step := StepSpec{ExecutionID: "run-1", Node: StepNode{
+		ID: "train", Name: "train", Kind: "task", Image: "alpine:3.19", Commands: []string{"echo hi"},
+		Devices: []string{"gpu"},
+	}}
+	err := k.Run(context.Background(), step, func(logstream.Line) {})
+	if err == nil || strings.Contains(err.Error(), "allowedDevices") {
+		t.Fatalf("Run() = %v, want it to pass the device check and fail on the kubeconfig instead", err)
+	}
+}
+
 func TestKubernetesBuildPodMatchesDocker(t *testing.T) {
 	t.Parallel()
 

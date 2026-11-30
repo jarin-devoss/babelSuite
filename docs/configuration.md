@@ -35,6 +35,7 @@ The backend loads `.env` automatically on startup. A `#` after a space, or at th
 | `HTTP_IDLE_TIMEOUT` | `2m` | Keep-alive idle connection timeout |
 | `TRUSTED_PROXIES` | *(empty)* | Comma-separated CIDR ranges whose `X-Forwarded-*` headers are trusted |
 | `BABELSUITE_LOCAL_MAX_STEPS` | number of CPUs | Steps the **local Docker** backend runs at once. Each backend has its own limit — Kubernetes leaves it to the cluster scheduler, remote agents declare theirs with `AGENT_MAX_JOBS` — so a slow step on one backend never holds back another. See [Agents](agents.md#how-steps-are-scheduled) |
+| `BABELSUITE_LOCAL_DEVICES` | *(empty)* | Comma list of hardware the **local Docker** backend may give a step (`gpu`, `/dev/ttyUSB0`, ...), via [`services.<name>.devices`](profiles.md#servicesnamedevices). A profile is editable by any signed-in user, so a device not listed here is refused at boot rather than passed through. A remote agent has its own such list, [`AGENT_DEVICES`](agents.md#starting-a-remote-agent); this variable does nothing on one |
 
 !!! warning "Use a relative `VITE_API_URL` locally"
     Setting it to an absolute URL such as `http://localhost:8090` makes the
@@ -204,6 +205,7 @@ Each entry in `agents` defines one execution target.
 | `tlsKey` | PEM-encoded TLS private key for remote connections |
 | `kubeconfigPath` | Path to kubeconfig for `kubernetes` type |
 | `targetNamespace` | Kubernetes namespace to dispatch steps into |
+| `allowedDevices` | This `kubernetes` backend's allow list for [`services.<name>.devices`](profiles.md#servicesnamedevices) (`gpu`, `/dev/ttyUSB0`, ...). A device not listed here is refused at boot, before a pod is created. Unset allows none — the local Docker backend and remote agents have the equivalent `BABELSUITE_LOCAL_DEVICES` and `AGENT_DEVICES` instead |
 | `serviceAccountToken` | Kubernetes service account token |
 | `apisixSidecar.image` | APISIX container image used for the mock gateway sidecar |
 | `apisixSidecar.configMountPath` | Path of the **file** APISIX reads its routes from. The suite's generated `apisix.yaml` is bind-mounted onto exactly this path, so it must name a file, not a directory. Default `/usr/local/apisix/conf/apisix.yaml`. |

@@ -36,12 +36,17 @@ type KubernetesConfig struct {
 	BackendConfig
 	Namespace  string
 	Kubeconfig string
+	// AllowedDevices is this backend's allow list for services.<step>.devices
+	// (platform settings: agents[].allowedDevices). A step asking for a device
+	// not in it fails at boot, before any pod is created.
+	AllowedDevices []string
 }
 
 type Kubernetes struct {
-	config    BackendConfig
-	namespace string
-	kubecfg   string
+	config         BackendConfig
+	namespace      string
+	kubecfg        string
+	allowedDevices []string
 
 	// The client is built once per backend instance, rather than re-reading
 	// the kubeconfig for every step.
@@ -61,9 +66,10 @@ type Kubernetes struct {
 func NewKubernetes(config KubernetesConfig) *Kubernetes {
 	backendConfig := normalizeBackendConfig(config.BackendConfig, "kubernetes", "Kubernetes", "kubernetes")
 	return &Kubernetes{
-		config:    backendConfig,
-		namespace: strutil.FirstNonEmpty(config.Namespace, "default"),
-		kubecfg:   config.Kubeconfig,
+		config:         backendConfig,
+		namespace:      strutil.FirstNonEmpty(config.Namespace, "default"),
+		kubecfg:        config.Kubeconfig,
+		allowedDevices: config.AllowedDevices,
 	}
 }
 
@@ -129,17 +135,24 @@ func (k *Kubernetes) Run(ctx context.Context, step StepSpec, emit func(logstream
 		return runSimulatedStep(ctx, step, emitLine, snapshotLogs)
 	}
 
-	client, err := k.newClient()
-	if err != nil {
-		return fmt.Errorf("kubernetes client unavailable: %w", err)
-	}
-
 	img := step.Node.Image
 	if img == "" {
 		img = resolveStepImage(step)
 	}
 	if img == "" {
 		return fmt.Errorf("no image configured for step %q", step.Node.Name)
+	}
+
+	if len(step.Node.Devices) > 0 {
+		if err := checkDevicesAllowed(step.Node.Name, step.Node.Devices, k.allowedDevices, "this backend's allowedDevices"); err != nil {
+			emitLine(line(step, "error", fmt.Sprintf("[%s] %s", step.Node.Name, err.Error())))
+			return err
+		}
+	}
+
+	client, err := k.newClient()
+	if err != nil {
+		return fmt.Errorf("kubernetes client unavailable: %w", err)
 	}
 
 	emitLine(line(step, "info", fmt.Sprintf("[%s] Scheduler reserved an execution slot in namespace %s.", step.Node.Name, k.namespace)))
