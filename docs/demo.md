@@ -27,16 +27,19 @@ it — the example suites, modules and Lua plugins.
 ## Setup
 
 ```bash
-# 1. infrastructure
+# 1. settings, at the repo root: compose reads .env, so it comes first
+cp .env.example .env
+
+# 2. infrastructure
 cd demo
 docker compose --env-file ../.env up -d
 
-# 2. settings + example content  (safe to re-run)
+# 3. example content  (safe to re-run)
 cd ..
-cp .env.example .env    # at the repo root
+python -m pip install pyyaml
 python demo/bootstrap.py   # fills in JWT_SECRET, loads the examples
 
-# 3. the app
+# 4. the app
 cd backend  && go run ./cmd/server             # http://localhost:8090
 cd frontend && npm install && npm run dev      # http://localhost:5173
 ```
@@ -127,7 +130,7 @@ All overridable in the repo-root `.env`, which compose reads via
 
 | Variable | Default |
 |----------|---------|
-| `DEMO_MONGO_PORT` | `27017` |
+| `DEMO_MONGO_PORT` | `27017` (if a MongoDB already runs on this computer, set it to another port **and** `MONGO_URI` to match: the local one wins for `localhost`) |
 | `DEMO_REDIS_PORT` | `6379` |
 | `DEMO_ZOT_PORT` | `5000` |
 

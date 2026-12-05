@@ -50,7 +50,7 @@ services:
   # The catalog reads suites and modules from here. push-to-zot.py uploads each
   # examples/oci-suites/<name> as an OCI artifact.
   zot:
-    image: ghcr.io/project-zot/zot-linux-amd64:${DEMO_ZOT_TAG:-latest}
+    image: ghcr.io/project-zot/zot-linux-${DEMO_ZOT_ARCH:-amd64}:${DEMO_ZOT_TAG:-v2.1.23}
     container_name: babelsuite-demo-zot
     restart: unless-stopped
     ports:
@@ -64,7 +64,7 @@ services:
   # Optional: a collector so the runner.run spans and runner.plugin.* attributes
   # have somewhere to land. Start it with --profile telemetry.
   otel-collector:
-    image: otel/opentelemetry-collector-contrib:${DEMO_OTEL_TAG:-latest}
+    image: otel/opentelemetry-collector-contrib:${DEMO_OTEL_TAG:-0.116.1}
     container_name: babelsuite-demo-otel
     profiles: ["telemetry"]
     restart: unless-stopped

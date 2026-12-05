@@ -74,6 +74,13 @@ def wait_for_registry(url: str, timeout: float) -> bool:
             last = type(exc).__name__
         time.sleep(2)
     print(f"registry at {url} did not answer within {timeout:.0f}s (last: {last})", file=sys.stderr)
+    if ":5000" in url:
+        print(
+            "Something else may be using port 5000. On macOS that is usually AirPlay Receiver:\n"
+            "turn it off in System Settings > General > AirDrop & Handoff. Every example pins\n"
+            "localhost:5000, so the registry cannot move to another port.",
+            file=sys.stderr,
+        )
     return False
 
 
@@ -82,6 +89,23 @@ def run(label: str, argv: list[str]) -> bool:
     result = subprocess.run([sys.executable, *argv], cwd=REPO_ROOT)
     if result.returncode != 0:
         print(f"! {label} failed (exit {result.returncode})", file=sys.stderr)
+        return False
+    return True
+
+
+def require_pyyaml() -> bool:
+    """push-to-zot.py and install-plugins.py import yaml; say so here, once, before they fail."""
+    try:
+        import yaml  # noqa: F401
+    except ImportError:
+        print(
+            "PyYAML is not installed for this Python. Run:\n"
+            f"  {sys.executable} -m pip install pyyaml\n"
+            "(pip says 'externally-managed-environment'? Use a virtual environment:\n"
+            "  python3 -m venv .venv && .venv/bin/pip install pyyaml && .venv/bin/python demo/bootstrap.py\n"
+            " or skip Python: cd demo && docker compose --env-file ../.env --profile seed run --rm seed)",
+            file=sys.stderr,
+        )
         return False
     return True
 
@@ -108,6 +132,9 @@ def main() -> int:
     print(f"settings: {args.settings}")
 
     ensure_jwt_secret(REPO_ROOT / ".env")
+
+    if not require_pyyaml():
+        return 1
 
     if not args.skip_suites:
         if not wait_for_registry(args.registry, args.wait):

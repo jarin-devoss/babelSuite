@@ -248,6 +248,38 @@ func TestExampleAndModuleImagesArePinned(t *testing.T) {
 	}
 }
 
+var composeImage = regexp.MustCompile(`(?m)^\s*image:\s*(\S+)`)
+
+// The demo's images are pinned too: a demo that worked yesterday must not change
+// under someone today. A tag may be a ${VARIABLE:-default}; the default is checked.
+func TestDemoImagesArePinned(t *testing.T) {
+	data, err := os.ReadFile("../../../demo/docker-compose.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	checked := 0
+	for _, match := range composeImage.FindAllStringSubmatch(string(data), -1) {
+		image := match[1]
+		checked++
+		name := image[strings.LastIndex(image, "/")+1:]
+		colon := strings.LastIndex(name, ":")
+		if colon < 0 {
+			t.Errorf("demo/docker-compose.yml names the image %q with no tag", image)
+			continue
+		}
+		tag := name[colon+1:]
+		if open := strings.Index(tag, ":-"); open >= 0 {
+			tag = strings.TrimSuffix(tag[open+2:], "}")
+		}
+		if tag == "" || tag == "latest" {
+			t.Errorf("demo/docker-compose.yml names the image %q with no pinned tag", image)
+		}
+	}
+	if checked < 4 {
+		t.Fatalf("found %d images in the demo's compose file; the scan is broken", checked)
+	}
+}
+
 // The examples are written by hand, so none says it is generated: a header that
 // says "DO NOT EDIT" on a file people edit sends the next reader to the wrong place.
 func TestExampleMocksDoNotClaimToBeGenerated(t *testing.T) {
