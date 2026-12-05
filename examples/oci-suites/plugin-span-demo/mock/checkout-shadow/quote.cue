@@ -21,8 +21,10 @@ examples: {
         currency: "USD"
         items:    3
         // Differs on both sides by design, so ignore_fields has something to
-        // suppress and the diff count stays at 1.
-        trace:    "shadow-1"
+        // suppress and the diff count stays at 1. Generated fresh on every
+        // request, which is a truer test of ignore_fields than two fixed
+        // strings would be.
+        trace: string @gen(kind="string", prefix="shadow-", length=8)
       }
     }
   }

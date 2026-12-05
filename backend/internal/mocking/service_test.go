@@ -40,11 +40,12 @@ func TestPaymentMockPersistsStateAcrossOperations(t *testing.T) {
 	if createResult.Status != 201 {
 		t.Fatalf("expected create status 201, got %d", createResult.Status)
 	}
+	paymentID := createdPaymentID(t, createResult.Body)
 
-	getReq := httptest.NewRequest("GET", "/mocks/rest/payment-suite/payment-gateway/payments/pay_1043", nil)
+	getReq := httptest.NewRequest("GET", "/mocks/rest/payment-suite/payment-gateway/payments/"+paymentID, nil)
 	getReq.Header.Set("X-Request-Id", "req-100")
 
-	getResult, err := service.InvokeREST(context.Background(), "payment-suite", "payment-gateway", "/payments/pay_1043", getReq)
+	getResult, err := service.InvokeREST(context.Background(), "payment-suite", "payment-gateway", "/payments/"+paymentID, getReq)
 	if err != nil {
 		t.Fatalf("InvokeREST(get): %v", err)
 	}
@@ -63,6 +64,19 @@ func TestPaymentMockPersistsStateAcrossOperations(t *testing.T) {
 	}
 }
 
+// createdPaymentID reads the id the create-charge mock generated, since it is
+// now @gen'd fresh on every call rather than fixed.
+func createdPaymentID(t *testing.T, body []byte) string {
+	t.Helper()
+	var decoded struct {
+		PaymentID string `json:"paymentId"`
+	}
+	if err := json.Unmarshal(body, &decoded); err != nil || decoded.PaymentID == "" {
+		t.Fatalf("no paymentId in create response: %v\n%s", err, body)
+	}
+	return decoded.PaymentID
+}
+
 func TestResetSuiteStateClearsPersistedMockState(t *testing.T) {
 	service := NewService(suites.NewWorkspaceService())
 
@@ -77,13 +91,14 @@ func TestResetSuiteStateClearsPersistedMockState(t *testing.T) {
 	if createResult.Status != 201 {
 		t.Fatalf("expected create status 201, got %d", createResult.Status)
 	}
+	paymentID := createdPaymentID(t, createResult.Body)
 
 	if err := service.ResetSuiteState(context.Background(), "payment-suite"); err != nil {
 		t.Fatalf("ResetSuiteState: %v", err)
 	}
 
-	getReq := httptest.NewRequest("GET", "/mocks/rest/payment-suite/payment-gateway/payments/pay_1043", nil)
-	getResult, err := service.InvokeREST(context.Background(), "payment-suite", "payment-gateway", "/payments/pay_1043", getReq)
+	getReq := httptest.NewRequest("GET", "/mocks/rest/payment-suite/payment-gateway/payments/"+paymentID, nil)
+	getResult, err := service.InvokeREST(context.Background(), "payment-suite", "payment-gateway", "/payments/"+paymentID, getReq)
 	if err != nil {
 		t.Fatalf("InvokeREST(get): %v", err)
 	}

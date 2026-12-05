@@ -20,7 +20,7 @@ examples: {
       status: "200"
       mediaType: "application/json"
       body: {
-        id:     "chatcmpl-mock"
+        id:     string @gen(kind="string", prefix="chatcmpl-", length=24)
         object: "chat.completion"
         model:  "babelsuite-mock"
         // The verdicts are deliberately 2 yes / 1 no, so the plugin scores
