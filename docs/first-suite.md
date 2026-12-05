@@ -22,21 +22,17 @@ The paths below are inside `my-suites/hello-api`.
 `metadata.yaml`:
 
 ```yaml
-kind: OCIExampleSuite
-metadata:
-  id: hello-api
-  title: Hello API
-spec:
-  repository: localhost:5000/tutorial/hello-api
-  owner: You
-  version: v1.0.0
-  tags:
-    - v1.0.0
-    - latest
-  description: A greeting service, the weather mock it calls, and a test that reads a JUnit report.
+babelsuite: suite/v1
+id: hello-api
+title: Hello API
+repository: localhost:5000/tutorial/hello-api
+owner: You
+version: v1.0.0
+tags: [v1.0.0, latest]
+description: A greeting service, the weather mock it calls, and a test that reads a JUnit report.
 ```
 
-`repository` is where the suite is published: the local registry the quick start runs.
+The first line, `babelsuite: suite/v1`, is required. `repository` is where the suite is published: the local registry the quick start runs. [Suite Authoring](suite-authoring.md#metadatayaml) lists every key.
 
 ## 2. The topology
 

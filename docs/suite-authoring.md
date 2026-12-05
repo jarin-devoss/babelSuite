@@ -49,9 +49,33 @@ my-suite/
 | `suite.star` | Yes | Topology entrypoint |
 | `pre-hook.star` | No | Readiness gate that runs before `suite.star` |
 | `README.md` | No | Title and description |
-| `metadata.yaml` | No | Suite labels, tags, and metadata |
+| `metadata.yaml` | To publish | Who the suite is and where it is published |
 | `dependencies.yaml` | No | Nested suite dependency manifest |
 | `dependencies.lock.yaml` | No | Resolved dependency lock file |
+
+### metadata.yaml
+
+```yaml
+babelsuite: suite/v1
+id: plugin-span-demo
+title: Plugin Span Demo
+repository: localhost:5000/qa/plugin-span-demo
+owner: Platform Engineering
+version: v1.0.0
+tags: [v1.0.0, latest]
+description: Two plugin steps that report span attributes from their Lua response.
+```
+
+| Key | Meaning |
+|---|---|
+| `babelsuite` | **Required, and first.** The file's version, `suite/v1` (a module's `module.yaml` starts `module/v1`) |
+| `id` | **Required.** The suite's name |
+| `repository` | **Required.** Where the suite is published, such as `localhost:5000/team/name` |
+| `tags` | **Required.** The tags it is published under |
+| `title`, `owner`, `version`, `description` | Shown for the suite in the catalog |
+| `labels` | Optional labels, a map of text to text |
+
+The file is read strictly: a file that does not start with `babelsuite: suite/v1`, misses a required key, or carries a key not in the table is an error naming the file.
 
 ## Recognized Folders
 

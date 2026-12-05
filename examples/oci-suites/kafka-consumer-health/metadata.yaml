@@ -1,12 +1,8 @@
-kind: OCIExampleSuite
-metadata:
-  id: kafka-consumer-health
-  title: Kafka Consumer Health
-spec:
-  repository: localhost:5000/qa/kafka-consumer-health
-  owner: Platform Engineering
-  version: v1.0.0
-  tags:
-    - v1.0.0
-    - latest
-  description: "A real Kafka broker, a producer and a consumer group, with the lag read through a REST proxy by the kafka-checks module (which loads the consumer-lag plugin). The lagging profile leaves a lag the check must catch."
+babelsuite: suite/v1
+id: kafka-consumer-health
+title: Kafka Consumer Health
+repository: localhost:5000/qa/kafka-consumer-health
+owner: Platform Engineering
+version: v1.0.0
+tags: [v1.0.0, latest]
+description: A real Kafka broker, a producer and a consumer group, with the lag read through a REST proxy by the kafka-checks module (which loads the consumer-lag plugin). The lagging profile leaves a lag the check must catch.

@@ -12,7 +12,6 @@ import (
 
 	"github.com/babelsuite/babelsuite/internal/profiles"
 	"github.com/babelsuite/babelsuite/internal/suites"
-	"gopkg.in/yaml.v3"
 )
 
 // servicesSuite is a suite whose one profile is yaml.
@@ -217,21 +216,13 @@ func exampleCatalog(t *testing.T) []suites.Definition {
 		if err != nil {
 			t.Fatal(err)
 		}
-		var metadata struct {
-			Spec struct {
-				Repository string `yaml:"repository"`
-				Version    string `yaml:"version"`
-			} `yaml:"spec"`
+		metadata, err := suites.ParseSuiteFile("metadata.yaml", string(data))
+		if err != nil {
+			t.Fatal(err)
 		}
-		if err := yaml.Unmarshal(data, &metadata); err != nil {
-			t.Fatalf("%s: metadata.yaml: %v", catalog[index].ID, err)
-		}
-		if metadata.Spec.Repository == "" {
-			t.Fatalf("%s: metadata.yaml names no repository", catalog[index].ID)
-		}
-		catalog[index].Repository = metadata.Spec.Repository
-		if metadata.Spec.Version != "" {
-			catalog[index].Version = metadata.Spec.Version
+		catalog[index].Repository = metadata.Repository
+		if metadata.Version != "" {
+			catalog[index].Version = metadata.Version
 		}
 	}
 	return catalog

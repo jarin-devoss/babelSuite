@@ -219,26 +219,19 @@ func applyOCIMetadata(def *suites.Definition, files map[string]string) {
 	if !ok || content == "" {
 		return
 	}
-	var doc struct {
-		Metadata struct {
-			Title string `yaml:"title"`
-		} `yaml:"metadata"`
-		Spec struct {
-			Description string `yaml:"description"`
-			Owner       string `yaml:"owner"`
-		} `yaml:"spec"`
-	}
-	if err := yaml.Unmarshal([]byte(content), &doc); err != nil {
+	doc, err := suites.ParseSuiteFile("metadata.yaml", content)
+	if err != nil {
+		slog.Error("a suite's metadata.yaml could not be read, so its title and owner are not taken from it", "suite", def.ID, "error", err)
 		return
 	}
-	if t := strings.TrimSpace(doc.Metadata.Title); t != "" {
-		def.Title = t
+	if doc.Title != "" {
+		def.Title = doc.Title
 	}
-	if d := strings.TrimSpace(doc.Spec.Description); d != "" {
-		def.Description = d
+	if doc.Description != "" {
+		def.Description = doc.Description
 	}
-	if o := strings.TrimSpace(doc.Spec.Owner); o != "" {
-		def.Owner = o
+	if doc.Owner != "" {
+		def.Owner = doc.Owner
 	}
 }
 
