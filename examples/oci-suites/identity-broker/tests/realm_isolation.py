@@ -3,7 +3,6 @@ import os
 import sys
 import urllib.error
 import urllib.request
-from xml.sax.saxutils import escape
 
 API = os.environ.get("API_URL", "http://broker-api:8080")
 cases = []
@@ -39,19 +38,18 @@ def check(name, fn):
 
 
 def finish(path, suite):
-    """Writes the JUnit report for the checks that ran, and exits non-zero if one failed."""
+    """Writes the CTRF report for the checks that ran, and exits non-zero if one failed."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
     failed = [case for case in cases if case[1]]
-    lines = ['<?xml version="1.0" encoding="UTF-8"?>',
-             '<testsuite name="%s" tests="%d" failures="%d" errors="0" skipped="0">' % (escape(suite), len(cases), len(failed))]
-    for name, error in cases:
-        if error:
-            lines.append('<testcase classname="%s" name="%s"><failure message="%s"/></testcase>' % (escape(suite), escape(name), escape(error, {'"': "&quot;"})))
-        else:
-            lines.append('<testcase classname="%s" name="%s"/>' % (escape(suite), escape(name)))
-    lines.append("</testsuite>")
+    report = {"results": {
+        "tool": {"name": suite},
+        "summary": {"tests": len(cases), "passed": len(cases) - len(failed), "failed": len(failed),
+                    "pending": 0, "skipped": 0, "other": 0, "start": 0, "stop": 0},
+        "tests": [{"name": name, "status": "failed" if error else "passed", "duration": 0, "message": error or ""}
+                  for name, error in cases],
+    }}
     with open(path, "w", encoding="utf-8") as handle:
-        handle.write("\n".join(lines))
+        json.dump(report, handle)
     sys.exit(1 if failed else 0)
 
 
@@ -104,4 +102,4 @@ def a_realm_you_do_not_belong_to_cannot_be_signed_in():
 check(REALM + ": own claims are readable", own_claims_are_readable)
 check(REALM + ": other realms' claims are denied", other_realms_are_denied)
 check(REALM + ": an unknown realm cannot be signed in to", a_realm_you_do_not_belong_to_cannot_be_signed_in)
-finish("reports/%s-isolation.xml" % REALM, "realm-isolation-" + REALM)
+finish("reports/%s-isolation.json" % REALM, "realm-isolation-" + REALM)

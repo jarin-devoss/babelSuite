@@ -329,6 +329,46 @@ func TestStepPassesWithAGoodReport(t *testing.T) {
 	}
 }
 
+// The reports the example suites write: results.summary and one entry per test,
+// a passed test with an empty message.
+const (
+	ctrfFiveTwoFailed = `{"results":{"tool":{"name":"x"},"summary":{"tests":5,"passed":3,"failed":2,"pending":0,"skipped":0,"other":0,"start":0,"stop":0},` +
+		`"tests":[{"name":"a","status":"passed","duration":0,"message":""},{"name":"b","status":"passed","duration":0,"message":""},` +
+		`{"name":"c","status":"passed","duration":0,"message":""},{"name":"d","status":"failed","duration":0,"message":"boom"},` +
+		`{"name":"e","status":"failed","duration":0,"message":"bang"}]}}`
+	ctrfTwoPassed = `{"results":{"tool":{"name":"x"},"summary":{"tests":2,"passed":2,"failed":0,"pending":0,"skipped":0,"other":0,"start":0,"stop":0},` +
+		`"tests":[{"name":"a","status":"passed","duration":0,"message":""},{"name":"b","status":"passed","duration":0,"message":""}]}}`
+)
+
+func ctrfExport(path string) suites.ArtifactExport {
+	return suites.ArtifactExport{Path: path, Name: "api-tests", On: "always", Format: "ctrf"}
+}
+
+// A CTRF report decides its step as a JUnit one does: the backend here reports
+// success, as a test command that exited 0 does, and the report still fails it.
+func TestStepFailsWhenItsCTRFReportListsFailures(t *testing.T) {
+	t.Parallel()
+	err := runReportStep(t, ctrfExport("r.json"), foundFile("r.json", ctrfFiveTwoFailed)["r.json"])
+	if err == nil || !strings.Contains(err.Error(), "2 of 5 tests failed") {
+		t.Fatalf("expected the step to fail on its CTRF report, got %v", err)
+	}
+}
+
+func TestStepPassesWithAGoodCTRFReport(t *testing.T) {
+	t.Parallel()
+	if err := runReportStep(t, ctrfExport("r.json"), foundFile("r.json", ctrfTwoPassed)["r.json"]); err != nil {
+		t.Fatalf("expected the step to pass, got %v", err)
+	}
+}
+
+func TestStepFailsWhenItsCTRFReportIsMissing(t *testing.T) {
+	t.Parallel()
+	err := runReportStep(t, ctrfExport("r.json"), runner.ArtifactResult{Export: "r.json", Missing: true})
+	if err == nil || !strings.Contains(err.Error(), "was not produced") {
+		t.Fatalf("expected the step to fail on its missing CTRF report, got %v", err)
+	}
+}
+
 func TestStepPassesWhenAMissingReportIsNotEnforced(t *testing.T) {
 	t.Parallel()
 	export := junitExport("r.xml")

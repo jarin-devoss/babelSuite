@@ -71,7 +71,7 @@ fleet_smoke = test.run(
     after        = phase_nodes,
     fail_on_logs = ["PLANNER_REFUSED", "Traceback"],
 ) \
-  .export("reports/fleet-junit.xml", name="fleet-smoke", format="junit", on="always")
+  .export("reports/fleet-smoke.json", name="fleet-smoke", format="ctrf", on="always")
 
 # ── per-region acceptance tests ───────────────────────────────────────────────
 for region in REGIONS:
@@ -82,7 +82,7 @@ for region in REGIONS:
         after   = [fleet_smoke],
         env     = {"REGION": region},
     ) \
-      .export("reports/acceptance-" + region + ".xml", name="acceptance-" + region, format="junit", on="always")
+      .export("reports/acceptance-" + region + ".json", name="acceptance-" + region, format="ctrf", on="always")
 
 # ── geo-fence audit: no route enters the restricted zone ─────────────────────
 test.run(
@@ -93,7 +93,7 @@ test.run(
     env          = {"REGIONS": ",".join(REGIONS)},
     fail_on_logs = ["BOUNDARY_VIOLATION"],
 ) \
-  .export("reports/geo-fence-audit.xml", name="geo-fence-audit", format="junit", on="always")
+  .export("reports/geo-fence-audit.json", name="geo-fence-audit", format="ctrf", on="always")
 
 # ── degraded dependencies: the planner and telemetry refuse something ────────
 test.run(
@@ -102,4 +102,4 @@ test.run(
     image   = PYTHON,
     after   = [fleet_smoke],
 ) \
-  .export("reports/route-degradation.xml", name="route-degradation", format="junit", on="always")
+  .export("reports/route-degradation.json", name="route-degradation", format="ctrf", on="always")
