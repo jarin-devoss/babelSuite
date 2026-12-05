@@ -50,6 +50,7 @@ They are ordered from the simplest to the most composed. Two profiles are *meant
 | `fail_on_logs=` | payment-suite, identity-broker, soap-claims-hub, fleet-control-room, storefront-browser-lab |
 | `reset_mocks=`, profile `extendsId` | payment-suite |
 | `secretRefs` | identity-broker |
+| A mock answer that generates a new value per request (`@gen`) | returns-control-plane, soap-claims-hub, payment-suite, identity-broker (body and a header), plugin-span-demo, ai-skill-eval |
 | `services.<step>.env` | identity-broker, notification-hub, kafka-consumer-health |
 | `.export()` with `format="junit"` | every suite with tests |
 | `.export()` with `format="cobertura"` | payment-suite |

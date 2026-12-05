@@ -32,7 +32,7 @@ examples: {
       }
       body: {
         status: "authorized"
-        paymentId: "pay_1043"
+        paymentId: string @gen(kind="int", prefix="pay_", min=1000, max=9999)
         processor: "stripe-mock"
       }
     }
@@ -59,7 +59,7 @@ examples: {
       }
       body: {
         status: "pending_review"
-        paymentId: "pay_2048"
+        paymentId: string @gen(kind="int", prefix="pay_", min=1000, max=9999)
         reason: "fraud-score-threshold"
       }
     }

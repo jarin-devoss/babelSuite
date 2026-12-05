@@ -24,7 +24,7 @@ examples: {
       status: "200"
       mediaType: "application/json"
       body: {
-        id:     "chatcmpl-router"
+        id:     string @gen(kind="string", prefix="chatcmpl-", length=24)
         object: "chat.completion"
         model:  "router-mock"
         choices: [{
@@ -69,7 +69,7 @@ examples: {
       status: "200"
       mediaType: "application/json"
       body: {
-        id:     "chatcmpl-planner"
+        id:     string @gen(kind="string", prefix="chatcmpl-", length=24)
         object: "chat.completion"
         model:  "planner-mock"
         choices: [{

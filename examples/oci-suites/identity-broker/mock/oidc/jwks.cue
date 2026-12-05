@@ -24,12 +24,12 @@ examples: {
       status: "200"
       mediaType: "application/json"
       headers: {
-        "set-cookie": "bs_session=abc123"
+        "set-cookie": string @gen(kind="string", prefix="bs_session=", length=16)
       }
       body: {
         provider: "oidc"
         redirect: "https://oidc-mock.internal/authorize"
-        sessionId: "sess_9001"
+        sessionId: string @gen(kind="string", prefix="sess_", length=16)
       }
     }
   }
@@ -52,7 +52,7 @@ examples: {
       body: {
         provider: "saml"
         redirect: "https://saml-mock.internal/login"
-        sessionId: "sess_9021"
+        sessionId: string @gen(kind="string", prefix="sess_", length=16)
       }
     }
   }
@@ -75,7 +75,7 @@ examples: {
       body: {
         provider: "ldap"
         redirect: ""
-        sessionId: "sess_9031"
+        sessionId: string @gen(kind="string", prefix="sess_", length=16)
       }
     }
   }
