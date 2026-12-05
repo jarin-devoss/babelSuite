@@ -14,7 +14,7 @@ You need the [quick start](getting-started.md#quick-start) running. The finished
 
 ```bash
 mkdir -p my-suites/hello-api && cd my-suites/hello-api
-mkdir -p api mock/weather-mock tasks tests profiles
+mkdir -p api/openapi mock/weather-mock tasks tests profiles
 ```
 
 The paths below are inside `my-suites/hello-api`.
@@ -75,7 +75,7 @@ Each call is a step. `after=` orders them; `file=` names a script in `tasks/` or
 
 The service calls a weather API you do not have. Describe it with a contract:
 
-`api/weather.yaml`:
+`api/openapi/weather.yaml`:
 
 ```yaml
 openapi: 3.1.0
@@ -102,53 +102,57 @@ paths:
 
 and give it answers. `dispatch` picks the answer by the request:
 
-`mock/weather-mock/forecast.cue`:
+`mock/weather-mock/get-forecast.cue`:
 
 ```cue
-"$schema": "https://schemas.babelsuite.dev/mock-exchange-source-v1.json"
-suite: "hello-api"
-artifact: "mock/weather-mock/forecast.cue"
-operationId: "get-forecast"
-adapter: "rest"
-dispatcher: "apisix"
-contractPath: "api/weather.yaml#/paths/~1forecast/get"
-resolverUrl: "/internal/mock-data/hello-api/weather-mock/get-forecast"
-runtimeUrl: "/mocks/rest/hello-api/weather-mock/forecast"
+$schema:      "https://schemas.babelsuite.dev/mock-exchange-source-v1.json"
+suite:        "hello-api"
+artifact:     "mock/weather-mock/get-forecast.cue"
+operationId:  "get-forecast"
+adapter:      "rest"
+dispatcher:   "apisix"
+contractPath: "api/openapi/weather.yaml#/paths/~1forecast/get"
+resolverUrl:  "/internal/mock-data/hello-api/weather-mock/get-forecast"
+runtimeUrl:   "/mocks/rest/hello-api/weather-mock/forecast"
 examples: {
-  "rain": {
-    dispatch: [{"from":"query","param":"city","value":"london"}]
-    requestSchema: {}
-    responseSchema: {
-      status: "200"
-      mediaType: "application/json"
-      body: {
-        forecast: "rain"
-      }
-    }
-  }
-  "sun": {
-    dispatch: [{"from":"query","param":"city","value":"cairo"}]
-    requestSchema: {}
-    responseSchema: {
-      status: "200"
-      mediaType: "application/json"
-      body: {
-        forecast: "sun"
-      }
-    }
-  }
+	rain: {
+		dispatch: [{
+			from:  "query"
+			param: "city"
+			value: "london"
+		}]
+		requestSchema: {}
+		responseSchema: {
+			status:    "200"
+			mediaType: "application/json"
+			body: forecast: "rain"
+		}
+	}
+	sun: {
+		dispatch: [{
+			from:  "query"
+			param: "city"
+			value: "cairo"
+		}]
+		requestSchema: {}
+		responseSchema: {
+			status:    "200"
+			mediaType: "application/json"
+			body: forecast: "sun"
+		}
+	}
 }
 ```
 
-`mock/weather-mock/forecast.metadata.yaml`:
+`mock/weather-mock/get-forecast.metadata.yaml`:
 
 ```yaml
-# How one mocked call answers. The answers are in forecast.cue.
+# How one mocked call answers. The answers are in get-forecast.cue.
 babelsuite: mock/v1
 call: get-forecast
 service: weather-mock
 speaks: rest
-answers: forecast.cue
+answers: get-forecast.cue
 runtimeUrl: /mocks/rest/hello-api/weather-mock/forecast
 otherwise:
   mode: static

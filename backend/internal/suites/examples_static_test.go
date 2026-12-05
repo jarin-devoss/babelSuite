@@ -145,36 +145,32 @@ func TestExampleReportsAreNotHardCoded(t *testing.T) {
 // Every file of an example suite is used: by suite.star (a file=, a plan=, a
 // service file), by a mock, by the contract a mock names, by a profile, or by
 // another file that is. A file nothing names is dead weight a reader trusts.
+// A file's own text is no reference to it, and nothing under mock/ is exempt but
+// the rules files, which are the mocks themselves (a .cue must be named by one).
 func TestExampleFilesAreAllReferenced(t *testing.T) {
 	alwaysUsed := map[string]bool{"suite.star": true, "metadata.yaml": true, "README.md": true, "dependencies.yaml": true, "pre-hook.star": true}
 	for _, suite := range exampleSuiteDirs(t) {
 		files := exampleFiles(t, suite)
-		var everything strings.Builder
-		for name, text := range files {
-			if strings.HasPrefix(name, "profiles/") || name == "README.md" {
-				continue
-			}
-			everything.WriteString(text)
-			everything.WriteString("\n")
-		}
-		corpus := everything.String()
 		for name := range files {
 			switch {
 			case alwaysUsed[name], strings.HasPrefix(name, "profiles/"):
 				continue
-			case strings.HasPrefix(name, "mock/"):
-				// A mock's example and its metadata name each other (sourceArtifact).
-				if strings.HasSuffix(name, ".metadata.yaml") || strings.HasSuffix(name, ".cue") {
+			case strings.HasPrefix(name, "mock/") && strings.HasSuffix(name, ".metadata.yaml"):
+				continue
+			}
+			// What the other files say, not what this one says of itself.
+			var others strings.Builder
+			for other, text := range files {
+				if other == name || strings.HasPrefix(other, "profiles/") || other == "README.md" {
 					continue
 				}
-			case strings.HasPrefix(name, "api/"):
+				others.WriteString(text)
+				others.WriteString("\n")
+			}
+			corpus := others.String()
+			if strings.HasPrefix(name, "api/") && strings.Contains(corpus, filepath.ToSlash(name)) {
 				// A contract is named by a mock's contractPath.
-				if strings.Contains(corpus, filepath.ToSlash(name)) {
-					continue
-				}
-				if suite == "soap-claims-hub" && strings.HasSuffix(name, ".wsdl") {
-					continue
-				}
+				continue
 			}
 			if strings.Contains(corpus, filepath.Base(name)) {
 				continue

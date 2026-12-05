@@ -385,6 +385,18 @@ func TestAnAnswerThatDoesNotFitTheResponseMessageIsAnInternalErrorNamingIt(t *te
 	}
 }
 
+func TestAnAnswerWithAFieldTheResponseMessageLacksIsAnInternalErrorNamingTheFieldNotAnEmptyField(t *testing.T) {
+	r := newRig(t)
+	r.engine.answer = func(engineCall) (*mocking.Result, error) {
+		return &mocking.Result{Status: 200, Body: []byte(`{"id":"q-1","centz":42}`)}, nil
+	}
+	in, out := r.request("/demo.v1.Pricing/QuoteRefund", "o-1")
+	err := r.conn.Invoke(r.good(), "/demo.v1.Pricing/QuoteRefund", in, out)
+	if code(err) != codes.Internal || !strings.Contains(err.Error(), "centz") || !strings.Contains(err.Error(), "demo.v1.Quote") {
+		t.Fatalf("got %v, want Internal naming the field centz and demo.v1.Quote", err)
+	}
+}
+
 func TestReflectionListsTheMockedServicesAndDescribesThem(t *testing.T) {
 	r := newRig(t)
 	stream, err := rpb.NewServerReflectionClient(r.conn).ServerReflectionInfo(r.good())

@@ -1,0 +1,16 @@
+# How one mocked call answers. The answers are in send-sms.cue.
+babelsuite: mock/v1
+call: send-sms
+service: channel-providers
+speaks: rest
+answers: send-sms.cue
+runtimeUrl: /mocks/rest/notification-hub/channel-providers/sms/send
+otherwise:
+  mode: static
+  status: '200'
+  mediaType: application/json
+  body: |-
+    {
+      "accepted": true,
+      "providerMessageId": "sms-msg-1"
+    }

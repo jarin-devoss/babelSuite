@@ -1,0 +1,7 @@
+# How one mocked call answers. The answers are in begin-login.cue.
+babelsuite: mock/v1
+call: begin-login
+service: broker-api
+speaks: rest
+answers: begin-login.cue
+runtimeUrl: /mocks/rest/identity-broker/broker-api/sessions/login?provider=oidc

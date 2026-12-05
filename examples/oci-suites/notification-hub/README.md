@@ -36,7 +36,7 @@ The retry policy is `notify-api`'s alone (`services.notify-api.env`). The rate l
 | `suite.star` | The topology, with the two imported suites. |
 | `dependencies.yaml` | Where the imported suites come from. |
 | `tasks/notify_api.py` | The notification service. |
-| `api/channels.yaml` | The providers' contract. |
+| `api/openapi/channels.yaml` | The providers' contract. |
 | `mock/<channel>/` | A mock per channel; `fail@example.test` is refused. |
 | `tests/` | Smoke, template, dead-letter, rate-limit and payment-event tests. |
 

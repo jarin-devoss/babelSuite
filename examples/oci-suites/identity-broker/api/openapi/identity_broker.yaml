@@ -1,13 +1,13 @@
 openapi: 3.1.0
 info:
-  title: Identity Broker
+  title: Identity Sessions
   version: v3.0.2
 servers:
   - url: https://identity-broker.mock.internal
 paths:
   /sessions/login:
     post:
-      operationId: begin_login
+      operationId: begin-login
       summary: Start an identity-broker login transaction.
       responses:
         "200":

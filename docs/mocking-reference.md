@@ -111,6 +111,8 @@ This supports behaviors like create-update-delete flows, sequence state, and req
 
 ## Exchange Example Fields
 
+These are the fields the server returns for an example. In the answers file ([Mocking](mocking.md#the-answers-file)) the same things are written as `dispatch` (the `when` conditions), `requestSchema` and `responseSchema`.
+
 Each exchange example can include:
 
 - `name`
@@ -187,10 +189,14 @@ body: {
 
 | Parameter | Description |
 |-----------|-------------|
-| `kind` | What to generate — `uuid`, `timestamp`, `int`, or `string` |
+| `kind` | What to generate — `uuid`, `timestamp`, `int`, `string`, `pick` or `boolean` |
 | `prefix` | String prepended to the generated value (e.g. `"ret_"` → `"ret_4821"`) |
 | `min` | Minimum value for `kind="int"` |
 | `max` | Maximum value for `kind="int"` |
+| `suffix` | String appended to the generated value |
+| `length` | Length of a `kind="string"` value (12 when missing) |
+| `layout` | Time layout of a `kind="timestamp"` value (RFC 3339 when missing) |
+| `options` | The values `kind="pick"` chooses from |
 
 **Supported kinds:**
 
@@ -200,6 +206,8 @@ body: {
 | `timestamp` | `"2026-05-23T08:14:00Z"` |
 | `int` | `"4821"` (with optional `prefix`, `min`, `max`) |
 | `string` | Random alphanumeric string |
+| `pick` | One of `options`, chosen at random |
+| `boolean` | `true` or `false` |
 
 **Example — REST response with generated IDs:**
 

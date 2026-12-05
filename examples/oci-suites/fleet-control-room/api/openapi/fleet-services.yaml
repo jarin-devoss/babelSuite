@@ -11,7 +11,7 @@ servers:
 paths:
   /telemetry/events:
     post:
-      operationId: ingest_telemetry
+      operationId: ingest-telemetry
       summary: Take one vehicle telemetry frame.
       responses:
         "202":
@@ -20,7 +20,7 @@ paths:
           description: The frame was refused.
   /zones/check:
     post:
-      operationId: check_zone
+      operationId: check-zone
       summary: Say whether a vehicle may be routed into a zone.
       responses:
         "200":

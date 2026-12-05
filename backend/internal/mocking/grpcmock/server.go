@@ -142,9 +142,12 @@ func (s *Server) handle(_ any, stream grpc.ServerStream) error {
 		return status.Error(code, message)
 	}
 
+	// A field the response message does not have is an error, not an empty
+	// field the client never notices: a mistyped name in a mock would otherwise
+	// reach the client as a default value, with nothing saying why.
 	response := dynamicpb.NewMessage(entry.desc.Output())
 	if text := strings.TrimSpace(string(result.Body)); text != "" {
-		if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(result.Body, response); err != nil {
+		if err := (protojson.UnmarshalOptions{}).Unmarshal(result.Body, response); err != nil {
 			return status.Errorf(codes.Internal, "the mocked answer for %s does not fit its response message %s: %v", fullMethod, entry.desc.Output().FullName(), err)
 		}
 	}
