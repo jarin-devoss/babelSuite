@@ -81,7 +81,7 @@ Every step family draws from one shared set of keywords. An unrecognised keyword
 | `commands` | all runnable | Shell lines run in order — **plural**, and each entry is a shell string (`["sleep 300"]`, not `["sh","-c","sleep 300"]`) |
 | `env` | all runnable | Environment variables for the container |
 | `after` | all | Steps this one waits on; pass the variables, not strings |
-| `definition` | mock | Folder of mock assets. Accepted by existing suites but currently ignored — mock surfaces are read from the package's whole `mock/` folder |
+| `definition` | mock | Not read: the evaluator refuses it, like any keyword the call does not read. Mock surfaces come from the package's whole `mock/` folder |
 | `on_failure` | all | Runs only when a named step fails |
 | `continue_on_failure` | all | Keep the run going when this step fails |
 | `expect_exit`, `expect_logs`, `fail_on_logs` | task, test | Success and failure assertions |

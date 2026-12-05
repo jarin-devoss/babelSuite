@@ -137,7 +137,8 @@ Their environment ids are `<backend>:<run>`. Neither has a pid to check, so one 
 - `POST /api/v1/agent-control/jobs/{jobId}/logs`
 - `POST /api/v1/agent-control/jobs/{jobId}/artifacts`: one declared export's result, sent before the step is marked done. A file is at most 10 MB, and a step's exports together at most 50 MB — the same limits as the local backend's.
 - `POST /api/v1/agent-control/jobs/{jobId}/complete`
-- `GET /api/v1/agent-control/executions/{executionId}/mock-gateway`: what an agent needs to [serve a run's mocks](backends.md#mocks-from-a-remote-agent) next to its steps, including the mock engine's secret. It answers `403` when the control plane has no `AGENT_SHARED_SECRET`, and `404` for a run that is over or has no mocks.
+- `ANY /api/v1/agent-control/executions/{executionId}/engine/{rest...}`: the mock engine's own mock routes (`/mocks/rest/`, `/mocks/grpc/`, `/mocks/async/`, `/mocks/ws/`, `/internal/mock-data/`), relayed for an agent. The caller must hold `AGENT_SHARED_SECRET`, and the control plane then checks that the run is live, is this agent's, and that the suite is the run's own or one it imports.
+- `GET /api/v1/agent-control/executions/{executionId}/mock-gateway`: what an agent needs to [serve a run's mocks](backends.md#mocks-from-a-remote-agent) next to its steps: the gateway image and configuration, the routes, and what the agent's own gRPC front end needs to frame a call. It carries **no** secret of the mock engine's: the agent relays every mock call through the route below. It answers `403` when the control plane has no `AGENT_SHARED_SECRET`, and `404` for a run that is over or has no mocks.
 
 ## Worker Runtime
 
@@ -184,6 +185,7 @@ Every HTTP route the code registers, generated from those registrations. The Con
 |--------|------|
 | `GET` | `/` |
 | `POST` | `/api/v1/agent-control/claims/next` |
+| `ANY` | `/api/v1/agent-control/executions/{executionId}/engine/{rest...}` |
 | `GET` | `/api/v1/agent-control/executions/{executionId}/mock-gateway` |
 | `POST` | `/api/v1/agent-control/jobs/{jobId}/artifacts` |
 | `POST` | `/api/v1/agent-control/jobs/{jobId}/complete` |
@@ -268,8 +270,10 @@ Every HTTP route the code registers, generated from those registrations. The Con
 | `POST` | `/auth/reset-password` |
 | `GET` | `/auth/sso/providers` |
 | `GET` | `/healthz` |
+| `ANY` | `/internal/mock-data/` |
 | `POST` | `/mocks/async/{suiteId}/{surfaceId}/{operationId}` |
 | `POST` | `/mocks/grpc/{suiteId}/{surfaceId}/{operationId}` |
+| `ANY` | `/mocks/rest/` |
 | `GET` | `/mocks/ws/{suiteId}/{surfaceId}/{operationId}` |
 | `GET` | `/readyz` |
 | `GET` | `/readyz/{subsystem}` |

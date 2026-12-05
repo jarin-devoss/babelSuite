@@ -125,7 +125,6 @@ examples/
 proto/             API service definitions (protobuf)
 demo/              Local demo: compose stack, bootstrap, starting configuration.yaml
 scripts/           push-to-zot.py, install-plugins.py
-tools/             Local helper scripts and configuration
 docs/              This documentation (MkDocs Material)
 ```
 

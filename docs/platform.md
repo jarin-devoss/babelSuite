@@ -76,6 +76,7 @@ Execution agents are the backends where suite steps run. The control plane route
 | `kubeconfigPath` | Path to kubeconfig for `kubernetes` type |
 | `targetNamespace` | Kubernetes namespace to dispatch step pods into |
 | `serviceAccountToken` | Stored, but no backend uses it yet |
+| `allowedDevices` | A `kubernetes` agent's allow list for [`services.<name>.devices`](profiles.md#servicesnamedevices) (`gpu`, `/dev/ttyUSB0`, ...): a device not listed is refused at boot, before a pod is created. Unset allows none |
 | `apisixSidecar` | APISIX gateway sidecar configuration — required for all agents |
 
 The `apisixSidecar` object:

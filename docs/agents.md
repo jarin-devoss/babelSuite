@@ -90,7 +90,10 @@ Job ids are `<execution>:<step id>`, and a step from a composed suite carries it
 | `POST` | `/api/v1/agent-control/jobs/{jobId}/lease` | Extend the step lease while work is in progress |
 | `POST` | `/api/v1/agent-control/jobs/{jobId}/state` | Report a step state transition |
 | `POST` | `/api/v1/agent-control/jobs/{jobId}/logs` | Stream log lines back to the control plane |
+| `POST` | `/api/v1/agent-control/jobs/{jobId}/artifacts` | Upload one declared export's result, before the step is marked done |
 | `POST` | `/api/v1/agent-control/jobs/{jobId}/complete` | Mark step complete with final status |
+| `GET` | `/api/v1/agent-control/executions/{executionId}/mock-gateway` | What the agent needs to serve the run's mocks next to its steps |
+| `ANY` | `/api/v1/agent-control/executions/{executionId}/engine/{rest...}` | The mock engine's routes, relayed for the agent: the agent holds no secret of the engine's |
 
 ---
 
