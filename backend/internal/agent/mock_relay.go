@@ -140,13 +140,13 @@ func (m *MockRelay) httpProxy(executionID, runToken string) http.Handler {
 	target, _ := url.Parse(m.baseURL)
 	proxy := &httputil.ReverseProxy{
 		Transport: m.transport,
-		Director: func(r *http.Request) {
-			r.URL.Scheme = target.Scheme
-			r.URL.Host = target.Host
-			r.URL.Path = "/api/v1/agent-control/executions/" + url.PathEscape(executionID) + "/engine" + r.URL.Path
-			r.Host = target.Host
-			r.Header.Set("Authorization", "Bearer "+m.agentSecret)
-			r.Header.Set("X-Babelsuite-Agent-Id", m.agentID)
+		Rewrite: func(pr *httputil.ProxyRequest) {
+			pr.Out.URL.Scheme = target.Scheme
+			pr.Out.URL.Host = target.Host
+			pr.Out.URL.Path = "/api/v1/agent-control/executions/" + url.PathEscape(executionID) + "/engine" + pr.In.URL.Path
+			pr.Out.Host = target.Host
+			pr.Out.Header.Set("Authorization", "Bearer "+m.agentSecret)
+			pr.Out.Header.Set("X-Babelsuite-Agent-Id", m.agentID)
 		},
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
