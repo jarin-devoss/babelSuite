@@ -74,6 +74,13 @@ def wait_for_registry(url: str, timeout: float) -> bool:
             last = type(exc).__name__
         time.sleep(2)
     print(f"registry at {url} did not answer within {timeout:.0f}s (last: {last})", file=sys.stderr)
+    if ":5000" in url:
+        print(
+            "Something else may be using port 5000. On macOS that is usually AirPlay Receiver:\n"
+            "turn it off in System Settings > General > AirDrop & Handoff. Every example pins\n"
+            "localhost:5000, so the registry cannot move to another port.",
+            file=sys.stderr,
+        )
     return False
 
 

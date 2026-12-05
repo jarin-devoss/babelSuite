@@ -1,0 +1,4 @@
+# Text is stored with LF and checked out with LF on every machine, so a script a
+# step runs in a Linux container never carries a carriage return, and the files
+# pushed to the registry are the same from Windows, macOS and Linux.
+* text=auto eol=lf

@@ -27,16 +27,18 @@ it — the example suites, modules and Lua plugins.
 ## Setup
 
 ```bash
-# 1. infrastructure
+# 1. settings, at the repo root: compose reads .env, so it comes first
+cp .env.example .env
+
+# 2. infrastructure
 cd demo
 docker compose --env-file ../.env up -d
 
-# 2. settings + example content  (safe to re-run)
+# 3. example content  (safe to re-run)
 cd ..
-cp .env.example .env    # at the repo root
 python demo/bootstrap.py   # fills in JWT_SECRET, loads the examples
 
-# 3. the app
+# 4. the app
 cd backend  && go run ./cmd/server             # http://localhost:8090
 cd frontend && npm install && npm run dev      # http://localhost:5173
 ```

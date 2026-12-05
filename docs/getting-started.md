@@ -43,6 +43,12 @@ python demo/bootstrap.py
 
 This starts MongoDB, Redis and a local registry, writes a random `JWT_SECRET` into `.env`, and loads the example suites, modules and plugins. See [the demo](demo.md) for what runs where.
 
+!!! tip "On another machine"
+    - **`python` not found** (macOS, Ubuntu): use `python3`, and `python3 -m pip`.
+    - **`externally-managed-environment`** from pip (recent Debian, Ubuntu, Homebrew): install PyYAML in a virtual environment, `python3 -m venv .venv && .venv/bin/pip install pyyaml`, and run `.venv/bin/python demo/bootstrap.py`. Or skip Python altogether: `cd demo && docker compose --env-file ../.env --profile seed run --rm seed`.
+    - **Apple Silicon or ARM Linux:** set `DEMO_ZOT_ARCH=arm64` in `.env` before `docker compose up`, so the registry runs natively.
+    - **Port 5000 is taken** (macOS AirPlay Receiver): turn it off in System Settings > General > AirDrop & Handoff. The examples pin `localhost:5000`, so the registry cannot move.
+
 ### 3. Start the server
 
 <!-- quick-start:server -->

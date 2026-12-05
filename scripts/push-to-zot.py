@@ -26,6 +26,9 @@ CONFIG_MEDIA_TYPE = "application/vnd.oci.image.config.v1+json"
 LAYER_MEDIA_TYPE = "application/vnd.oci.image.layer.v1.tar+gzip"
 MANIFEST_MEDIA_TYPE = "application/vnd.oci.image.manifest.v1+json"
 
+# Files packed with their line endings made LF.
+TEXT_SUFFIXES = {".star", ".py", ".sh", ".yaml", ".yml", ".md", ".cue", ".proto", ".wsdl", ".xml", ".json", ".txt", ".js", ".ts", ".lua", ".sql", ".toml", ".cfg", ".ini", ".html", ".css"}
+
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 SUITES_DIR = REPO_ROOT / "examples" / "oci-suites"
 MODULES_DIR = REPO_ROOT / "examples" / "oci-modules"
@@ -54,7 +57,16 @@ def pack_suite(suite_dir: pathlib.Path) -> bytes:
                 continue
             if any(part in SKIP_DIRS for part in path.relative_to(suite_dir).parts):
                 continue
-            tar.add(path, arcname=str(path.relative_to(suite_dir)).replace("\\", "/"))
+            arcname = str(path.relative_to(suite_dir)).replace("\\", "/")
+            if path.suffix.lower() in TEXT_SUFFIXES:
+                # A checkout with Windows line endings must not reach a Linux container
+                # as a carriage return at the end of every line of a script.
+                data = path.read_bytes().replace(b"\r\n", b"\n")
+                info = tar.gettarinfo(str(path), arcname)
+                info.size = len(data)
+                tar.addfile(info, io.BytesIO(data))
+            else:
+                tar.add(path, arcname=arcname)
     # mtime=0 keeps the digest stable across runs so repeated pushes are no-ops.
     return gzip.compress(raw.getvalue(), mtime=0)
 

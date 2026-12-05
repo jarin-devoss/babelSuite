@@ -37,8 +37,20 @@ permissions:
 
 jobs:
   follow:
-    name: Follow the quick start
-    runs-on: ubuntu-latest
+    name: Follow the quick start (${{ matrix.runner }})
+    # The ARM runner is the one a Mac with Apple Silicon is: it runs the registry
+    # image for its own CPU (DEMO_ZOT_ARCH), where the amd64 one is emulated or refused.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            zot_arch: amd64
+          - runner: ubuntu-24.04-arm
+            zot_arch: arm64
+    runs-on: ${{ matrix.runner }}
+    env:
+      DEMO_ZOT_ARCH: ${{ matrix.zot_arch }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4

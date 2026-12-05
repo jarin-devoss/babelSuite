@@ -217,6 +217,7 @@ With Docker, Go 1.26+, Node.js 20.19+ and Python 3 with PyYAML:
 ```bash
 cp .env.example .env
 docker compose --env-file .env -f demo/docker-compose.yml up -d
+python -m pip install pyyaml
 python demo/bootstrap.py
 cd backend && go run ./cmd/server          # then, in a second terminal:
 cd frontend && npm install && npm run dev  # http://localhost:5173
