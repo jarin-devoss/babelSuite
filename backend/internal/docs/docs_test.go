@@ -95,6 +95,10 @@ func checkBlock(t *testing.T, page, name, want string) {
 
 var route = regexp.MustCompile(`"(GET|POST|PUT|PATCH|DELETE) (/[^" ]*)"`)
 
+// A route registered with no method answers every method, and is listed as ANY: leaving
+// it out hid the mock engine's own routes and the relay an agent's mock calls go through.
+var anyRoute = regexp.MustCompile(`HandleFunc\(\w+, "(/[^" ]*)"`)
+
 // api.md lists every route a process serves, from the registrations in the code.
 func TestAPIPageListsEveryRoute(t *testing.T) {
 	// By server: the control plane and the remote agent may serve the same path.
@@ -106,6 +110,9 @@ func TestAPIPageListsEveryRoute(t *testing.T) {
 		}
 		for _, match := range route.FindAllStringSubmatch(source, -1) {
 			found[server][match[2]+" "+match[1]] = true
+		}
+		for _, match := range anyRoute.FindAllStringSubmatch(source, -1) {
+			found[server][match[1]+" ANY"] = true
 		}
 	}
 	if total := len(found["Control plane"]); total < 50 {

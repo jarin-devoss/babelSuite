@@ -202,7 +202,7 @@ Set `TRUSTED_PROXIES=127.0.0.1` so BabelSuite reads the real client IP and proto
 
 ### mTLS between control plane and agents
 
-Set the `AGENT_SHARED_SECRET` environment variable on both the control plane and each agent. With it set, requests without a valid shared-secret header are rejected before any processing. **Without it, those routes accept anyone who can reach the server.** For full mTLS, place each component behind a service mesh (e.g. Istio, Linkerd) that handles certificate rotation automatically.
+Set the `AGENT_SHARED_SECRET` environment variable on both the control plane and each agent. With it set, requests without a valid shared-secret header are rejected before any processing. **Without it, those routes accept anyone who can reach the server.** The agent checks the control plane's certificate when `AGENT_CONTROL_PLANE_URL` is `https`, as any Go client does; a private CA is added with `AGENT_CA_FILE`. Over `http` the agent logs once that the connection, and the mocks relayed over it, are not encrypted. For full mTLS, place each component behind a service mesh (e.g. Istio, Linkerd) that handles certificate rotation automatically.
 
 ---
 

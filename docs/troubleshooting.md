@@ -91,7 +91,7 @@ The execution was cancelled. A run is cancelled by a user (Cancel in the UI or `
 | Symptom | What it means and what to do |
 |---------|------------------------------|
 | `401` from `/mocks/...` or `/internal/mock-data/...` called directly | The mock endpoints answer only a request that carries the gateway's token, which only a suite's gateway holds. Call the gateway (`BABELSUITE_GATEWAY_URL`, or the mock by its node's name, `http://<mock name>:9080`). |
-| `502` from a mock | The gateway could not reach the control plane's mock engine. Check `BABELSUITE_ENGINE_ADDR` (and `BABELSUITE_ENGINE_GRPC_ADDR` for gRPC) against where the control plane listens; the error body says which address it tried. |
+| `502` from a mock | The gateway could not reach the control plane's mock engine. On the control plane's own gateway, check `BABELSUITE_ENGINE_ADDR` (and `BABELSUITE_ENGINE_GRPC_ADDR` for gRPC) against where the control plane listens; the error body says which address it tried. A remote agent's gateway does not use them: it calls the agent's own relay, which forwards over the agent's connection to the control plane, so check `AGENT_CONTROL_PLANE_URL` and `AGENT_SHARED_SECRET` there. |
 | `Mock x/y (AMQP) is not served` (a warning when the mock starts) | The gateway serves the HTTP family, WebSocket, gRPC, TCP and UDP, and publishes to Kafka, RocketMQ, MQTT and NATS. AMQP has no client in APISIX, and an async surface that names no broker has nowhere to publish. |
 | `Async mock x/y publishes to ..., which is not a service of this suite` | The broker named by the surface's host (`kafka://broker:9092`) is not a `service.run` node of the suite, so nothing is published. Name the service the same as the host. |
 | `Could not publish async mock ...` | The gateway reached the broker's address but the publish failed; the event carries the broker's answer. Kafka and RocketMQ brokers answer with the address they advertise, which the gateway cannot resolve from outside the run's network — see the limits under [Mock Traffic](architecture.md#mock-traffic). |
@@ -194,7 +194,7 @@ A `test.run` step that declares a `junit` or `ctrf` report with `.export()` is c
 | `report "x" (path) is too large to read` | A file is over 10 MB. Split the report, or write a summary. |
 | `report "x" (path) lists no tests` | The report parsed but holds no test cases. A runner that found no tests is not a pass. |
 | `report "x" (path): N of M tests failed` | The report lists failures or errors. Open the artifact to see the counts. |
-| `report "x" (path) was not collected: remote agents do not return reports yet` | The step ran on a remote agent. Add `enforce=False` to the `.export()`. |
+| `report "x" (path) was not collected: ...` | The backend could not read the file where the step ran. A remote agent uploads each report before the step is done; an agent from before that does not, so update it. Until then, `enforce=False` on the `.export()` shows the report without gating on it. |
 
 To show a report without letting it fail the step, add `enforce=False` to its `.export()` call. See [Artifact Exports](runtime-library.md#artifact-exports).
 

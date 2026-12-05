@@ -182,6 +182,8 @@ The suite loader derives package metadata from:
 - `kafka-consumer-health`
 - `plugin-span-demo`
 - `llm-judge-live`
+- `ai-skill-eval`
+- `ai-skill-eval-live`
 
 [Examples](examples.md) orders these from simplest to most complex and lists the
 features each one introduces, along with instructions for seeding the local

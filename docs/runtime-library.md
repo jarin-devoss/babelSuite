@@ -671,7 +671,7 @@ Every export shows one status in the execution view, and only a `collected` one 
 | `invalid` | The file could not be parsed (not XML, the wrong root element, a cut-off document) |
 | `truncated` | A file is over the size limit, so it was not read |
 | `unreadable` | The file exists but could not be read, for example a directory where a file belongs |
-| `not_collected` | The backend cannot read files from where the step ran (remote agents) |
+| `not_collected` | The backend could not read files from where the step ran: an agent from before reports were uploaded, or a runner that has no way to read them |
 
 A report nobody produced is never filled in: a missing, empty or invalid export has no test counts, and the UI says why.
 
