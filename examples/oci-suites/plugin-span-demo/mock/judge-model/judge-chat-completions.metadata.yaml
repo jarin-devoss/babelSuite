@@ -1,6 +1,7 @@
 # How one mocked call answers. The answers are in judge-chat-completions.cue.
 babelsuite: mock/v1
 call: judge-chat-completions
+contract: api/openapi/judge-model.yaml
 service: judge-model
 speaks: rest
 answers: judge-chat-completions.cue

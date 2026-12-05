@@ -97,7 +97,7 @@ func TestEverySuitesApiAndMockFilesKeepTheStandard(t *testing.T) {
 	mocksChecked := 0
 	for _, base := range sortedKeys(standardSuites(t)) {
 		files := standardSuites(t)[base]
-		suiteFile, err := ParseSuiteFile("metadata.yaml", files["metadata.yaml"])
+		_, err := ParseSuiteFile("metadata.yaml", files["metadata.yaml"])
 		if err != nil {
 			t.Errorf("%s: %v", base, err)
 			continue
@@ -149,7 +149,8 @@ func TestEverySuitesApiAndMockFilesKeepTheStandard(t *testing.T) {
 				continue
 			}
 			checkAnswersFile(t, name+cuePath+": ", cuePath, content)
-			checkAnswersHeader(t, name+cuePath+": ", suiteFile.ID, rules, cuePath, content, files, grpcContracts)
+			checkAnswersHeader(t, name+cuePath+": ", content)
+			checkContract(t, label, rules, files, grpcContracts)
 		}
 		for _, file := range sortedKeys(files) {
 			if strings.HasPrefix(file, "mock/") && !belongs[file] {
@@ -193,102 +194,75 @@ func checkAnswersFile(t *testing.T, label, file, content string) {
 	}
 }
 
-// checkAnswersHeader: what the answers file repeats from the rules file agrees with it, and the
-// contract it names exists, defines the operation by exactly the name the mock calls it, and fits the adapter.
-func checkAnswersHeader(t *testing.T, label, suiteID string, rules MockFile, cuePath, content string, files map[string]string, grpcContracts map[string]bool) {
+// answersHeaderKeys are the facts an answers file used to repeat from its rules file. They live in
+// the rules file now, once, so an answers file that carries them again is a second copy to drift.
+var answersHeaderKeys = []string{"$schema", "suite", "artifact", "operationId", "adapter", "dispatcher", "contractPath", "resolverUrl", "runtimeUrl"}
+
+// checkAnswersHeader: the answers file holds only the answers.
+func checkAnswersHeader(t *testing.T, label, content string) {
 	t.Helper()
 	value := cuecontext.New().CompileString(content)
 	if err := value.Err(); err != nil {
 		t.Errorf("%s%v", label, err)
 		return
 	}
-	text := func(name string) string {
-		field := value.LookupPath(cue.ParsePath(name))
-		if !field.Exists() {
-			return ""
-		}
-		s, _ := field.String()
-		return s
-	}
-	for _, check := range []struct{ field, want string }{
-		{"suite", suiteID},
-		{"artifact", cuePath},
-		{"operationId", rules.Call},
-		{"adapter", rules.Speaks},
-		{"runtimeUrl", rules.RuntimeURL},
-		{"resolverUrl", "/internal/mock-data/" + suiteID + "/" + rules.Service + "/" + rules.Call},
-	} {
-		if got := text(check.field); got != check.want {
-			t.Errorf("%s`%s` is %q, but its rules file says %q", label, check.field, got, check.want)
+	for _, key := range answersHeaderKeys {
+		if value.LookupPath(cue.MakePath(cue.Str(key))).Exists() {
+			t.Errorf("%scarries `%s`, which its rules file holds: an answers file holds only `examples`", label, key)
 		}
 	}
+}
 
-	contract, fragment, _ := strings.Cut(text("contractPath"), "#")
+// checkContract: the contract the rules file names exists, defines the operation by exactly the name
+// the mock calls it, and fits the adapter.
+func checkContract(t *testing.T, label string, rules MockFile, files map[string]string, grpcContracts map[string]bool) {
+	t.Helper()
+	contract := rules.ContractFile()
 	body, ok := files[contract]
 	if !ok {
-		t.Errorf("%s`contractPath` names %q, which is not among the suite's files", label, contract)
+		t.Errorf("%s`contract` names %q, which is not among the suite's files", label, contract)
 		return
 	}
+	name := rules.ContractName()
 	switch strings.ToLower(path.Ext(contract)) {
 	case ".proto":
 		grpcContracts[contract] = true
 		if rules.Speaks != "grpc" {
 			t.Errorf("%sits contract %s is a .proto, so it speaks grpc, not %q", label, contract, rules.Speaks)
 		}
-		// The engine takes the rpc named after the call, in PascalCase, until the rules file names it.
-		if fragment != pascalIdentifier(rules.Call) {
-			t.Errorf("%s`contractPath` names the rpc %q; the engine looks for %q, the call in PascalCase", label, fragment, pascalIdentifier(rules.Call))
-		}
-		if !regexp.MustCompile(`rpc\s+` + regexp.QuoteMeta(fragment) + `\s*\(`).MatchString(body) {
-			t.Errorf("%s%s defines no rpc %s", label, contract, fragment)
+		if !regexp.MustCompile(`rpc\s+` + regexp.QuoteMeta(name) + `\s*\(`).MatchString(body) {
+			t.Errorf("%s%s defines no rpc %q: `contract` names it exactly as the .proto spells it", label, contract, name)
 		}
 	case ".wsdl":
 		if rules.Speaks != "soap" {
 			t.Errorf("%sits contract %s is a .wsdl, so it speaks soap, not %q", label, contract, rules.Speaks)
 		}
-		if !strings.Contains(body, `name="`+fragment+`"`) {
-			t.Errorf("%s%s defines nothing named %s", label, contract, fragment)
+		if !strings.Contains(body, `name="`+name+`"`) {
+			t.Errorf("%s%s defines nothing named %s", label, contract, name)
 		}
 	default:
 		if rules.Speaks != "rest" {
 			t.Errorf("%sits contract %s is OpenAPI, so it speaks rest, not %q", label, contract, rules.Speaks)
 		}
-		var document map[string]any
+		var document struct {
+			Paths map[string]map[string]struct {
+				OperationID string `yaml:"operationId"`
+			} `yaml:"paths"`
+		}
 		if err := yaml.Unmarshal([]byte(body), &document); err != nil {
 			t.Errorf("%s%s: %v", label, contract, err)
 			return
 		}
-		node := any(document)
-		for _, part := range strings.Split(strings.TrimPrefix(fragment, "/"), "/") {
-			part = strings.ReplaceAll(strings.ReplaceAll(part, "~1", "/"), "~0", "~")
-			next, ok := node.(map[string]any)
-			if !ok {
-				node = nil
-				break
+		found := false
+		for _, methods := range document.Paths {
+			for _, operation := range methods {
+				if operation.OperationID == rules.Call {
+					found = true
+				}
 			}
-			node = next[part]
 		}
-		operation, _ := node.(map[string]any)
-		if id, _ := operation["operationId"].(string); id != rules.Call {
-			t.Errorf("%s%s#%s has operationId %q, but the mock calls it %q: one name, matched exactly", label, contract, fragment, id, rules.Call)
+		if !found {
+			t.Errorf("%s%s defines no operationId %q: one name, matched exactly", label, contract, rules.Call)
 		}
 	}
-}
-
-// pascalIdentifier is the call as the engine derives an rpc name: create-return -> CreateReturn.
-func pascalIdentifier(call string) string {
-	var out strings.Builder
-	upper := true
-	for _, r := range call {
-		switch {
-		case r == '-' || r == '_' || r == ' ' || r == '.':
-			upper = true
-		case upper:
-			out.WriteString(strings.ToUpper(string(r)))
-			upper = false
-		default:
-			out.WriteRune(r)
-		}
-	}
-	return out.String()
 }

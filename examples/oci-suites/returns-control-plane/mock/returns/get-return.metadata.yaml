@@ -1,6 +1,7 @@
 # How one mocked call answers. The answers are in get-return.cue.
 babelsuite: mock/v1
 call: get-return
+contract: api/openapi/returns.yaml
 service: returns-api
 speaks: rest
 answers: get-return.cue

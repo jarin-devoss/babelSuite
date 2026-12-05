@@ -1,6 +1,7 @@
 # How one mocked call answers. The answers are in checkout-shadow-quote.cue.
 babelsuite: mock/v1
 call: checkout-shadow-quote
+contract: api/openapi/checkout-shadow.yaml
 service: checkout-shadow
 speaks: rest
 answers: checkout-shadow-quote.cue

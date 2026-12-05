@@ -1,6 +1,7 @@
 # How one mocked call answers. The answers are in agent-chat-completions.cue.
 babelsuite: mock/v1
 call: agent-chat-completions
+contract: api/openapi/agent-model.yaml
 service: agent-model
 speaks: rest
 answers: agent-chat-completions.cue

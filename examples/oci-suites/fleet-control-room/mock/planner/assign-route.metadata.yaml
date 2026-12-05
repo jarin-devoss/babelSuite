@@ -1,6 +1,7 @@
 # How one mocked call answers. The answers are in assign-route.cue.
 babelsuite: mock/v1
 call: assign-route
+contract: api/proto/fleet_control.proto#AssignRoute
 service: route-planner
 speaks: grpc
 answers: assign-route.cue

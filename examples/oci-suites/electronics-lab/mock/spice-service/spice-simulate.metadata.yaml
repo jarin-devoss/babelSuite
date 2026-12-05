@@ -1,6 +1,7 @@
 # How one mocked call answers. The answers are in spice-simulate.cue.
 babelsuite: mock/v1
 call: spice-simulate
+contract: api/openapi/spice-service.yaml
 service: spice-service
 speaks: rest
 answers: spice-simulate.cue

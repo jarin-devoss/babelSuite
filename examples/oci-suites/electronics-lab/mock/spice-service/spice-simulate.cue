@@ -1,15 +1,6 @@
 // Hand-written. The SPICE service answers for the two netlists the suite sends, each with the curve its
 // RC time constant gives: 1k x 1uF rises 10-90% in 2.2 ms, 10k x 1uF in 22 ms. Any other
 // netlist gets the fallback error.
-$schema:      "https://schemas.babelsuite.dev/mock-exchange-source-v1.json"
-suite:        "electronics-lab"
-artifact:     "mock/spice-service/spice-simulate.cue"
-operationId:  "spice-simulate"
-adapter:      "rest"
-dispatcher:   "apisix"
-contractPath: "api/openapi/spice-service.yaml#/paths/~1simulate/post"
-resolverUrl:  "/internal/mock-data/electronics-lab/spice-service/spice-simulate"
-runtimeUrl:   "/mocks/rest/electronics-lab/spice-service/simulate"
 examples: {
 	"rc-filter-1k": {
 		dispatch: [{

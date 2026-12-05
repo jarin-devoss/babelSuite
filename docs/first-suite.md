@@ -100,20 +100,11 @@ paths:
           description: The forecast
 ```
 
-and give it answers. `dispatch` picks the answer by the request:
+and give it answers. The answers file holds only `examples`; `dispatch` picks the answer by the request:
 
 `mock/weather-mock/get-forecast.cue`:
 
 ```cue
-$schema:      "https://schemas.babelsuite.dev/mock-exchange-source-v1.json"
-suite:        "hello-api"
-artifact:     "mock/weather-mock/get-forecast.cue"
-operationId:  "get-forecast"
-adapter:      "rest"
-dispatcher:   "apisix"
-contractPath: "api/openapi/weather.yaml#/paths/~1forecast/get"
-resolverUrl:  "/internal/mock-data/hello-api/weather-mock/get-forecast"
-runtimeUrl:   "/mocks/rest/hello-api/weather-mock/forecast"
 examples: {
 	rain: {
 		dispatch: [{
@@ -150,6 +141,7 @@ examples: {
 # How one mocked call answers. The answers are in get-forecast.cue.
 babelsuite: mock/v1
 call: get-forecast
+contract: api/openapi/weather.yaml
 service: weather-mock
 speaks: rest
 answers: get-forecast.cue
@@ -164,7 +156,7 @@ otherwise:
     }
 ```
 
-The first line, `babelsuite: mock/v1`, is required. `call` is the operation's `operationId` in the contract under `api/`, `service` is the mock service it belongs to, and `answers` is the file next to this one that holds the answers. `otherwise` is what answers when no example matches. [Mocking](mocking.md#the-rules-file) lists every key.
+The first line, `babelsuite: mock/v1`, is required. `call` is the operation's `operationId` in the contract, and `contract` names the file under `api/` that defines it, `service` is the mock service it belongs to, and `answers` is the file next to this one that holds the answers. `otherwise` is what answers when no example matches. [Mocking](mocking.md#the-rules-file) lists every key.
 
 The mock node is called `weather-mock`, so a step reaches it at `http://weather-mock:9080`.
 

@@ -1,6 +1,7 @@
 # How one mocked call answers. The answers are in get-greeting.cue.
 babelsuite: mock/v1
 call: get-greeting
+contract: api/openapi/greeting.yaml
 service: load-api
 speaks: rest
 answers: get-greeting.cue

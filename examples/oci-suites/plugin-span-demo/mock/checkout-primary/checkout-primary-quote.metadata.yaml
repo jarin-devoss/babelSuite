@@ -1,6 +1,7 @@
 # How one mocked call answers. The answers are in checkout-primary-quote.cue.
 babelsuite: mock/v1
 call: checkout-primary-quote
+contract: api/openapi/checkout-primary.yaml
 service: checkout-primary
 speaks: rest
 answers: checkout-primary-quote.cue

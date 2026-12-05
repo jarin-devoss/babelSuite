@@ -23,6 +23,7 @@ import (
 func SurfacesFromFiles(files map[string]string) ([]APISurface, error) {
 	type rawOp struct {
 		surfaceID string
+		detail    contractOperation
 		op        APIOperation
 	}
 
@@ -36,8 +37,9 @@ func SurfacesFromFiles(files map[string]string) ([]APISurface, error) {
 		ops = append(ops, rawOp{
 			surfaceID: doc.Service,
 			op: APIOperation{
-				ID:       doc.Call,
-				MockPath: doc.AnswersPath(path),
+				ID:           doc.Call,
+				ContractPath: doc.Contract,
+				MockPath:     doc.AnswersPath(path),
 				MockMetadata: MockOperationMetadata{
 					Adapter:              doc.Speaks,
 					DelayMillis:          delay,
@@ -54,16 +56,9 @@ func SurfacesFromFiles(files map[string]string) ([]APISurface, error) {
 		return nil, problem
 	}
 
-	// Step 2 — parse api/*.yaml OpenAPI specs: operationId → {method, path, summary, host}.
-	type opDetail struct {
-		method  string
-		path    string
-		summary string
-		host    string
-	}
-	apiMap := make(map[string]opDetail)
+	// Step 2 — parse the OpenAPI files under api/: for each, operationId → {method, path, summary, host}.
+	byFile := make(map[string]map[string]contractOperation)
 	globalHost := ""
-	var contractFiles []string // the OpenAPI files that define at least one operation
 	for _, filePath := range sortedPaths(files) {
 		content := files[filePath]
 		if !strings.HasPrefix(filePath, "api/") {
@@ -92,15 +87,14 @@ func SurfacesFromFiles(files map[string]string) ([]APISurface, error) {
 				globalHost = host
 			}
 		}
-		defines := false
+		operations := make(map[string]contractOperation)
 		for apiPath, methods := range doc.Paths {
 			for httpMethod, op := range methods {
 				key := strings.TrimSpace(op.OperationID)
 				if key == "" {
 					continue
 				}
-				defines = true
-				apiMap[key] = opDetail{
+				operations[key] = contractOperation{
 					method:  strings.ToUpper(httpMethod),
 					path:    apiPath,
 					summary: strings.TrimSpace(op.Summary),
@@ -108,21 +102,27 @@ func SurfacesFromFiles(files map[string]string) ([]APISurface, error) {
 				}
 			}
 		}
-		if defines {
-			contractFiles = append(contractFiles, filePath)
-		}
+		byFile[filePath] = operations
 	}
 
-	// Step 3 — apply method/path/summary from OpenAPI; fall back to runtimeUrl derivation.
+	// Step 3 — a mock is matched to the contract its rules file names, by the exact
+	// name of its operation, and to no other. A contract that is not there, or does
+	// not define the call, is an error naming both files, not a mock that is matched
+	// to some other contract's operation or to none.
 	var mismatches []error
 	for i := range ops {
-		detail := apiMap[ops[i].op.ID]
-		if detail.method == "" && len(contractFiles) > 0 && isHTTPAdapter(ops[i].op.MockMetadata.Adapter) {
-			// The name is matched exactly: a mock whose call the contract does not
-			// define was once matched anyway by dropping dashes and underscores.
-			mismatches = append(mismatches, fmt.Errorf("%s: `call: %s` is not an operationId in %s", ops[i].op.MockMetadata.MetadataPath, ops[i].op.ID, strings.Join(contractFiles, ", ")))
+		rules := ops[i].op.MockMetadata.MetadataPath
+		file, _, _ := strings.Cut(ops[i].op.ContractPath, "#")
+		if _, there := files[file]; !there {
+			mismatches = append(mismatches, fmt.Errorf("%s: `contract: %s` is not among the suite's files", rules, ops[i].op.ContractPath))
+		} else if isHTTPAdapter(ops[i].op.MockMetadata.Adapter) {
+			if detail, ok := byFile[file][ops[i].op.ID]; ok {
+				ops[i].detail = detail
+			} else {
+				mismatches = append(mismatches, fmt.Errorf("%s: `call: %s` is not an operationId in %s", rules, ops[i].op.ID, file))
+			}
 		}
-		if detail.method != "" {
+		if detail := ops[i].detail; detail.method != "" {
 			ops[i].op.Method = detail.method
 			ops[i].op.Name = detail.path
 			ops[i].op.Summary = detail.summary
@@ -153,10 +153,8 @@ func SurfacesFromFiles(files map[string]string) ([]APISurface, error) {
 		}
 		grp := groupMap[raw.surfaceID]
 		grp.ops = append(grp.ops, raw.op)
-		if grp.host == "" {
-			if d := apiMap[raw.op.ID]; d.host != "" {
-				grp.host = d.host
-			}
+		if grp.host == "" && raw.detail.host != "" {
+			grp.host = raw.detail.host
 		}
 	}
 
@@ -176,6 +174,14 @@ func SurfacesFromFiles(files map[string]string) ([]APISurface, error) {
 		})
 	}
 	return result, errors.Join(append([]error{problem}, mismatches...)...)
+}
+
+// contractOperation is what an OpenAPI file says about one operation.
+type contractOperation struct {
+	method  string
+	path    string
+	summary string
+	host    string
 }
 
 // isHTTPAdapter says whether a mock's calls are defined by an OpenAPI operation:

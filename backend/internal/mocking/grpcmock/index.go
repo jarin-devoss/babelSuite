@@ -15,7 +15,6 @@ import (
 	"path"
 	"sort"
 	"strings"
-	"unicode"
 
 	"github.com/bufbuild/protocompile"
 	"github.com/bufbuild/protocompile/linker"
@@ -135,13 +134,14 @@ func isGRPC(surface suites.APISurface, operation suites.APIOperation) bool {
 }
 
 // resolveOperation finds the method a gRPC operation mocks: the one its contract
-// path names (api/proto/x.proto#Method), or else the method whose name is the
-// operation's id in PascalCase (quote-refund -> QuoteRefund).
+// names (api/proto/x.proto#Method), exactly as the .proto spells it. The rpc is
+// never derived from the operation's id: a proto that renames an rpc must stop its
+// mock, not silently unmap it.
 func resolveOperation(operation suites.APIOperation, index *Index, protoPaths []string, failed map[string]string) (protoreflect.MethodDescriptor, string) {
 	file, rpc, _ := strings.Cut(strings.TrimSpace(operation.ContractPath), "#")
 	file, rpc = strings.Trim(strings.TrimSpace(file), "/"), strings.TrimSpace(rpc)
-	if rpc == "" {
-		rpc = pascalCase(operation.ID)
+	if file == "" || rpc == "" {
+		return nil, fmt.Sprintf("its contract %q names no rpc: write it as api/proto/<file>.proto#<Rpc>, exactly as the .proto spells it", strings.TrimSpace(operation.ContractPath))
 	}
 
 	candidates := protoPaths
@@ -229,23 +229,6 @@ func digest(suite *suites.Definition) string {
 		}
 	}
 	return hex.EncodeToString(sum.Sum(nil))
-}
-
-func pascalCase(id string) string {
-	var out strings.Builder
-	upper := true
-	for _, r := range id {
-		switch {
-		case r == '-' || r == '_' || r == ' ' || r == '.':
-			upper = true
-		case upper:
-			out.WriteRune(unicode.ToUpper(r))
-			upper = false
-		default:
-			out.WriteRune(r)
-		}
-	}
-	return out.String()
 }
 
 func firstLine(text string) string {

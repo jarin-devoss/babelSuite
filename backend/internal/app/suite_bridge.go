@@ -279,6 +279,7 @@ func parseAPISurfaces(suiteID string, files map[string]string) []apisix.SurfaceC
 		id          string
 		surfaceID   string
 		adapter     string
+		contract    string
 		resolverURL string
 		runtimeURL  string
 	}
@@ -293,6 +294,7 @@ func parseAPISurfaces(suiteID string, files map[string]string) []apisix.SurfaceC
 			id:          doc.Call,
 			surfaceID:   doc.Service,
 			adapter:     doc.Speaks,
+			contract:    doc.Contract,
 			resolverURL: "/internal/mock-data/" + strings.Trim(suiteID, "/") + "/" + strings.Trim(doc.Service, "/") + "/" + strings.Trim(doc.Call, "/"),
 			runtimeURL:  doc.RuntimeURL,
 		})
@@ -353,15 +355,7 @@ func parseAPISurfaces(suiteID string, files map[string]string) []apisix.SurfaceC
 		}
 	}
 
-	// Step 3 — collect proto files (path → content)
-	protoFiles := make(map[string]string)
-	for filePath, content := range files {
-		if strings.HasPrefix(filePath, "api/") && strings.HasSuffix(filePath, ".proto") {
-			protoFiles[filePath] = content
-		}
-	}
-
-	// Step 4 — detect SOAP (WSDL present anywhere in api/)
+	// Step 3 — detect SOAP (WSDL present anywhere in api/)
 	hasWSDL := false
 	for filePath := range files {
 		if strings.HasSuffix(strings.ToLower(filePath), ".wsdl") {
@@ -409,9 +403,11 @@ func parseAPISurfaces(suiteID string, files map[string]string) []apisix.SurfaceC
 				name = "/" + op.id
 			}
 
+			// The rules file names the contract, and for gRPC the rpc in it. It is
+			// not guessed from the operation's id.
 			contractPath := ""
 			if op.adapter == "grpc" {
-				contractPath, _ = protoForOperation(op.id, protoFiles)
+				contractPath = op.contract
 			}
 
 			apiOps = append(apiOps, apisix.OperationConfig{
@@ -462,33 +458,6 @@ func gatewayDefaultMethod(adapter string) string {
 	default:
 		return "POST"
 	}
-}
-
-// protoForOperation finds the proto file whose content contains a matching rpc
-// method (derived by converting operationId to PascalCase) and returns the
-// contractPath + content needed by the gRPC renderer.
-func protoForOperation(operationID string, protoFiles map[string]string) (contractPath, content string) {
-	method := toPascalCase(operationID)
-	for filePath, fc := range protoFiles {
-		if strings.Contains(fc, "rpc "+method) {
-			return filePath + "#" + method, fc
-		}
-	}
-	// fallback: first proto, no method anchor
-	for filePath, fc := range protoFiles {
-		return filePath, fc
-	}
-	return "", ""
-}
-
-func toPascalCase(s string) string {
-	parts := strings.FieldsFunc(s, func(r rune) bool { return r == '-' || r == '_' })
-	for i, p := range parts {
-		if len(p) > 0 {
-			parts[i] = strings.ToUpper(p[:1]) + strings.ToLower(p[1:])
-		}
-	}
-	return strings.Join(parts, "")
 }
 
 func (r *catalogSuiteReader) List() []suites.Definition {

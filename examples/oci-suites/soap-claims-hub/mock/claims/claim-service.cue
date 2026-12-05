@@ -1,13 +1,4 @@
 // Hand-written: edit it directly.
-$schema:      "https://schemas.babelsuite.dev/mock-exchange-source-v1.json"
-suite:        "soap-claims-hub"
-artifact:     "mock/claims/claim-service.cue"
-operationId:  "claim-service"
-adapter:      "soap"
-dispatcher:   "apisix"
-contractPath: "api/wsdl/claims.wsdl#claimsService"
-resolverUrl:  "/internal/mock-data/soap-claims-hub/claims-soap/claim-service"
-runtimeUrl:   "/mocks/rest/soap-claims-hub/claims-soap/ClaimService"
 examples: {
 	GetClaimStatus: {
 		dispatch: [{

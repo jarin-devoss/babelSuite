@@ -1,6 +1,7 @@
 # How one mocked call answers. The answers are in quote-refund.cue.
 babelsuite: mock/v1
 call: quote-refund
+contract: api/proto/refund_pricing.proto#QuoteRefund
 service: pricing-service
 speaks: grpc
 answers: quote-refund.cue

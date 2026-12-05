@@ -1,6 +1,7 @@
 # How one mocked call answers. The answers are in ingest-telemetry.cue.
 babelsuite: mock/v1
 call: ingest-telemetry
+contract: api/openapi/fleet-services.yaml
 service: fleet-services
 speaks: rest
 answers: ingest-telemetry.cue

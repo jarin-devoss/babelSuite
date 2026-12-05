@@ -1,15 +1,6 @@
 // Hand-written. The control service answers for the two plants the suite sends: 1/(s^2+2s+1) is critically
 // damped (no overshoot, settles in about 4 s) and 1/(s^2+0.2s+1) rings (about 73% overshoot,
 // settles in about 40 s). Any other plant gets the fallback error.
-$schema:      "https://schemas.babelsuite.dev/mock-exchange-source-v1.json"
-suite:        "electronics-lab"
-artifact:     "mock/control-service/control-simulate.cue"
-operationId:  "control-simulate"
-adapter:      "rest"
-dispatcher:   "apisix"
-contractPath: "api/openapi/control-service.yaml#/paths/~1simulate/post"
-resolverUrl:  "/internal/mock-data/electronics-lab/control-service/control-simulate"
-runtimeUrl:   "/mocks/rest/electronics-lab/control-service/simulate"
 examples: {
 	"critically-damped": {
 		dispatch: [{

@@ -131,6 +131,14 @@ Each `when` condition can define:
 - `param`
 - `value`
 
+## gRPC Mocks
+
+A gRPC mock is a rules file with `speaks: grpc` and `contract: api/proto/<file>.proto#<Rpc>`. The rpc is written exactly as the `.proto` spells it. A `contract` without `#<Rpc>`, or naming an rpc the proto does not declare, is a problem the mock step reports, naming the rules file and the proto.
+
+The answers file's `responseSchema.body` is the rpc's response message in protobuf's JSON form: field names as a client sees them (`routeId` for a field written `route_id`), and **every field must be one of the message's**. A field the message lacks is an error naming it when the mock answers, not an empty field.
+
+A `.proto` keeps its fields `lower_snake_case` and lives in `api/proto/`.
+
 ## Protocol Endpoints
 
 The backend currently exposes mock routes for:

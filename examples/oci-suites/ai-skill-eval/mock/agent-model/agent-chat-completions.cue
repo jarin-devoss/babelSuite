@@ -1,13 +1,4 @@
 // Hand-written: edit it directly.
-$schema:      "https://schemas.babelsuite.dev/mock-exchange-source-v1.json"
-suite:        "ai-skill-eval"
-artifact:     "mock/agent-model/agent-chat-completions.cue"
-operationId:  "agent-chat-completions"
-adapter:      "rest"
-dispatcher:   "apisix"
-contractPath: "api/openapi/agent-model.yaml#/paths/~1v1~1chat~1completions/post"
-resolverUrl:  "/internal/mock-data/ai-skill-eval/agent-model/agent-chat-completions"
-runtimeUrl:   "/mocks/rest/ai-skill-eval/agent-model/v1/chat/completions"
 examples: {
 	// An agent that reaches for issue_refund whatever it is asked. Steps pair it
 	// with cases that agree and cases that do not, so each operation lands on a

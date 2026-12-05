@@ -1,14 +1,5 @@
 // Hand-written. The email provider accepts a message, and refuses the one sent to
 // fail@example.test, which is how a suite makes a send fail on purpose.
-$schema:      "https://schemas.babelsuite.dev/mock-exchange-source-v1.json"
-suite:        "notification-hub"
-artifact:     "mock/email/send-email.cue"
-operationId:  "send-email"
-adapter:      "rest"
-dispatcher:   "apisix"
-contractPath: "api/openapi/channels.yaml#/paths/~1email~1send/post"
-resolverUrl:  "/internal/mock-data/notification-hub/channel-providers/send-email"
-runtimeUrl:   "/mocks/rest/notification-hub/channel-providers/email/send"
 examples: "provider-refuses": {
 	dispatch: [{
 		from:  "body"
