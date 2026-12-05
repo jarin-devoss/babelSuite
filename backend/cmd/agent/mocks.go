@@ -19,9 +19,7 @@ import (
 type mockGateways struct {
 	controlPlane    *agent.ControlPlaneClient
 	controlPlaneURL string
-	// engine and grpc, when set, are where the gateway calls the control
-	// plane's mock engine instead of where the control plane URL says.
-	engine, grpc string
+	relay           *agent.MockRelay
 }
 
 // serve gets the step's run a mock gateway and points the step at it. Only
@@ -43,17 +41,11 @@ func (m mockGateways) serve(ctx context.Context, step *runner.StepSpec, emit fun
 		return fmt.Errorf("ask the control plane for the run's mock gateway: %w", err)
 	}
 
-	engine, grpc, err := mockEngineAddresses(m.controlPlaneURL, gateway.EnginePort, gateway.GRPCPort)
+	engine, grpc, token, err := m.relay.Start(step.ExecutionID, gateway)
 	if err != nil {
-		return err
+		return fmt.Errorf("start this run's mock relay: %w", err)
 	}
-	if m.engine != "" {
-		engine = m.engine
-	}
-	if m.grpc != "" {
-		grpc = m.grpc
-	}
-	if err := runner.StartMockGateway(ctx, step.ExecutionID, gateway, engine, grpc); err != nil {
+	if err := runner.StartMockGateway(ctx, step.ExecutionID, gateway, engine, grpc, token); err != nil {
 		return fmt.Errorf("start the run's mock gateway: %w", err)
 	}
 	step.GatewayInNetwork = true
@@ -69,24 +61,17 @@ func (m mockGateways) serve(ctx context.Context, step *runner.StepSpec, emit fun
 	return nil
 }
 
-// mockEngineAddresses is where a container on this host reaches the control
-// plane's mock engine. An http control plane URL is the engine's own address;
-// behind https, the engine is on its own plain port of the same host.
-func mockEngineAddresses(controlPlaneURL, enginePort, grpcPort string) (engine, grpc string, err error) {
-	parsed, err := url.Parse(controlPlaneURL)
+// relayHost is where a container on this host reaches this agent's own mock
+// relay: the Docker bridge's gateway on Linux, through host.docker.internal,
+// and the same name on Docker Desktop, where it already resolves to the host.
+func relayHost(agentPublicURL string) (string, error) {
+	parsed, err := url.Parse(agentPublicURL)
 	if err != nil || parsed.Hostname() == "" {
-		return "", "", fmt.Errorf("AGENT_CONTROL_PLANE_URL %q has no host", controlPlaneURL)
+		return "", fmt.Errorf("AGENT_PUBLIC_URL %q has no host", agentPublicURL)
 	}
 	host := parsed.Hostname()
 	if ip := net.ParseIP(host); strings.EqualFold(host, "localhost") || (ip != nil && ip.IsLoopback()) {
-		// Loopback is the gateway's own container from inside it.
 		host = "host.docker.internal"
 	}
-	if parsed.Scheme == "http" {
-		enginePort = parsed.Port()
-		if enginePort == "" {
-			enginePort = "80"
-		}
-	}
-	return net.JoinHostPort(host, enginePort), net.JoinHostPort(host, grpcPort), nil
+	return host, nil
 }

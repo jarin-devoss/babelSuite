@@ -2,10 +2,11 @@ package execution
 
 import (
 	"context"
+	"strings"
 
 	"github.com/babelsuite/babelsuite/internal/agent"
 	"github.com/babelsuite/babelsuite/internal/apisix"
-	"github.com/babelsuite/babelsuite/internal/runner"
+	"github.com/babelsuite/babelsuite/internal/mocking/grpcmock"
 	"github.com/babelsuite/babelsuite/internal/suites"
 )
 
@@ -29,15 +30,13 @@ func (s *Service) MockGateway(_ context.Context, executionID string) (agent.Mock
 	image, configMountPath := sidecarImageOf(settings)
 	config := suiteSidecarConfig(suite)
 
-	enginePort, grpcPort := runner.SidecarEnginePorts()
 	gateway := agent.MockGateway{
 		Image:           image,
 		ConfigMountPath: configMountPath,
 		Config:          apisix.SidecarConfig(config),
 		Routes:          apisix.RenderMockGateway(config, executionID),
-		Token:           runner.SidecarMockToken(),
-		EnginePort:      enginePort,
-		GRPCPort:        grpcPort,
+		GRPCSurfaces:    suite.APISurfaces,
+		GRPCProtos:      grpcmock.ProtoSources(suite),
 		Aliases:         append(suiteMockHosts(suite), suiteMockNames(suite)...),
 	}
 	for _, mock := range streamMocksOf(suite) {
@@ -49,6 +48,27 @@ func (s *Service) MockGateway(_ context.Context, executionID string) (agent.Mock
 		})
 	}
 	return gateway, nil
+}
+
+// SuiteInScope reports whether executionID is a live run whose suite is
+// suiteID, or imports it: the one thing the mock relay lets a remote agent
+// ask for, instead of the engine's one secret reaching every suite.
+func (s *Service) SuiteInScope(executionID, suiteID string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	item := s.executions[executionID]
+	if item == nil || item.released || item.suite == nil {
+		return false
+	}
+	if strings.EqualFold(item.suite.ID, suiteID) {
+		return true
+	}
+	for _, imported := range item.suite.ImportedSuites {
+		if strings.EqualFold(imported.ID, suiteID) {
+			return true
+		}
+	}
+	return false
 }
 
 func hasMockNode(suite *suites.Definition) bool {

@@ -84,7 +84,7 @@ func Build(suite *suites.Definition) *Index {
 		return index
 	}
 
-	sources := protoSources(suite)
+	sources := ProtoSources(suite)
 	paths := make([]string, 0, len(sources))
 	for filePath := range sources {
 		paths = append(paths, filePath)
@@ -180,10 +180,10 @@ func resolveOperation(operation suites.APIOperation, index *Index, protoPaths []
 	return nil, fmt.Sprintf("no service in %s declares an rpc named %s", strings.Join(candidates, ", "), rpc)
 }
 
-// protoSources returns the suite's .proto files by path. Files from the suite's
+// ProtoSources returns the suite's .proto files by path. Files from the suite's
 // package and its seed sources are both read: a suite pulled from a registry
 // keeps them in one, a built-in one in the other.
-func protoSources(suite *suites.Definition) map[string]string {
+func ProtoSources(suite *suites.Definition) map[string]string {
 	out := map[string]string{}
 	for _, group := range [][]suites.SourceFile{suite.SeedSources, suite.SourceFiles} {
 		for _, file := range group {
@@ -214,7 +214,7 @@ func importable(sources map[string]string) map[string]string {
 // digest identifies the protos and operations an Index was built from.
 func digest(suite *suites.Definition) string {
 	sum := sha256.New()
-	sources := protoSources(suite)
+	sources := ProtoSources(suite)
 	paths := make([]string, 0, len(sources))
 	for filePath := range sources {
 		paths = append(paths, filePath)

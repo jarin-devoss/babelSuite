@@ -295,6 +295,24 @@ func (c *Coordinator) Artifacts(jobID string) []ArtifactResult {
 	return results
 }
 
+// AgentOwnsExecution reports whether agentID currently holds the claim on at
+// least one of executionID's steps, not yet completed. The mock relay checks
+// this so a request reaches only the execution its own agent is running,
+// never another agent's or another run's.
+func (c *Coordinator) AgentOwnsExecution(agentID, executionID string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for _, entry := range c.assignments {
+		if entry.completed {
+			continue
+		}
+		if entry.claimedBy == agentID && entry.request.ExecutionID == executionID {
+			return true
+		}
+	}
+	return false
+}
+
 func (c *Coordinator) Complete(jobID string, request CompleteRequest) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()

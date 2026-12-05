@@ -212,7 +212,11 @@ func New(ctx context.Context, cfg Config) (*App, error) {
 	agent.RegisterGateway(mux, agentRegistry, assignmentCoordinator, cfg.AgentSharedSecret)
 	profiles.NewHandler(profileService, jwtSvc).Register(mux)
 	suites.NewHandler(newCatalogSuiteHandler(catalogBacked, suiteService), jwtSvc).Register(mux)
-	mocking.NewHandler(mockingService, mockToken).Register(mux)
+	mockingHandler := mocking.NewHandler(mockingService, mockToken)
+	mockingHandler.Register(mux)
+	mockingHandler.RegisterRelay(mux, cfg.AgentSharedSecret, func(executionID, suiteID, agentID string) bool {
+		return assignmentCoordinator.AgentOwnsExecution(agentID, executionID) && executionService.SuiteInScope(executionID, suiteID)
+	})
 	execution.NewHandler(executionService, engineStore, jwtSvc).Register(mux)
 	platformHandler := platform.NewHandler(platformStore, jwtSvc)
 	platformHandler.OnRegistrySync(catalogBacked.Refresh)

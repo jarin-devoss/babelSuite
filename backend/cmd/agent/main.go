@@ -21,6 +21,7 @@ import (
 	"github.com/babelsuite/babelsuite/internal/runner"
 	"github.com/babelsuite/babelsuite/internal/suites"
 	"github.com/babelsuite/babelsuite/internal/telemetry"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
 func main() {
@@ -64,12 +65,22 @@ func main() {
 	})
 
 	agentSecret := strings.TrimSpace(os.Getenv("AGENT_SHARED_SECRET"))
-	controlPlane := agent.NewControlPlaneClient(controlPlaneURL, nil, agentSecret)
+	transport, err := controlPlaneTransport()
+	if err != nil {
+		log.Fatalf("agent: %v", err)
+	}
+	if transport == http.DefaultTransport && strings.HasPrefix(controlPlaneURL, "http://") {
+		slog.Warn("AGENT_CONTROL_PLANE_URL is plain http: the connection to the control plane, and so the mocks it relays, are not encrypted")
+	}
+	controlPlane := agent.NewControlPlaneClient(controlPlaneURL, &http.Client{Timeout: 5 * time.Second, Transport: otelhttp.NewTransport(transport)}, agentSecret)
+	relayHostname, err := relayHost(publicURL)
+	if err != nil {
+		log.Fatalf("agent: %v", err)
+	}
 	mocks := mockGateways{
 		controlPlane:    controlPlane,
 		controlPlaneURL: controlPlaneURL,
-		engine:          strings.TrimSpace(os.Getenv("AGENT_MOCK_ENGINE_ADDR")),
-		grpc:            strings.TrimSpace(os.Getenv("AGENT_MOCK_GRPC_ADDR")),
+		relay:           agent.NewMockRelay(controlPlaneURL, transport, agentSecret, agentID, relayHostname),
 	}
 
 	service := agent.NewService(agent.Info{
@@ -82,7 +93,7 @@ func main() {
 		// The execution ended on the control plane: remove what it left on
 		// this host, detached services and its network included.
 		if request.Node.Kind == agent.ReleaseKind {
-			return destroyExecution(executions, request.ExecutionID)
+			return destroyExecution(executions, mocks.relay, request.ExecutionID)
 		}
 		// The control plane creates the execution network on its own host
 		// only for local runs; steps here run on this host's Docker and
@@ -159,7 +170,7 @@ func main() {
 	// the release job and shutdown run.
 	service.ConfigureInventory(
 		func(ctx context.Context) (any, error) { return runner.DockerInventory(ctx) },
-		func(_ context.Context, executionID string) error { return destroyExecution(executions, executionID) },
+		func(_ context.Context, executionID string) error { return destroyExecution(executions, mocks.relay, executionID) },
 	)
 
 	server := &http.Server{
@@ -219,7 +230,7 @@ func main() {
 			case <-time.After(15 * time.Second):
 			}
 			for _, executionID := range executions.releaseAll() {
-				_ = destroyExecution(executions, executionID)
+				_ = destroyExecution(executions, mocks.relay, executionID)
 				slog.Info("destroyed execution on shutdown", "executionID", executionID)
 			}
 		}()
@@ -347,8 +358,9 @@ func withPortPrefix(port string) string {
 // first, by ending their scope, then its containers and network, then its
 // workspace. The release job, shutdown and a reap from the Environments page
 // all end an execution this way.
-func destroyExecution(executions *executionScopes, executionID string) error {
+func destroyExecution(executions *executionScopes, relay *agent.MockRelay, executionID string) error {
 	executions.release(executionID)
+	relay.Stop(executionID)
 	runner.RemoveExecutionNetwork(executionID)
 	return os.RemoveAll(runner.ExecutionWorkspaceDir(executionID))
 }
