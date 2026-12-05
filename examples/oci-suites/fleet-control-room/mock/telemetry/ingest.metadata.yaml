@@ -1,26 +1,16 @@
-apiVersion: mocks.babelsuite.io/v1alpha1
-kind: MockOperation
-metadata:
-    metadataPath: mock/telemetry/ingest.metadata.yaml
-    operationId: ingest-telemetry
-    sourceArtifact: mock/telemetry/ingest.cue
-    suite: fleet-control-room
-spec:
-    adapter: rest
-    delayMillis: 0
-    fallback:
-        mode: static
-        examplename: ""
-        proxyurl: ""
-        status: "202"
-        mediatype: application/json
-        body: |-
-            {
-              "accepted": true,
-              "framesQueued": 1
-            }
-        headers: []
-    parameterConstraints: []
-    resolverUrl: /internal/mock-data/fleet-control-room/fleet-services/ingest-telemetry
-    runtimeUrl: /mocks/rest/fleet-control-room/fleet-services/telemetry/events
-    state: null
+# How one mocked call answers. The answers are in ingest.cue.
+babelsuite: mock/v1
+call: ingest-telemetry
+service: fleet-services
+speaks: rest
+answers: ingest.cue
+runtimeUrl: /mocks/rest/fleet-control-room/fleet-services/telemetry/events
+otherwise:
+  mode: static
+  status: '202'
+  mediaType: application/json
+  body: |-
+    {
+      "accepted": true,
+      "framesQueued": 1
+    }

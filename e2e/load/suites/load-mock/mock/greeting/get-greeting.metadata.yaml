@@ -1,30 +1,19 @@
-apiVersion: mocks.babelsuite.io/v1alpha1
-kind: MockOperation
-metadata:
-    metadataPath: mock/greeting/get-greeting.metadata.yaml
-    operationId: get-greeting
-    sourceArtifact: mock/greeting/get-greeting.cue
-    suite: load-mock
-spec:
-    adapter: rest
-    delayMillis: 0
-    fallback:
-        mode: static
-        examplename: ""
-        proxyurl: ""
-        status: "422"
-        mediatype: application/json
-        body: |-
-            {
-              "code": "UNKNOWN_SCENARIO"
-            }
-        headers: []
-    parameterConstraints:
-        - name: scenario
-          source: query
-          required: true
-          forward: false
-          pattern: ^(hello)$
-    resolverUrl: /internal/mock-data/load-mock/load-api/get-greeting
-    runtimeUrl: /mocks/rest/load-mock/load-api/greeting?scenario=hello
-    state: null
+# How one mocked call answers. The answers are in get-greeting.cue.
+babelsuite: mock/v1
+call: get-greeting
+service: load-api
+speaks: rest
+answers: get-greeting.cue
+runtimeUrl: /mocks/rest/load-mock/load-api/greeting?scenario=hello
+checks:
+  - query: scenario
+    required: true
+    pattern: ^(hello)$
+otherwise:
+  mode: static
+  status: '422'
+  mediaType: application/json
+  body: |-
+    {
+      "code": "UNKNOWN_SCENARIO"
+    }

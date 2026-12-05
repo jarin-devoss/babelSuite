@@ -45,19 +45,58 @@ registered first.
 A suite imported with `suite.run` has its mocks on the same gateway, on their
 own hosts; see [Dependencies](dependencies.md#mocks-of-an-imported-suite).
 
-## Operation Metadata
+## The Rules File
 
-Each mock operation can carry:
+Each mocked call has a rules file, `mock/<service>/<call>.metadata.yaml`, next to the file that holds its answers:
 
-- **adapter** — protocol adapter (`rest`, `grpc`, `async`)
-- **dispatcher** — a label the response echoes in `X-Babelsuite-Dispatcher` (`apisix` unless set). It selects nothing: the answer is chosen by the examples' `dispatch:` conditions, then the fallback. There are no `script`, `sequence` or `random` strategies; use `state` for an answer that changes from call to call
-- **dispatcherRules** — a generated description of how the operation is resolved; it is not read
-- **delayMillis** — simulated latency
-- **parameterConstraints** — named constraints for routing by request attributes
-- **fallback** — what to return when no example matches
-- **state** — stateful behavior rules (lookup/mutation keys, transitions)
+```yaml
+# How one mocked call answers. The answers are in create-return.cue.
+babelsuite: mock/v1
+call: create-return            # its operationId in the contract under api/
+service: returns-api           # the mock service it belongs to
+speaks: rest                   # rest, grpc or async
+answers: create-return.cue     # the answers, next to this file
+runtimeUrl: /mocks/rest/returns-control-plane/returns-api/returns?scenario=approved
+delay: 120ms
+checks:                        # what a request must have
+  - query: scenario
+    required: true
+    pattern: ^(approved|manual-review)$
+  - header: x-suite-profile
+    forward: true
+otherwise:                     # when no answer matches
+  mode: static
+  status: '422'
+  mediaType: application/json
+  body: '{"code": "UNKNOWN_RETURN_SCENARIO"}'
+state:
+  mutationKeyTemplate: "return:{{ response.body.returnId }}"
+  defaults:
+    status: created
+  transitions:
+    - onExample: approved-standard
+      set:
+        status: approved
+```
 
-For the complete field reference, see [Mocking Reference](mocking-reference.md).
+| Key | Meaning |
+|---|---|
+| `babelsuite` | **Required, and first.** The file's version, `mock/v1` |
+| `call` | **Required.** The operation's name in the contract under `api/` |
+| `service` | **Required.** The mock service the call belongs to |
+| `speaks` | The protocol adapter: `rest`, `grpc` or `async`. Taken from the service's protocol when missing |
+| `answers` | The file of answers, a bare file name in the same folder |
+| `runtimeUrl` | The address the call is answered at |
+| `delay` | Simulated latency, such as `120ms` or `2s` |
+| `checks` | What a request must have. Each names one field, as `query:`, `header:` or `path:`, and may add `required`, `forward` and `pattern` |
+| `otherwise` | What to return when no example matches: `mode`, `exampleName`, `proxyUrl`, `status`, `mediaType`, `body`, `headers` (a list of `name` and `value`) |
+| `state` | Stateful behavior: `lookupKeyTemplate`, `mutationKeyTemplate`, `defaults` and `transitions` (`onExample`, `mutationKeyTemplate`, `set`, `delete`, `increment`) |
+
+The file is read strictly. A file that does not start with `babelsuite: mock/v1`, that lacks `call` or `service`, or that carries a key not in the table is an error naming the file, not a mock that quietly goes missing. The suite's own folder names its suite, and the server fills in the file's path and the engine's internal resolver address, so neither is written in the file; the suite page still shows them.
+
+The `dispatcher` an operation echoes in `X-Babelsuite-Dispatcher` (`apisix` unless set) selects nothing: the answer is chosen by the examples' `dispatch:` conditions, then `otherwise`. There are no `script`, `sequence` or `random` strategies; use `state` for an answer that changes from call to call.
+
+For the complete field reference of what the server returns about a mock, see [Mocking Reference](mocking-reference.md).
 
 ## Exchange Examples
 
@@ -69,11 +108,11 @@ Operations include named exchange examples with:
 
 ## Fallback Modes
 
-When no example matches the incoming request, the fallback controls the response:
+When no example matches the incoming request, `otherwise` in the [rules file](#the-rules-file) controls the response (the server's JSON calls it `fallback`):
 
 | Mode | Behavior |
 |------|---------|
-| `static` | Return an inline body defined in the operation metadata |
+| `static` | Return an inline body defined in the rules file |
 | `example` | Return a named example from the operation's exchange list |
 | `proxy` | Forward the request to an upstream URL |
 

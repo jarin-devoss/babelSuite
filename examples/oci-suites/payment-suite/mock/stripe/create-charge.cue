@@ -1,7 +1,7 @@
 // Hand-written: edit it directly.
 "$schema": "https://schemas.babelsuite.dev/mock-exchange-source-v1.json"
 suite: "payment-suite"
-artifact: "mock/wiremock/stripe/create-charge.cue"
+artifact: "mock/stripe/create-charge.cue"
 operationId: "create-payment"
 adapter: "rest"
 dispatcher: "apisix"

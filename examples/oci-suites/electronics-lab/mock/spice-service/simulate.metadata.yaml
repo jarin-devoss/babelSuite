@@ -1,35 +1,21 @@
-apiVersion: mocks.babelsuite.io/v1alpha1
-kind: MockOperation
-metadata:
-    metadataPath: mock/spice-service/simulate.metadata.yaml
-    operationId: spice-simulate
-    sourceArtifact: mock/spice-service/simulate.cue
-    suite: electronics-lab
-spec:
-    adapter: rest
-    delayMillis: 80
-    fallback:
-        mode: static
-        examplename: ""
-        proxyurl: ""
-        status: "500"
-        mediatype: application/json
-        body: |-
-            {
-              "code": "SPICE_SIM_ERROR",
-              "message": "SPICE simulation service unavailable."
-            }
-        headers: []
-    parameterConstraints:
-        - name: content-type
-          source: header
-          required: true
-          forward: false
-          pattern: (?i)^application/json
-    resolverUrl: /internal/mock-data/electronics-lab/spice-service/spice-simulate
-    runtimeUrl: /mocks/rest/electronics-lab/spice-service/simulate
-    state:
-        lookupkeytemplate: ""
-        mutationkeytemplate: ""
-        defaults: {}
-        transitions: []
+# How one mocked call answers. The answers are in simulate.cue.
+babelsuite: mock/v1
+call: spice-simulate
+service: spice-service
+speaks: rest
+answers: simulate.cue
+runtimeUrl: /mocks/rest/electronics-lab/spice-service/simulate
+delay: 80ms
+checks:
+  - header: content-type
+    required: true
+    pattern: (?i)^application/json
+otherwise:
+  mode: static
+  status: '500'
+  mediaType: application/json
+  body: |-
+    {
+      "code": "SPICE_SIM_ERROR",
+      "message": "SPICE simulation service unavailable."
+    }

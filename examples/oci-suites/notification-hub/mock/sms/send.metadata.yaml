@@ -1,26 +1,16 @@
-apiVersion: mocks.babelsuite.io/v1alpha1
-kind: MockOperation
-metadata:
-    metadataPath: mock/sms/send.metadata.yaml
-    operationId: send-sms
-    sourceArtifact: mock/sms/send.cue
-    suite: notification-hub
-spec:
-    adapter: rest
-    delayMillis: 0
-    fallback:
-        mode: static
-        examplename: ""
-        proxyurl: ""
-        status: "200"
-        mediatype: application/json
-        body: |-
-            {
-              "accepted": true,
-              "providerMessageId": "sms-msg-1"
-            }
-        headers: []
-    parameterConstraints: []
-    resolverUrl: /internal/mock-data/notification-hub/channel-providers/send-sms
-    runtimeUrl: /mocks/rest/notification-hub/channel-providers/sms/send
-    state: null
+# How one mocked call answers. The answers are in send.cue.
+babelsuite: mock/v1
+call: send-sms
+service: channel-providers
+speaks: rest
+answers: send.cue
+runtimeUrl: /mocks/rest/notification-hub/channel-providers/sms/send
+otherwise:
+  mode: static
+  status: '200'
+  mediaType: application/json
+  body: |-
+    {
+      "accepted": true,
+      "providerMessageId": "sms-msg-1"
+    }

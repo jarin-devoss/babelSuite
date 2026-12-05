@@ -1,0 +1,28 @@
+# How one mocked call answers. The answers are in get-payment.cue.
+babelsuite: mock/v1
+call: get-payment
+service: payment-gateway
+speaks: rest
+answers: get-payment.cue
+runtimeUrl: /mocks/rest/payment-suite/payment-gateway/payments/pay_1043
+checks:
+  - path: paymentId
+    required: true
+    pattern: ^pay_[A-Za-z0-9]+$
+  - header: x-request-id
+    forward: true
+otherwise:
+  mode: static
+  status: '404'
+  mediaType: application/json
+  body: |-
+    {
+      "code": "PAYMENT_NOT_FOUND",
+      "message": "No payment state exists for {{ request.path.paymentId }}."
+    }
+state:
+  lookupKeyTemplate: payment:{{ request.path.paymentId }}
+  defaults:
+    ledgerState: posted
+    profile: local.yaml
+    status: authorized

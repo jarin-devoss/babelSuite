@@ -47,6 +47,8 @@ Each operation can carry:
 
 ## Mock Metadata Fields
 
+This is what the server returns about each mock. The file that defines it, `mock/<service>/<call>.metadata.yaml`, is described in [Mocking](mocking.md#the-rules-file); there `delayMillis` is `delay`, `parameterConstraints` is `checks` and `fallback` is `otherwise`.
+
 Per-operation mock metadata supports:
 
 - `adapter`

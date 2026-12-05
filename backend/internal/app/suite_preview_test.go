@@ -30,7 +30,11 @@ func TestTheSuitePageGetsAMocksExamples(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	definition := &suites.Definition{ID: "ui-mock", APISurfaces: suites.SurfacesFromFiles(files), SourceFiles: suites.SourceFilesFromMap(files)}
+	surfaces, err := suites.SurfacesFromFiles(files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	definition := &suites.Definition{ID: "ui-mock", APISurfaces: surfaces, SourceFiles: suites.SourceFilesFromMap(files)}
 
 	operations := 0
 	for _, surface := range withExchangePreviews(definition).APISurfaces {

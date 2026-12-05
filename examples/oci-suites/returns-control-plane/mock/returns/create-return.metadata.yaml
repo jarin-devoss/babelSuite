@@ -1,66 +1,45 @@
-apiVersion: mocks.babelsuite.io/v1alpha1
-kind: MockOperation
-metadata:
-    metadataPath: mock/returns/create-return.metadata.yaml
-    operationId: create-return
-    sourceArtifact: mock/returns/create-return.cue
-    suite: returns-control-plane
-spec:
-    adapter: rest
-    delayMillis: 120
-    fallback:
-        mode: static
-        examplename: ""
-        proxyurl: ""
-        status: "422"
-        mediatype: application/json
-        body: |-
-            {
-              "code": "UNKNOWN_RETURN_SCENARIO",
-              "message": "No return mock matched the incoming scenario."
-            }
-        headers: []
-    parameterConstraints:
-        - name: scenario
-          source: query
-          required: true
-          forward: false
-          pattern: ^(approved|manual-review)$
-        - name: content-type
-          source: header
-          required: true
-          forward: false
-          pattern: (?i)^application/json
-        - name: x-suite-profile
-          source: header
-          required: false
-          forward: true
-          pattern: ""
-    resolverUrl: /internal/mock-data/returns-control-plane/returns-api/create-return
-    runtimeUrl: /mocks/rest/returns-control-plane/returns-api/returns?scenario=approved
-    state:
-        lookupkeytemplate: ""
-        mutationkeytemplate: return:{{ response.body.returnId }}
-        defaults:
-            refundMode: pending
-            reviewQueue: triage
-            status: created
-        transitions:
-            - onexample: approved-standard
-              mutationkeytemplate: ""
-              set:
-                profile: '{{ request.headers.x-suite-profile }}'
-                refundMode: instant_credit
-                reviewQueue: auto
-                status: approved
-              delete: []
-              increment: {}
-            - onexample: manual-review
-              mutationkeytemplate: ""
-              set:
-                profile: '{{ request.headers.x-suite-profile }}'
-                refundMode: agent_review
-                reviewQueue: manual
-                status: manual_review
-              delete: []
-              increment: {}
+# How one mocked call answers. The answers are in create-return.cue.
+babelsuite: mock/v1
+call: create-return
+service: returns-api
+speaks: rest
+answers: create-return.cue
+runtimeUrl: /mocks/rest/returns-control-plane/returns-api/returns?scenario=approved
+delay: 120ms
+checks:
+  - query: scenario
+    required: true
+    pattern: ^(approved|manual-review)$
+  - header: content-type
+    required: true
+    pattern: (?i)^application/json
+  - header: x-suite-profile
+    forward: true
+otherwise:
+  mode: static
+  status: '422'
+  mediaType: application/json
+  body: |-
+    {
+      "code": "UNKNOWN_RETURN_SCENARIO",
+      "message": "No return mock matched the incoming scenario."
+    }
+state:
+  mutationKeyTemplate: return:{{ response.body.returnId }}
+  defaults:
+    refundMode: pending
+    reviewQueue: triage
+    status: created
+  transitions:
+    - onExample: approved-standard
+      set:
+        profile: '{{ request.headers.x-suite-profile }}'
+        refundMode: instant_credit
+        reviewQueue: auto
+        status: approved
+    - onExample: manual-review
+      set:
+        profile: '{{ request.headers.x-suite-profile }}'
+        refundMode: agent_review
+        reviewQueue: manual
+        status: manual_review

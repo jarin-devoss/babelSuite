@@ -147,36 +147,24 @@ examples: {
 `mock/weather-mock/forecast.metadata.yaml`:
 
 ```yaml
-apiVersion: mocks.babelsuite.io/v1alpha1
-kind: MockOperation
-metadata:
-    metadataPath: mock/weather-mock/forecast.metadata.yaml
-    operationId: get-forecast
-    sourceArtifact: mock/weather-mock/forecast.cue
-    suite: hello-api
-spec:
-    adapter: rest
-    delayMillis: 0
-    fallback:
-        mode: static
-        examplename: ""
-        proxyurl: ""
-        status: "404"
-        mediatype: application/json
-        body: |-
-            {
-              "error": "no forecast for that city"
-            }
-        headers: []
-    parameterConstraints: []
-    resolverUrl: /internal/mock-data/hello-api/weather-mock/get-forecast
-    runtimeUrl: /mocks/rest/hello-api/weather-mock/forecast
-    state:
-        lookupkeytemplate: ""
-        mutationkeytemplate: ""
-        defaults: {}
-        transitions: []
+# How one mocked call answers. The answers are in forecast.cue.
+babelsuite: mock/v1
+call: get-forecast
+service: weather-mock
+speaks: rest
+answers: forecast.cue
+runtimeUrl: /mocks/rest/hello-api/weather-mock/forecast
+otherwise:
+  mode: static
+  status: '404'
+  mediaType: application/json
+  body: |-
+    {
+      "error": "no forecast for that city"
+    }
 ```
+
+The first line, `babelsuite: mock/v1`, is required. `call` is the operation's `operationId` in the contract under `api/`, `service` is the mock service it belongs to, and `answers` is the file next to this one that holds the answers. `otherwise` is what answers when no example matches. [Mocking](mocking.md#the-rules-file) lists every key.
 
 The mock node is called `weather-mock`, so a step reaches it at `http://weather-mock:9080`.
 
