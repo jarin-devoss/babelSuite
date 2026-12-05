@@ -2033,8 +2033,23 @@
 </tr>
 <tr>
 <td><code>POST</code></td>
+<td><code>/api/v1/agent-control/jobs/{jobId}/artifacts</code></td>
+<td>Upload one declared export's result, before the step is marked done</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
 <td><code>/api/v1/agent-control/jobs/{jobId}/complete</code></td>
 <td>Mark step complete with final status</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/v1/agent-control/executions/{executionId}/mock-gateway</code></td>
+<td>What the agent needs to serve the run's mocks next to its steps</td>
+</tr>
+<tr>
+<td><code>ANY</code></td>
+<td><code>/api/v1/agent-control/executions/{executionId}/engine/{rest...}</code></td>
+<td>The mock engine's routes, relayed for the agent: the agent holds no secret of the engine's</td>
 </tr>
 </tbody>
 </table>

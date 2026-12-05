@@ -2111,6 +2111,10 @@
 <td>Stored, but no backend uses it yet</td>
 </tr>
 <tr>
+<td><code>allowedDevices</code></td>
+<td>A <code>kubernetes</code> agent's allow list for <a href="../profiles/#servicesnamedevices"><code>services.&lt;name&gt;.devices</code></a> (<code>gpu</code>, <code>/dev/ttyUSB0</code>, ...): a device not listed is refused at boot, before a pod is created. Unset allows none</td>
+</tr>
+<tr>
 <td><code>apisixSidecar</code></td>
 <td>APISIX gateway sidecar configuration — required for all agents</td>
 </tr>

@@ -2233,7 +2233,7 @@
 </tr>
 <tr>
 <td><code>502</code> from a mock</td>
-<td>The gateway could not reach the control plane's mock engine. Check <code>BABELSUITE_ENGINE_ADDR</code> (and <code>BABELSUITE_ENGINE_GRPC_ADDR</code> for gRPC) against where the control plane listens; the error body says which address it tried.</td>
+<td>The gateway could not reach the control plane's mock engine. On the control plane's own gateway, check <code>BABELSUITE_ENGINE_ADDR</code> (and <code>BABELSUITE_ENGINE_GRPC_ADDR</code> for gRPC) against where the control plane listens; the error body says which address it tried. A remote agent's gateway does not use them: it calls the agent's own relay, which forwards over the agent's connection to the control plane, so check <code>AGENT_CONTROL_PLANE_URL</code> and <code>AGENT_SHARED_SECRET</code> there.</td>
 </tr>
 <tr>
 <td><code>Mock x/y (AMQP) is not served</code> (a warning when the mock starts)</td>
@@ -2473,8 +2473,8 @@
 <td>The report lists failures or errors. Open the artifact to see the counts.</td>
 </tr>
 <tr>
-<td><code>report "x" (path) was not collected: remote agents do not return reports yet</code></td>
-<td>The step ran on a remote agent. Add <code>enforce=False</code> to the <code>.export()</code>.</td>
+<td><code>report "x" (path) was not collected: ...</code></td>
+<td>The backend could not read the file where the step ran. A remote agent uploads each report before the step is done; an agent from before that does not, so update it. Until then, <code>enforce=False</code> on the <code>.export()</code> shows the report without gating on it.</td>
 </tr>
 </tbody>
 </table>

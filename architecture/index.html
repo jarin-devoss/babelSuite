@@ -2071,7 +2071,7 @@
     end
     Agent-&gt;&gt;ControlPlane: POST /agent-control/jobs/:id/complete</code></pre>
 <h2 id="mock-traffic">Mock Traffic<a class="headerlink" href="#mock-traffic" title="Permanent link">&para;</a></h2>
-<p>A suite's mocks are answered by its APISIX sidecar, the <em>gateway</em>. The control plane's mock engine decides what the answer is; the gateway is the visible responder. There is one gateway per suite and profile, shared by every run of the suite, and each run's own network is attached to it.</p>
+<p>A suite's mocks are answered by its APISIX sidecar, the <em>gateway</em>. The control plane's mock engine decides what the answer is; the gateway is the visible responder. There is one gateway per suite and profile on the control plane, shared by every run of the suite, and each run's own network is attached to it. A run on a remote agent gets a gateway of its own on the agent's Docker instead, for that run alone (see <a href="../backends/#mocks-from-a-remote-agent">Mocks from a remote agent</a>).</p>
 <pre class="mermaid"><code>flowchart LR
     Step["step container"] --&gt;|"http://stripe-mock:9080&lt;br/&gt;http://babelsuite-gateway:9080"| GW["APISIX gateway"]
     GW --&gt;|"babelsuite-mock plugin&lt;br/&gt;(REST, SOAP, GraphQL, webhook, SSE)"| Engine["mock engine&lt;br/&gt;(resolver)"]
@@ -2122,7 +2122,7 @@
 </tbody>
 </table>
 <p><strong>Reaching a mock.</strong> A step on the run's network reaches the gateway as <code>babelsuite-gateway</code>, and every mock node by its own name (<code>http://stripe-mock:9080</code>). A surface's declared host (<code>&lt;suite&gt;.mock.internal</code>, <code>api.example.test</code>) answers on the gateway too.</p>
-<p><strong>The token.</strong> The engine answers a mock call only when it carries the gateway's token, so a mock cannot be driven by calling the control plane's <code>/mocks</code> endpoints directly: those answer <code>401</code>. The token is <code>MOCK_SHARED_SECRET</code> when set, otherwise it is derived from the signing secret, so it differs for every deployment and survives a restart. The sidecar gets it in its environment; nothing is written into its configuration file.</p>
+<p><strong>The token.</strong> The engine answers a mock call only when it carries the gateway's token, so a mock cannot be driven by calling the control plane's <code>/mocks</code> endpoints directly: those answer <code>401</code>. The token is <code>MOCK_SHARED_SECRET</code> when set, otherwise it is derived from the signing secret, so it differs for every deployment and survives a restart. The control plane's own sidecar gets it in its environment; nothing is written into its configuration file. A remote agent's gateway never holds it: it holds a token made for that run alone, and the agent relays each call over its own authenticated connection.</p>
 <p><strong>Run scope.</strong> A stateful mock keeps one state per run. The gateway tells the engine which run a request came from by the address it arrived on, so two runs of one suite never see each other's state.</p>
 <p><strong>Limits of async publishing.</strong></p>
 <ul>

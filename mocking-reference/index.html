@@ -1216,6 +1216,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#grpc-mocks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        gRPC Mocks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#protocol-endpoints" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1848,6 +1859,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#grpc-mocks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        gRPC Mocks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#protocol-endpoints" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2065,6 +2087,10 @@
 <li><code>param</code></li>
 <li><code>value</code></li>
 </ul>
+<h2 id="grpc-mocks">gRPC Mocks<a class="headerlink" href="#grpc-mocks" title="Permanent link">&para;</a></h2>
+<p>A gRPC mock is a rules file with <code>speaks: grpc</code> and <code>contract: api/proto/&lt;file&gt;.proto#&lt;Rpc&gt;</code>. The rpc is written exactly as the <code>.proto</code> spells it. A <code>contract</code> without <code>#&lt;Rpc&gt;</code>, or naming an rpc the proto does not declare, is a problem the mock step reports, naming the rules file and the proto.</p>
+<p>The answers file's <code>responseSchema.body</code> is the rpc's response message in protobuf's JSON form: field names as a client sees them (<code>routeId</code> for a field written <code>route_id</code>), and <strong>every field must be one of the message's</strong>. A field the message lacks is an error naming it when the mock answers, not an empty field.</p>
+<p>A <code>.proto</code> keeps its fields <code>lower_snake_case</code> and lives in <code>api/proto/</code>.</p>
 <h2 id="protocol-endpoints">Protocol Endpoints<a class="headerlink" href="#protocol-endpoints" title="Permanent link">&para;</a></h2>
 <p>The backend currently exposes mock routes for:</p>
 <ul>
