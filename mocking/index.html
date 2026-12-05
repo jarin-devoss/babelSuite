@@ -1133,10 +1133,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#operation-metadata" class="md-nav__link">
+  <a href="#the-rules-file" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Operation Metadata
+        The Rules File
       
     </span>
   </a>
@@ -1738,10 +1738,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#operation-metadata" class="md-nav__link">
+  <a href="#the-rules-file" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Operation Metadata
+        The Rules File
       
     </span>
   </a>
@@ -1895,18 +1895,89 @@ contracts declare, so each name reaches its own simulator and not whichever was
 registered first.</p>
 <p>A suite imported with <code>suite.run</code> has its mocks on the same gateway, on their
 own hosts; see <a href="../dependencies/#mocks-of-an-imported-suite">Dependencies</a>.</p>
-<h2 id="operation-metadata">Operation Metadata<a class="headerlink" href="#operation-metadata" title="Permanent link">&para;</a></h2>
-<p>Each mock operation can carry:</p>
-<ul>
-<li><strong>adapter</strong> — protocol adapter (<code>rest</code>, <code>grpc</code>, <code>async</code>)</li>
-<li><strong>dispatcher</strong> — a label the response echoes in <code>X-Babelsuite-Dispatcher</code> (<code>apisix</code> unless set). It selects nothing: the answer is chosen by the examples' <code>dispatch:</code> conditions, then the fallback. There are no <code>script</code>, <code>sequence</code> or <code>random</code> strategies; use <code>state</code> for an answer that changes from call to call</li>
-<li><strong>dispatcherRules</strong> — a generated description of how the operation is resolved; it is not read</li>
-<li><strong>delayMillis</strong> — simulated latency</li>
-<li><strong>parameterConstraints</strong> — named constraints for routing by request attributes</li>
-<li><strong>fallback</strong> — what to return when no example matches</li>
-<li><strong>state</strong> — stateful behavior rules (lookup/mutation keys, transitions)</li>
-</ul>
-<p>For the complete field reference, see <a href="../mocking-reference/">Mocking Reference</a>.</p>
+<h2 id="the-rules-file">The Rules File<a class="headerlink" href="#the-rules-file" title="Permanent link">&para;</a></h2>
+<p>Each mocked call has a rules file, <code>mock/&lt;service&gt;/&lt;call&gt;.metadata.yaml</code>, next to the file that holds its answers:</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># How one mocked call answers. The answers are in create-return.cue.</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nt">babelsuite</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mock/v1</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="nt">call</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">create-return</span><span class="w">            </span><span class="c1"># its operationId in the contract under api/</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nt">service</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">returns-api</span><span class="w">           </span><span class="c1"># the mock service it belongs to</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="nt">speaks</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">rest</span><span class="w">                   </span><span class="c1"># rest, grpc or async</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="nt">answers</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">create-return.cue</span><span class="w">     </span><span class="c1"># the answers, next to this file</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="nt">runtimeUrl</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/mocks/rest/returns-control-plane/returns-api/returns?scenario=approved</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="nt">delay</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">120ms</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="nt">checks</span><span class="p">:</span><span class="w">                        </span><span class="c1"># what a request must have</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">query</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">scenario</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">    </span><span class="nt">required</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">    </span><span class="nt">pattern</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">^(approved|manual-review)$</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">header</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">x-suite-profile</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">    </span><span class="nt">forward</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="nt">otherwise</span><span class="p">:</span><span class="w">                     </span><span class="c1"># when no answer matches</span>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">  </span><span class="nt">mode</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">static</span>
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="w">  </span><span class="nt">status</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;422&#39;</span>
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">  </span><span class="nt">mediaType</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">application/json</span>
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="w">  </span><span class="nt">body</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;{&quot;code&quot;:</span><span class="nv"> </span><span class="s">&quot;UNKNOWN_RETURN_SCENARIO&quot;}&#39;</span>
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="nt">state</span><span class="p">:</span>
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="w">  </span><span class="nt">mutationKeyTemplate</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;return:{{</span><span class="nv"> </span><span class="s">response.body.returnId</span><span class="nv"> </span><span class="s">}}&quot;</span>
+</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="w">  </span><span class="nt">defaults</span><span class="p">:</span>
+</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="w">    </span><span class="nt">status</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">created</span>
+</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="w">  </span><span class="nt">transitions</span><span class="p">:</span>
+</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">onExample</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">approved-standard</span>
+</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="w">      </span><span class="nt">set</span><span class="p">:</span>
+</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="w">        </span><span class="nt">status</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">approved</span>
+</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>babelsuite</code></td>
+<td><strong>Required, and first.</strong> The file's version, <code>mock/v1</code></td>
+</tr>
+<tr>
+<td><code>call</code></td>
+<td><strong>Required.</strong> The operation's name in the contract under <code>api/</code></td>
+</tr>
+<tr>
+<td><code>service</code></td>
+<td><strong>Required.</strong> The mock service the call belongs to</td>
+</tr>
+<tr>
+<td><code>speaks</code></td>
+<td>The protocol adapter: <code>rest</code>, <code>grpc</code> or <code>async</code>. Taken from the service's protocol when missing</td>
+</tr>
+<tr>
+<td><code>answers</code></td>
+<td>The file of answers, a bare file name in the same folder</td>
+</tr>
+<tr>
+<td><code>runtimeUrl</code></td>
+<td>The address the call is answered at</td>
+</tr>
+<tr>
+<td><code>delay</code></td>
+<td>Simulated latency, such as <code>120ms</code> or <code>2s</code></td>
+</tr>
+<tr>
+<td><code>checks</code></td>
+<td>What a request must have. Each names one field, as <code>query:</code>, <code>header:</code> or <code>path:</code>, and may add <code>required</code>, <code>forward</code> and <code>pattern</code></td>
+</tr>
+<tr>
+<td><code>otherwise</code></td>
+<td>What to return when no example matches: <code>mode</code>, <code>exampleName</code>, <code>proxyUrl</code>, <code>status</code>, <code>mediaType</code>, <code>body</code>, <code>headers</code> (a list of <code>name</code> and <code>value</code>)</td>
+</tr>
+<tr>
+<td><code>state</code></td>
+<td>Stateful behavior: <code>lookupKeyTemplate</code>, <code>mutationKeyTemplate</code>, <code>defaults</code> and <code>transitions</code> (<code>onExample</code>, <code>mutationKeyTemplate</code>, <code>set</code>, <code>delete</code>, <code>increment</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>The file is read strictly. A file that does not start with <code>babelsuite: mock/v1</code>, that lacks <code>call</code> or <code>service</code>, or that carries a key not in the table is an error naming the file, not a mock that quietly goes missing. The suite's own folder names its suite, and the server fills in the file's path and the engine's internal resolver address, so neither is written in the file; the suite page still shows them.</p>
+<p>The <code>dispatcher</code> an operation echoes in <code>X-Babelsuite-Dispatcher</code> (<code>apisix</code> unless set) selects nothing: the answer is chosen by the examples' <code>dispatch:</code> conditions, then <code>otherwise</code>. There are no <code>script</code>, <code>sequence</code> or <code>random</code> strategies; use <code>state</code> for an answer that changes from call to call.</p>
+<p>For the complete field reference of what the server returns about a mock, see <a href="../mocking-reference/">Mocking Reference</a>.</p>
 <h2 id="exchange-examples">Exchange Examples<a class="headerlink" href="#exchange-examples" title="Permanent link">&para;</a></h2>
 <p>Operations include named exchange examples with:</p>
 <ul>
@@ -1915,7 +1986,7 @@ own hosts; see <a href="../dependencies/#mocks-of-an-imported-suite">Dependencie
 <li>optional <code>when</code> conditions — match by state, parameter value, or header</li>
 </ul>
 <h2 id="fallback-modes">Fallback Modes<a class="headerlink" href="#fallback-modes" title="Permanent link">&para;</a></h2>
-<p>When no example matches the incoming request, the fallback controls the response:</p>
+<p>When no example matches the incoming request, <code>otherwise</code> in the <a href="#the-rules-file">rules file</a> controls the response (the server's JSON calls it <code>fallback</code>):</p>
 <table>
 <thead>
 <tr>
@@ -1926,7 +1997,7 @@ own hosts; see <a href="../dependencies/#mocks-of-an-imported-suite">Dependencie
 <tbody>
 <tr>
 <td><code>static</code></td>
-<td>Return an inline body defined in the operation metadata</td>
+<td>Return an inline body defined in the rules file</td>
 </tr>
 <tr>
 <td><code>example</code></td>
@@ -1941,18 +2012,18 @@ own hosts; see <a href="../dependencies/#mocks-of-an-imported-suite">Dependencie
 <p>This keeps a suite useful even when the exact request scenario isn't covered by an example.</p>
 <h2 id="stateful-mocking">Stateful Mocking<a class="headerlink" href="#stateful-mocking" title="Permanent link">&para;</a></h2>
 <p>Operations can declare state rules to enable request-driven in-memory mutations:</p>
-<div class="language-yaml highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">state</span><span class="p">:</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">lookupKeyTemplate</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;order-{orderId}&quot;</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="nt">mutationKeyTemplate</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;order-{orderId}&quot;</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span><span class="nt">defaults</span><span class="p">:</span>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">    </span><span class="nt">status</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pending</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">  </span><span class="nt">transitions</span><span class="p">:</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">onExample</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">confirm-order</span>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">      </span><span class="nt">set</span><span class="p">:</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">        </span><span class="nt">status</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">confirmed</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">onExample</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cancel-order</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">      </span><span class="nt">set</span><span class="p">:</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">        </span><span class="nt">status</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cancelled</span>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">state</span><span class="p">:</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">lookupKeyTemplate</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;order-{orderId}&quot;</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="nt">mutationKeyTemplate</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;order-{orderId}&quot;</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="nt">defaults</span><span class="p">:</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">    </span><span class="nt">status</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pending</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span><span class="nt">transitions</span><span class="p">:</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">onExample</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">confirm-order</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">      </span><span class="nt">set</span><span class="p">:</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">        </span><span class="nt">status</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">confirmed</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">onExample</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cancel-order</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">      </span><span class="nt">set</span><span class="p">:</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">        </span><span class="nt">status</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cancelled</span>
 </span></code></pre></div>
 <p>This supports create-update-delete flows, sequence state, and other stateful patterns without a real database.</p>
 <h3 id="whose-state-a-request-uses">Whose state a request uses<a class="headerlink" href="#whose-state-a-request-uses" title="Permanent link">&para;</a></h3>
@@ -1983,9 +2054,9 @@ own hosts; see <a href="../dependencies/#mocks-of-an-imported-suite">Dependencie
 </table>
 <p>The header is absent when the operation keeps no state. <code>reset_mocks=</code> in a run with no scope of its own clears the shared state.</p>
 <h2 id="where-mock-data-lives-in-a-suite">Where Mock Data Lives In A Suite<a class="headerlink" href="#where-mock-data-lives-in-a-suite" title="Permanent link">&para;</a></h2>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>my-suite/
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>  api/       # contracts and OpenAPI/Protobuf schemas
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>  mock/      # mock metadata files and exchange examples
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>my-suite/
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>  api/       # contracts and OpenAPI/Protobuf schemas
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>  mock/      # mock metadata files and exchange examples
 </span></code></pre></div>
 <p>The suite hydration layer normalizes metadata paths and generates resolver and runtime URLs so the UI and runtime can reference them consistently.</p>
 <div class="admonition tip">
