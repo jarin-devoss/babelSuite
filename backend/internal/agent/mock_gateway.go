@@ -7,20 +7,23 @@ import (
 	"strings"
 
 	"github.com/babelsuite/babelsuite/internal/httpserver"
+	"github.com/babelsuite/babelsuite/internal/suites"
 )
 
 // MockGateway is what an agent needs to run a suite's mocks next to a run's
-// steps: a gateway that answers only mocks, calling the control plane's engine.
+// steps: a gateway that answers only mocks, relaying every call to the
+// control plane over the agent's own authenticated connection rather than
+// dialling the engine directly with a secret of its own. See RegisterRelay.
 type MockGateway struct {
 	Image           string `json:"image"`
 	ConfigMountPath string `json:"configMountPath"`
 	Config          string `json:"config"`
 	Routes          string `json:"routes"`
-	// Token is the secret the engine requires of a gateway.
-	Token string `json:"token"`
-	// EnginePort and GRPCPort are where the control plane's engine listens.
-	EnginePort string `json:"enginePort"`
-	GRPCPort   string `json:"grpcPort"`
+	// GRPCSurfaces and GRPCProtos are what the agent's own gRPC front end
+	// needs to frame a call (which operation a method is, and the message
+	// types to decode it with) — never to resolve one, which stays relayed.
+	GRPCSurfaces []suites.APISurface `json:"grpcSurfaces,omitempty"`
+	GRPCProtos   map[string]string   `json:"grpcProtos,omitempty"`
 	// Aliases are the mock host names a step calls.
 	Aliases []string           `json:"aliases,omitempty"`
 	Streams []MockStreamTarget `json:"streams,omitempty"`
@@ -65,7 +68,9 @@ func (c *Coordinator) mockGatewaySource() MockGatewaySource {
 
 func registerMockGateway(mux *http.ServeMux, coordinator *Coordinator, secret string) {
 	httpserver.HandleFunc(mux, "GET /api/v1/agent-control/executions/{executionId}/mock-gateway", func(w http.ResponseWriter, r *http.Request) {
-		// The reply carries the engine's token, so there is no open variant.
+		// Only an agent that holds the shared secret gets a gateway at all:
+		// it still relays every call through that same secret, so this is
+		// not merely cosmetic.
 		if strings.TrimSpace(secret) == "" {
 			writeGatewayJSON(w, http.StatusForbidden, map[string]string{"error": ErrMockGatewayRefused.Error()})
 			return

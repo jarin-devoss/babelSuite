@@ -30,10 +30,12 @@ func mockGatewayDir(executionID string) string {
 
 // StartMockGateway runs the gateway that serves a run's mocks on this host. It
 // joins the run's network, where steps reach it as GatewayAlias and by the mock
-// host names, and publishes no port. It calls the control plane's engine at
-// engineAddr and grpcAddr. Calling it again while it runs does nothing, and
-// RemoveExecutionNetwork removes it.
-func StartMockGateway(ctx context.Context, executionID string, gateway agent.MockGateway, engineAddr, grpcAddr string) error {
+// host names, and publishes no port. engineAddr and grpcAddr are where it
+// calls for an answer — the control plane's engine directly, or, on a remote
+// agent, that agent's own relay — and token is what it presents there.
+// Calling it again while it runs does nothing, and RemoveExecutionNetwork
+// removes it.
+func StartMockGateway(ctx context.Context, executionID string, gateway agent.MockGateway, engineAddr, grpcAddr, token string) error {
 	cli, ok := sharedDockerClient()
 	if !ok {
 		return errors.New("docker is not available")
@@ -74,7 +76,7 @@ func StartMockGateway(ctx context.Context, executionID string, gateway agent.Moc
 			"APISIX_STAND_ALONE=true",
 			"BABELSUITE_ENGINE_ADDR=" + engineAddr,
 			"BABELSUITE_ENGINE_GRPC_ADDR=" + grpcAddr,
-			"BABELSUITE_MOCK_TOKEN=" + gateway.Token,
+			"BABELSUITE_MOCK_TOKEN=" + token,
 		},
 		Labels: managedLabels(executionID, map[string]string{
 			"babelsuite.execution": executionID,

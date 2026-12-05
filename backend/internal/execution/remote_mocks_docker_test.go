@@ -2,57 +2,55 @@ package execution
 
 import (
 	"context"
-	"net"
 	"net/http"
+	"net/http/httptest"
 	"os/exec"
-	"strconv"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/babelsuite/babelsuite/internal/agent"
 	"github.com/babelsuite/babelsuite/internal/apisix"
 	"github.com/babelsuite/babelsuite/internal/mocking"
-	"github.com/babelsuite/babelsuite/internal/mocking/grpcmock"
 	"github.com/babelsuite/babelsuite/internal/runner"
 	"github.com/babelsuite/babelsuite/internal/suites"
 )
 
 // The gateway a remote agent starts serves every protocol to containers on the
-// run's network, publishes no port, has none of the other routes, and names its
-// run to the engine.
+// run's network, publishes no port, has none of the other routes, and relays
+// every call through the agent's own secret — never the engine's — to the
+// control plane's scoped route, which names its run and nothing else.
 func TestTheAgentsMockGatewayServesEveryProtocol(t *testing.T) {
 	requireDocker(t)
 	definition := gatewayLabDefinition(t)
 	definition.Topology = []suites.TopologyNode{{ID: "shop-mock", Name: "shop-mock", Kind: suites.NodeKindMock}}
 	reader := mockSuiteReader{suite: definition}
 	const executionID = "remote-lab-run"
+	const agentSecret = "the-agents-shared-secret"
+	const agentID = "lab-agent"
 
 	runner.ConfigureSidecarSecrets(gatewayToken)
 	t.Cleanup(func() { runner.ConfigureSidecarSecrets("") })
 
 	engine := mocking.NewService(reader)
 	engine.RegisterExecution(executionID, definition.ID)
-	mux := http.NewServeMux()
-	mocking.NewHandler(engine, gatewayToken).Register(mux)
+
 	var mu sync.Mutex
-	runs := map[string]bool{} // what each request to the engine said its run was
-	httpListener := listenAll(t)
-	server := &http.Server{ReadHeaderTimeout: 10 * time.Second, Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	runs := map[string]bool{} // what each call relayed to the control plane said its run was
+	mux := http.NewServeMux()
+	mockingHandler := mocking.NewHandler(engine, gatewayToken)
+	mockingHandler.RegisterRelay(mux, agentSecret, func(execID, suiteID, callerAgentID string) bool {
+		if callerAgentID != agentID {
+			return false
+		}
 		mu.Lock()
-		runs[r.Header.Get(mocking.HeaderExecution)] = true
+		runs[execID] = true
 		mu.Unlock()
-		mux.ServeHTTP(w, r)
-	})}
-	go func() { _ = server.Serve(httpListener) }()
-	t.Cleanup(func() { _ = server.Close() })
-	grpcListener := listenAll(t)
-	grpcServer := grpcmock.New(reader, engine, gatewayToken)
-	go func() { _ = grpcServer.Serve(grpcListener) }()
-	t.Cleanup(grpcServer.Stop)
-	from := func(listener net.Listener) string {
-		return "host.docker.internal:" + strconv.Itoa(listener.Addr().(*net.TCPAddr).Port)
-	}
+		return execID == executionID
+	})
+	controlPlane := httptest.NewServer(mux)
+	t.Cleanup(controlPlane.Close)
 
 	service := NewService(suites.NewWorkspaceService())
 	defer service.Close()
@@ -64,6 +62,9 @@ func TestTheAgentsMockGatewayServesEveryProtocol(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	relay := agent.NewMockRelay(controlPlane.URL, nil, agentSecret, agentID, "host.docker.internal")
+	t.Cleanup(func() { relay.Stop(executionID) })
+
 	if err := runner.SetupExecutionNetwork(executionID); err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +73,11 @@ func TestTheAgentsMockGatewayServesEveryProtocol(t *testing.T) {
 	defer cancel()
 	// Twice, as two steps of a run that start together do.
 	for range 2 {
-		if err := runner.StartMockGateway(ctx, executionID, gateway, from(httpListener), from(grpcListener)); err != nil {
+		httpAddr, grpcAddr, token, err := relay.Start(executionID, gateway)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := runner.StartMockGateway(ctx, executionID, gateway, httpAddr, grpcAddr, token); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -112,6 +117,6 @@ func TestTheAgentsMockGatewayServesEveryProtocol(t *testing.T) {
 	mu.Lock()
 	defer mu.Unlock()
 	if len(runs) != 1 || !runs[executionID] {
-		t.Errorf("the engine was told of runs %v, want only %s", runs, executionID)
+		t.Errorf("the control plane's relay route was asked about runs %v, want only %s", runs, executionID)
 	}
 }

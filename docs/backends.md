@@ -25,16 +25,14 @@ A profile can be edited by any signed-in user, so none of the three backends all
 
 For a run of a suite that has mocks, the agent starts a gateway for them on its own Docker, on the run's network. Steps reach it as they do on the local backend: by a mock's name or host, and at `BABELSUITE_GATEWAY_URL`. It answers only the mocks, publishes no port and is removed with the run. Load, security and plugin steps do not go to the agent; they run on the control plane against its own gateway.
 
+The gateway never holds the mock engine's own secret. Instead, the agent runs a relay on its own host: the gateway calls it exactly as it would call the engine directly, with a token the agent made for this run alone, and the agent forwards the call over the same authenticated connection it already uses for registration, claims and reports — to a control-plane route scoped to this run, this agent, and this run's own suite (or one it imports). A gRPC mock's framing runs on the agent too, the same way, so no gRPC bytes cross the network either. Nothing a stray container on the agent's Docker could reach answers for another run, and nothing that crosses the network between the agent and the control plane carries a secret good for more than this one run.
+
 It needs:
 
-- **`AGENT_SHARED_SECRET`** on the control plane and the agent. The gateway holds the secret of the mock engine, which the control plane only gives to an agent that proves its own.
-- **A network path from containers on the agent's host to the control plane**: its HTTP port, and its gRPC mock port (`8095`) for gRPC mocks. The addresses come from `AGENT_CONTROL_PLANE_URL`. An `https` URL means the engine is dialled on its own plain port of that host. Set [`AGENT_MOCK_ENGINE_ADDR` or `AGENT_MOCK_GRPC_ADDR`](agents.md#starting-a-remote-agent) where that is wrong. The Helm chart's Service exposes only the HTTP port, so expose `8095` as well for gRPC mocks.
+- **`AGENT_SHARED_SECRET`** on the control plane and the agent. Without it the control plane relays nothing, and the step is given the control plane's own gateway address instead, which it may not reach — the step's log says so.
+- **A network path from containers on the agent's host to the control plane**: its HTTP(S) port, over `AGENT_CONTROL_PLANE_URL`. No separate gRPC port is needed from the agent's host, unlike on the control plane's own gateway.
 - **The gateway image**, which the agent's Docker pulls if it does not have it.
-
-!!! warning "The gateway calls the mock engine over plain HTTP"
-    The mocked requests, their responses and the engine's secret cross the network between the agent and the control plane unencrypted, whatever `AGENT_CONTROL_PLANE_URL` says. Keep the two on a private network or a VPN.
-
-Without `AGENT_SHARED_SECRET` no gateway is started, and the step's log says so. The step is given the control plane's gateway address instead, with the host from `AGENT_CONTROL_PLANE_URL` in place of `127.0.0.1`. That gateway listens on the loopback only, so it is reached from a VM behind NAT, such as VirtualBox's `10.0.2.2`, or from Docker Desktop's `host.docker.internal`, and not across a network.
+- **A certificate the agent trusts**, when `AGENT_CONTROL_PLANE_URL` is `https`: checked by default, as for any Go client; add a private CA with [`AGENT_CA_FILE`](agents.md#starting-a-remote-agent). Left `http`, the agent logs once that this connection, and so the mocks relayed over it, are not encrypted.
 
 See [Agents](agents.md) for setting up Kubernetes and remote backends, and [deployment mode](configuration.md#mode) for which of them a run may land on.
 

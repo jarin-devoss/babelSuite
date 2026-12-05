@@ -51,9 +51,8 @@ The worker listens on port `8091` by default. Set `AGENT_SHARED_SECRET` on both 
 | `AGENT_MAX_JOBS` | `1` | Steps this agent runs at once. It is sent with the registration, and the agent runs that many claim loops |
 | `AGENT_POLL_INTERVAL` | `1s` | Wait between claims when no step is pending |
 | `AGENT_HEARTBEAT_INTERVAL` | `15s` | Heartbeat period |
-| `AGENT_MOCK_ENGINE_ADDR` | from `AGENT_CONTROL_PLANE_URL` | `host:port` where a [mock gateway](backends.md#mocks-from-a-remote-agent) on this host reaches the control plane's mock engine |
-| `AGENT_MOCK_GRPC_ADDR` | the same host, port `8095` | `host:port` where it reaches the gRPC mock front end |
 | `AGENT_DEVICES` | *(empty)* | Comma list of hardware this agent's host has (`gpu`, `/dev/ttyUSB0`, ...), registered as `device:*` capabilities and the allow list for [`services.<name>.devices`](profiles.md#servicesnamedevices) on it. A step asking for a device not listed here finds no agent that declares it and fails at boot; it is also the allow list this worker enforces on its own Docker when it actually runs the step |
+| `AGENT_CA_FILE` | *(empty)* | A PEM file with a private CA to trust, added to the system trust store, for a control plane behind one. The connection to `AGENT_CONTROL_PLANE_URL` is already verified by default when it is `https`; there is no setting to turn that off |
 
 ---
 

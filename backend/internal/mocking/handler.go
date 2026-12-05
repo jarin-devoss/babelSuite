@@ -48,7 +48,13 @@ func TokenMatches(token, authorization string) bool {
 }
 
 func (h *Handler) Register(mux *http.ServeMux) {
-	auth := h.mockAuthMiddleware()
+	h.registerRoutes(mux, h.mockAuthMiddleware())
+}
+
+// registerRoutes mounts the mock engine's endpoints with the given auth, so
+// RegisterRelay can mount the same handlers again under a different prefix
+// and a different check, for a remote agent that no longer holds secret.
+func (h *Handler) registerRoutes(mux *http.ServeMux, auth httpserver.Middleware) {
 	httpserver.HandleFunc(mux, "/internal/mock-data/", h.resolveOperation, auth)
 	httpserver.HandleFunc(mux, "/mocks/rest/", h.invokeREST, auth)
 	httpserver.HandleFunc(mux, "POST /mocks/grpc/{suiteId}/{surfaceId}/{operationId}", h.invokeGRPC, auth)
