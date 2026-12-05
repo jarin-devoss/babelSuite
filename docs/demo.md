@@ -36,6 +36,7 @@ docker compose --env-file ../.env up -d
 
 # 3. example content  (safe to re-run)
 cd ..
+python -m pip install pyyaml
 python demo/bootstrap.py   # fills in JWT_SECRET, loads the examples
 
 # 4. the app
@@ -129,7 +130,7 @@ All overridable in the repo-root `.env`, which compose reads via
 
 | Variable | Default |
 |----------|---------|
-| `DEMO_MONGO_PORT` | `27017` |
+| `DEMO_MONGO_PORT` | `27017` (if a MongoDB already runs on this computer, set it to another port **and** `MONGO_URI` to match: the local one wins for `localhost`) |
 | `DEMO_REDIS_PORT` | `6379` |
 | `DEMO_ZOT_PORT` | `5000` |
 

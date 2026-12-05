@@ -31,6 +31,7 @@ docker compose --env-file ../.env up -d
 
 # 3. example content  (safe to re-run)
 cd ..
+python -m pip install pyyaml
 python demo/bootstrap.py   # fills in JWT_SECRET, loads the examples
 
 # 4. the app

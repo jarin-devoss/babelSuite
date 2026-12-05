@@ -93,6 +93,23 @@ def run(label: str, argv: list[str]) -> bool:
     return True
 
 
+def require_pyyaml() -> bool:
+    """push-to-zot.py and install-plugins.py import yaml; say so here, once, before they fail."""
+    try:
+        import yaml  # noqa: F401
+    except ImportError:
+        print(
+            "PyYAML is not installed for this Python. Run:\n"
+            f"  {sys.executable} -m pip install pyyaml\n"
+            "(pip says 'externally-managed-environment'? Use a virtual environment:\n"
+            "  python3 -m venv .venv && .venv/bin/pip install pyyaml && .venv/bin/python demo/bootstrap.py\n"
+            " or skip Python: cd demo && docker compose --env-file ../.env --profile seed run --rm seed)",
+            file=sys.stderr,
+        )
+        return False
+    return True
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -115,6 +132,9 @@ def main() -> int:
     print(f"settings: {args.settings}")
 
     ensure_jwt_secret(REPO_ROOT / ".env")
+
+    if not require_pyyaml():
+        return 1
 
     if not args.skip_suites:
         if not wait_for_registry(args.registry, args.wait):
