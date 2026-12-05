@@ -1,0 +1,107 @@
+name: Examples
+
+# Runs the example suites end to end against a real control plane, Docker and registry,
+# and checks that each ends as it should: scripts/sweep-examples.py.
+#   - pull requests that can change what an example does: the four quick ones, which
+#     between them cover a REST mock, a gRPC mock, a SOAP mock and a suite with no
+#     containers
+#   - nightly and on demand: every example, then each flagship service with its rule
+#     broken, which must fail
+# A suite that ends wrong is run once more. A pass on the second try is reported as
+# flaky, in the job summary, never hidden.
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "examples/**"
+      - "scripts/**"
+      - "demo/**"
+      - "backend/internal/suites/**"
+      - "backend/internal/mocking/**"
+      - "backend/internal/runner/**"
+      - "backend/internal/execution/**"
+      - "backend/internal/apisix/**"
+      - ".github/workflows/examples.yml"
+  schedule:
+    - cron: "43 3 * * *"
+  workflow_dispatch:
+    inputs:
+      break:
+        description: "Also break each flagship service's rule (it must then fail)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  sweep:
+    name: Run the examples
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install the scripts' dependency
+        run: pip install pyyaml
+
+      - name: Start the infrastructure and load the examples
+        run: |
+          cp .env.example .env
+          docker compose --env-file .env -f demo/docker-compose.yml up -d mongo zot
+          for i in $(seq 1 60); do curl -sf http://localhost:5000/v2/ >/dev/null && break; sleep 2; done
+          curl -sf http://localhost:5000/v2/
+          python demo/bootstrap.py
+
+      - name: Start the server
+        working-directory: backend
+        run: |
+          nohup go run ./cmd/server > ../server.log 2>&1 &
+          for i in $(seq 1 300); do
+            curl -sf http://localhost:8090/readyz/catalog >/dev/null && exit 0
+            sleep 2
+          done
+          echo "the server did not become ready"; tail -40 ../server.log; exit 1
+
+      - name: Run the quick examples (pull request)
+        if: github.event_name == 'pull_request'
+        env:
+          ADMIN_EMAIL: admin@babelsuite.test
+          ADMIN_PASSWORD: admin
+        run: >-
+          python -u scripts/sweep-examples.py --retry
+          --suite gateway-check --suite plugin-span-demo
+          --suite returns-control-plane --suite soap-claims-hub
+
+      - name: Run every example (nightly or on demand)
+        if: github.event_name != 'pull_request'
+        env:
+          ADMIN_EMAIL: admin@babelsuite.test
+          ADMIN_PASSWORD: admin
+          BREAK: ${{ github.event_name == 'schedule' || inputs.break }}
+        run: |
+          if [ "$BREAK" = "true" ]; then
+            python -u scripts/sweep-examples.py --retry --break
+          else
+            python -u scripts/sweep-examples.py --retry
+          fi
+
+      - name: What Docker still holds, and the server's log (leak and failure triage)
+        if: always()
+        run: |
+          docker ps -a --format '{{.Names}}\t{{.Status}}'
+          tail -60 server.log || true

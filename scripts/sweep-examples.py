@@ -162,6 +162,7 @@ def main():
     parser.add_argument("--live", action="store_true", help="include the suites that run a real model")
     parser.add_argument("--break", dest="break_rules", action="store_true", help="also break each flagship service's named line")
     parser.add_argument("--timeout", type=int, default=600, help="seconds a run may take")
+    parser.add_argument("--retry", action="store_true", help="run a suite that ended wrong once more; a retry that passes is reported as flaky, not hidden")
     args = parser.parse_args()
 
     sign_in()
@@ -172,11 +173,18 @@ def main():
         suites = [s for s in suites if s not in LIVE]
 
     problems = []
+    flaky = []
     print("%-26s %-14s %-9s %-9s %s" % ("suite", "profile", "ended", "want", "execution"))
     for suite in suites:
         push(suite)
         for profile, want in EXPECTED.get(suite, [("local.yaml", "Healthy")]):
             ended, skipped, uncollected, execution_id = run(suite, profile, args.timeout)
+            if args.retry and ended != want:
+                print("%-26s %-14s %-9s %-9s %s   <-- wrong; running it once more" % (suite, profile, ended, want, execution_id), flush=True)
+                again = run(suite, profile, args.timeout)
+                if again[0] == want:
+                    flaky.append("%s under %s ended %s (%s), then %s on a second run (%s)" % (suite, profile, ended, execution_id, again[0], again[3]))
+                ended, skipped, uncollected, execution_id = again
             verdict = "" if ended == want else "   <-- WRONG"
             print("%-26s %-14s %-9s %-9s %s%s" % (suite, profile, ended, want, execution_id, verdict))
             if ended != want:
@@ -196,6 +204,15 @@ def main():
             print("  %-26s %s" % (suite, problem or "went red, as it should"))
             if problem:
                 problems.append("%s: %s" % (suite, problem))
+
+    if flaky:
+        print("\n%d run(s) passed only on the second try:" % len(flaky))
+        for item in flaky:
+            print("  ~ " + item)
+        summary = os.environ.get("GITHUB_STEP_SUMMARY")
+        if summary:
+            with open(summary, "a", encoding="utf-8") as handle:
+                handle.write("### Flaky example runs (passed only on a second try)\n\n" + "\n".join("- " + item for item in flaky) + "\n")
 
     if problems:
         print("\n%d problem(s):" % len(problems))
