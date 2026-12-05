@@ -425,10 +425,10 @@
       },
       "artifactExports": [
         {
-          "path": "reports/fleet-junit.xml",
+          "path": "reports/fleet-smoke.json",
           "name": "fleet-smoke",
           "on": "always",
-          "format": "junit"
+          "format": "ctrf"
         }
       ],
       "level": 9,
@@ -449,10 +449,10 @@
       ],
       "artifactExports": [
         {
-          "path": "reports/acceptance-eu-west.xml",
+          "path": "reports/acceptance-eu-west.json",
           "name": "acceptance-eu-west",
           "on": "always",
-          "format": "junit"
+          "format": "ctrf"
         }
       ],
       "level": 10,
@@ -481,10 +481,10 @@
       },
       "artifactExports": [
         {
-          "path": "reports/geo-fence-audit.xml",
+          "path": "reports/geo-fence-audit.json",
           "name": "geo-fence-audit",
           "on": "always",
-          "format": "junit"
+          "format": "ctrf"
         }
       ],
       "level": 10,
@@ -508,10 +508,10 @@
       ],
       "artifactExports": [
         {
-          "path": "reports/route-degradation.xml",
+          "path": "reports/route-degradation.json",
           "name": "route-degradation",
           "on": "always",
-          "format": "junit"
+          "format": "ctrf"
         }
       ],
       "level": 10,

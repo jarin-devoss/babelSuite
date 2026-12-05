@@ -268,10 +268,10 @@
       ],
       "artifactExports": [
         {
-          "path": "reports/oidc-junit.xml",
+          "path": "reports/login-oidc.json",
           "name": "login-smoke-oidc",
           "on": "always",
-          "format": "junit"
+          "format": "ctrf"
         }
       ],
       "level": 8,
@@ -295,10 +295,10 @@
       ],
       "artifactExports": [
         {
-          "path": "reports/saml-junit.xml",
+          "path": "reports/login-saml.json",
           "name": "login-smoke-saml",
           "on": "always",
-          "format": "junit"
+          "format": "ctrf"
         }
       ],
       "level": 8,
@@ -322,10 +322,10 @@
       ],
       "artifactExports": [
         {
-          "path": "reports/ldap-junit.xml",
+          "path": "reports/login-ldap.json",
           "name": "login-smoke-ldap",
           "on": "always",
-          "format": "junit"
+          "format": "ctrf"
         }
       ],
       "level": 8,
@@ -351,10 +351,10 @@
       ],
       "artifactExports": [
         {
-          "path": "reports/expired-session.xml",
+          "path": "reports/expired-session.json",
           "name": "expired-session",
           "on": "always",
-          "format": "junit"
+          "format": "ctrf"
         }
       ],
       "level": 9,
@@ -381,10 +381,10 @@
       },
       "artifactExports": [
         {
-          "path": "reports/mfa-junit.xml",
+          "path": "reports/mfa-smoke.json",
           "name": "mfa-smoke",
           "on": "always",
-          "format": "junit"
+          "format": "ctrf"
         }
       ],
       "level": 10,
@@ -405,10 +405,10 @@
       ],
       "artifactExports": [
         {
-          "path": "reports/realm-0-isolation.xml",
+          "path": "reports/realm-0-isolation.json",
           "name": "realm-isolation-0",
           "on": "always",
-          "format": "junit"
+          "format": "ctrf"
         }
       ],
       "level": 11,
@@ -433,10 +433,10 @@
       ],
       "artifactExports": [
         {
-          "path": "reports/realm-1-isolation.xml",
+          "path": "reports/realm-1-isolation.json",
           "name": "realm-isolation-1",
           "on": "always",
-          "format": "junit"
+          "format": "ctrf"
         }
       ],
       "level": 11,
@@ -461,10 +461,10 @@
       ],
       "artifactExports": [
         {
-          "path": "reports/realm-2-isolation.xml",
+          "path": "reports/realm-2-isolation.json",
           "name": "realm-isolation-2",
           "on": "always",
-          "format": "junit"
+          "format": "ctrf"
         }
       ],
       "level": 11,

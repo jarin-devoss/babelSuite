@@ -52,14 +52,14 @@ They are ordered from the simplest to the most composed. Two profiles are *meant
 | `secretRefs` | identity-broker |
 | A mock answer that generates a new value per request (`@gen`) | returns-control-plane, soap-claims-hub, payment-suite, identity-broker (body and a header), plugin-span-demo, ai-skill-eval |
 | `services.<step>.env` | identity-broker, notification-hub, kafka-consumer-health |
-| `.export()` with `format="junit"` | every suite with tests |
+| `.export()` with `format="junit"` | composite-readiness, notification-hub, payment-suite, returns-control-plane, soap-claims-hub, storefront-browser-lab, and the [tutorial](first-suite.md)'s hello-api |
 | `.export()` with `format="cobertura"` | payment-suite |
 | `.export()` of the load report | payment-suite |
 | `.export()` of a text file | kafka-consumer-health |
 | gRPC mock (`.proto`, gRPC-Web) | returns-control-plane, fleet-control-room |
 | `on_failure=` | returns-control-plane |
 | `browser_test(...)` | storefront-browser-lab |
-| `.export()` with `format="ctrf"` | storefront-browser-lab, returns-control-plane |
+| `.export()` with `format="ctrf"` (a JSON test report) | fleet-control-room, identity-broker, returns-control-plane, storefront-browser-lab |
 | `traffic.baseline`, `stress`, `spike`, `soak` | payment-suite, returns-control-plane, fleet-control-room, storefront-browser-lab |
 | `load("@plugins/...")` plugin steps | electronics-lab, kafka-consumer-health (through a module) |
 | `@babelsuite/kafka`, `@babelsuite/kafka-checks` | kafka-consumer-health |
