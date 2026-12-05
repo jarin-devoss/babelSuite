@@ -2046,6 +2046,7 @@
 </ul>
 <p>This supports behaviors like create-update-delete flows, sequence state, and request-driven mutations.</p>
 <h2 id="exchange-example-fields">Exchange Example Fields<a class="headerlink" href="#exchange-example-fields" title="Permanent link">&para;</a></h2>
+<p>These are the fields the server returns for an example. In the answers file (<a href="../mocking/#the-answers-file">Mocking</a>) the same things are written as <code>dispatch</code> (the <code>when</code> conditions), <code>requestSchema</code> and <code>responseSchema</code>.</p>
 <p>Each exchange example can include:</p>
 <ul>
 <li><code>name</code></li>
@@ -2116,7 +2117,7 @@ example can answer with three products or eight samples:</p>
 <tbody>
 <tr>
 <td><code>kind</code></td>
-<td>What to generate — <code>uuid</code>, <code>timestamp</code>, <code>int</code>, or <code>string</code></td>
+<td>What to generate — <code>uuid</code>, <code>timestamp</code>, <code>int</code>, <code>string</code>, <code>pick</code> or <code>boolean</code></td>
 </tr>
 <tr>
 <td><code>prefix</code></td>
@@ -2129,6 +2130,22 @@ example can answer with three products or eight samples:</p>
 <tr>
 <td><code>max</code></td>
 <td>Maximum value for <code>kind="int"</code></td>
+</tr>
+<tr>
+<td><code>suffix</code></td>
+<td>String appended to the generated value</td>
+</tr>
+<tr>
+<td><code>length</code></td>
+<td>Length of a <code>kind="string"</code> value (12 when missing)</td>
+</tr>
+<tr>
+<td><code>layout</code></td>
+<td>Time layout of a <code>kind="timestamp"</code> value (RFC 3339 when missing)</td>
+</tr>
+<tr>
+<td><code>options</code></td>
+<td>The values <code>kind="pick"</code> chooses from</td>
 </tr>
 </tbody>
 </table>
@@ -2156,6 +2173,14 @@ example can answer with three products or eight samples:</p>
 <tr>
 <td><code>string</code></td>
 <td>Random alphanumeric string</td>
+</tr>
+<tr>
+<td><code>pick</code></td>
+<td>One of <code>options</code>, chosen at random</td>
+</tr>
+<tr>
+<td><code>boolean</code></td>
+<td><code>true</code> or <code>false</code></td>
 </tr>
 </tbody>
 </table>

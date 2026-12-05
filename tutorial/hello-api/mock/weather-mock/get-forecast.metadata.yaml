@@ -1,9 +1,9 @@
-# How one mocked call answers. The answers are in forecast.cue.
+# How one mocked call answers. The answers are in get-forecast.cue.
 babelsuite: mock/v1
 call: get-forecast
 service: weather-mock
 speaks: rest
-answers: forecast.cue
+answers: get-forecast.cue
 runtimeUrl: /mocks/rest/hello-api/weather-mock/forecast
 otherwise:
   mode: static
