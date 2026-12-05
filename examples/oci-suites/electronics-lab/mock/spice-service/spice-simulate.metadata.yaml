@@ -1,0 +1,21 @@
+# How one mocked call answers. The answers are in spice-simulate.cue.
+babelsuite: mock/v1
+call: spice-simulate
+service: spice-service
+speaks: rest
+answers: spice-simulate.cue
+runtimeUrl: /mocks/rest/electronics-lab/spice-service/simulate
+delay: 80ms
+checks:
+  - header: content-type
+    required: true
+    pattern: (?i)^application/json
+otherwise:
+  mode: static
+  status: '500'
+  mediaType: application/json
+  body: |-
+    {
+      "code": "SPICE_SIM_ERROR",
+      "message": "SPICE simulation service unavailable."
+    }

@@ -8,13 +8,13 @@ service RoutePlanner {
 }
 
 message AssignRouteRequest {
-  string routeId = 1;
-  string vehicleId = 2;
+  string route_id = 1;
+  string vehicle_id = 2;
   string zone = 3;
 }
 
 message AssignRouteResponse {
   string status = 1;
-  string assignmentId = 2;
-  string plannerRevision = 3;
+  string assignment_id = 2;
+  string planner_revision = 3;
 }

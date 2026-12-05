@@ -1,0 +1,22 @@
+# How one mocked call answers. The answers are in agent-chat-completions.cue.
+babelsuite: mock/v1
+call: agent-chat-completions
+service: agent-model
+speaks: rest
+answers: agent-chat-completions.cue
+runtimeUrl: /mocks/rest/ai-skill-eval/agent-model/v1/chat/completions
+checks:
+  - header: content-type
+    required: true
+    pattern: (?i)^application/json
+otherwise:
+  mode: static
+  status: '500'
+  mediaType: application/json
+  body: |-
+    {
+      "error": {
+        "message": "no mock agent is named by this request's model",
+        "type": "api_error"
+      }
+    }

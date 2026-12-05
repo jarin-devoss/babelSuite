@@ -7,7 +7,7 @@ servers:
 paths:
   /greeting:
     get:
-      operationId: get_greeting
+      operationId: get-greeting
       summary: Return a fixed greeting.
       responses:
         "200":

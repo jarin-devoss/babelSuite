@@ -2,7 +2,7 @@
 babelsuite: mock/v1
 call: claim-service
 service: claims-soap
-speaks: rest
+speaks: soap
 answers: claim-service.cue
 runtimeUrl: /mocks/rest/soap-claims-hub/claims-soap/ClaimService
 delay: 90ms

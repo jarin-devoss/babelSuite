@@ -1,6 +1,8 @@
 package suites
 
 import (
+	"errors"
+	"fmt"
 	"sort"
 	"strings"
 
@@ -61,6 +63,7 @@ func SurfacesFromFiles(files map[string]string) ([]APISurface, error) {
 	}
 	apiMap := make(map[string]opDetail)
 	globalHost := ""
+	var contractFiles []string // the OpenAPI files that define at least one operation
 	for _, filePath := range sortedPaths(files) {
 		content := files[filePath]
 		if !strings.HasPrefix(filePath, "api/") {
@@ -89,12 +92,14 @@ func SurfacesFromFiles(files map[string]string) ([]APISurface, error) {
 				globalHost = host
 			}
 		}
+		defines := false
 		for apiPath, methods := range doc.Paths {
 			for httpMethod, op := range methods {
-				key := NormalizeOpKey(op.OperationID)
+				key := strings.TrimSpace(op.OperationID)
 				if key == "" {
 					continue
 				}
+				defines = true
 				apiMap[key] = opDetail{
 					method:  strings.ToUpper(httpMethod),
 					path:    apiPath,
@@ -103,11 +108,20 @@ func SurfacesFromFiles(files map[string]string) ([]APISurface, error) {
 				}
 			}
 		}
+		if defines {
+			contractFiles = append(contractFiles, filePath)
+		}
 	}
 
 	// Step 3 — apply method/path/summary from OpenAPI; fall back to runtimeUrl derivation.
+	var mismatches []error
 	for i := range ops {
-		detail := apiMap[NormalizeOpKey(ops[i].op.ID)]
+		detail := apiMap[ops[i].op.ID]
+		if detail.method == "" && len(contractFiles) > 0 && isHTTPAdapter(ops[i].op.MockMetadata.Adapter) {
+			// The name is matched exactly: a mock whose call the contract does not
+			// define was once matched anyway by dropping dashes and underscores.
+			mismatches = append(mismatches, fmt.Errorf("%s: `call: %s` is not an operationId in %s", ops[i].op.MockMetadata.MetadataPath, ops[i].op.ID, strings.Join(contractFiles, ", ")))
+		}
 		if detail.method != "" {
 			ops[i].op.Method = detail.method
 			ops[i].op.Name = detail.path
@@ -140,7 +154,7 @@ func SurfacesFromFiles(files map[string]string) ([]APISurface, error) {
 		grp := groupMap[raw.surfaceID]
 		grp.ops = append(grp.ops, raw.op)
 		if grp.host == "" {
-			if d := apiMap[NormalizeOpKey(raw.op.ID)]; d.host != "" {
+			if d := apiMap[raw.op.ID]; d.host != "" {
 				grp.host = d.host
 			}
 		}
@@ -161,16 +175,17 @@ func SurfacesFromFiles(files map[string]string) ([]APISurface, error) {
 			Operations: grp.ops,
 		})
 	}
-	return result, problem
+	return result, errors.Join(append([]error{problem}, mismatches...)...)
 }
 
-// NormalizeOpKey strips dashes, underscores, and lowercases so "create_payment"
-// and "create-payment" match the same OpenAPI operationId.
-func NormalizeOpKey(id string) string {
-	id = strings.ToLower(strings.TrimSpace(id))
-	id = strings.ReplaceAll(id, "-", "")
-	id = strings.ReplaceAll(id, "_", "")
-	return id
+// isHTTPAdapter says whether a mock's calls are defined by an OpenAPI operation:
+// the REST adapter, or none named, which is the default.
+func isHTTPAdapter(adapter string) bool {
+	switch strings.ToLower(strings.TrimSpace(adapter)) {
+	case "", "rest":
+		return true
+	}
+	return false
 }
 
 // surfaceProtocol names the protocol of a surface from the adapters of its

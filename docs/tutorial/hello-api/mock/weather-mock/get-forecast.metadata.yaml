@@ -1,0 +1,15 @@
+# How one mocked call answers. The answers are in get-forecast.cue.
+babelsuite: mock/v1
+call: get-forecast
+service: weather-mock
+speaks: rest
+answers: get-forecast.cue
+runtimeUrl: /mocks/rest/hello-api/weather-mock/forecast
+otherwise:
+  mode: static
+  status: '404'
+  mediaType: application/json
+  body: |-
+    {
+      "error": "no forecast for that city"
+    }

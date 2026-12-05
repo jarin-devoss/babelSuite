@@ -1,0 +1,15 @@
+# How one mocked call answers. The answers are in checkout-shadow-quote.cue.
+babelsuite: mock/v1
+call: checkout-shadow-quote
+service: checkout-shadow
+speaks: rest
+answers: checkout-shadow-quote.cue
+runtimeUrl: /mocks/rest/plugin-span-demo/checkout-shadow/quote
+otherwise:
+  mode: static
+  status: '500'
+  mediaType: application/json
+  body: |-
+    {
+      "error": "checkout quote mock unavailable"
+    }

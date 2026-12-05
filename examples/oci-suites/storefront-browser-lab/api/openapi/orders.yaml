@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: Storefront Browser Lab
+  title: Catalog and Orders
   version: v1.3.0
   description: The catalog the storefront calls; a mock (catalog-api) answers for it.
 servers:
@@ -8,14 +8,14 @@ servers:
 paths:
   /catalog/products:
     get:
-      operationId: list_products
+      operationId: list-products
       summary: The products the storefront shows.
       responses:
         "200":
           description: The product grid.
   /orders:
     post:
-      operationId: create_order
+      operationId: create-order
       summary: Take an order, or refuse it when the item is sold out.
       responses:
         "201":

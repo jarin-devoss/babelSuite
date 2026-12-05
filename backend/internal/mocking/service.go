@@ -122,7 +122,7 @@ func (s *Service) lookupRESTOperation(suiteID, surfaceID, method, requestPath st
 			continue
 		}
 		for _, operation := range surface.Operations {
-			if !strings.EqualFold(operation.MockMetadata.Adapter, "rest") && !strings.EqualFold(surface.Protocol, "REST") {
+			if !servesOverHTTP(operation.MockMetadata.Adapter) && !strings.EqualFold(surface.Protocol, "REST") {
 				continue
 			}
 			if !strings.EqualFold(strings.TrimSpace(operation.Method), strings.TrimSpace(method)) {
@@ -138,6 +138,12 @@ func (s *Service) lookupRESTOperation(suiteID, surfaceID, method, requestPath st
 	}
 
 	return nil, suites.APISurface{}, suites.APIOperation{}, nil, ErrSurfaceNotFound
+}
+
+// servesOverHTTP says whether an adapter's calls arrive on the REST route: a SOAP
+// mock is an HTTP POST with an XML body, answered the same way.
+func servesOverHTTP(adapter string) bool {
+	return strings.EqualFold(adapter, "rest") || strings.EqualFold(adapter, "soap")
 }
 
 func findOperationByID(suite suites.Definition, surfaceID, operationID string) (suites.APISurface, suites.APIOperation, error) {

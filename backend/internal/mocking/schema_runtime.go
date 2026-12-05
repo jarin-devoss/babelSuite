@@ -1,6 +1,7 @@
 package mocking
 
 import (
+	"log/slog"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -32,6 +33,9 @@ func loadSchemaExamples(suite suites.Definition, operation suites.APIOperation) 
 	}
 	examples, err := parseSchemaExamplesDocument(content)
 	if err != nil {
+		// A file that cannot be read answers nothing, which is how it was served
+		// before; it is no longer silent about it.
+		slog.Error("a mock's answers file could not be read, so the mock answers nothing", "suite", suite.ID, "file", operation.MockPath, "error", err)
 		return nil
 	}
 	return examples

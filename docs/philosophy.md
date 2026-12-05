@@ -31,7 +31,7 @@ The single biggest cost of "test environment as code" tools is the number of ext
 
 BabelSuite avoids this through the APISIX sidecar model:
 
-- **Mocking** is decided by BabelSuite's internal engine, backed by CUE schemas in `api/` and `mock/`, and answered by the APISIX sidecar: a built-in plugin (`babelsuite-mock`) asks the engine which example matches and writes the response itself, so the gateway is the visible responder for REST, SOAP, GraphQL, webhooks, SSE, WebSocket, gRPC, TCP and UDP, and publishes async mocks to your broker. No WireMock, no Prism container required.
+- **Mocking** is decided by BabelSuite's internal engine, backed by the contracts in `api/` and the CUE answers in `mock/`, and answered by the APISIX sidecar: a built-in plugin (`babelsuite-mock`) asks the engine which example matches and writes the response itself, so the gateway is the visible responder for REST, SOAP, GraphQL, webhooks, SSE, WebSocket, gRPC, TCP and UDP, and publishes async mocks to your broker. No WireMock, no Prism container required.
 - **Traffic testing** — all `traffic.*` profiles — is executed by a Lua plugin (`babelsuite-traffic-cannon`) running inside the APISIX sidecar that is already provisioned for the suite. No k6, no Locust, no Gatling.
 - **Security scanning** — all `security.*` modes (probe, fuzz, headers, verbs, CORS, auth, GraphQL, flood) — is executed by a second Lua plugin (`babelsuite-attack-scanner`) inside the same APISIX sidecar. No ZAP, no Nuclei.
 

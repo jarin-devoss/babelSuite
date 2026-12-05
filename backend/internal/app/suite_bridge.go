@@ -339,7 +339,7 @@ func parseAPISurfaces(suiteID string, files map[string]string) []apisix.SurfaceC
 		}
 		for apiPath, methods := range doc.Paths {
 			for httpMethod, op := range methods {
-				key := suites.NormalizeOpKey(op.OperationID)
+				key := strings.TrimSpace(op.OperationID)
 				if key == "" {
 					continue
 				}
@@ -394,7 +394,7 @@ func parseAPISurfaces(suiteID string, files map[string]string) []apisix.SurfaceC
 
 		var apiOps []apisix.OperationConfig
 		for _, op := range grp.ops {
-			detail := apiMap[suites.NormalizeOpKey(op.id)]
+			detail := apiMap[op.id]
 			if mockHost == "" && detail.host != "" {
 				mockHost = detail.host
 			}

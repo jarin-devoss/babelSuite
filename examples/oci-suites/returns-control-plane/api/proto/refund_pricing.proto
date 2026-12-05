@@ -8,13 +8,13 @@ service RefundPricing {
 }
 
 message QuoteRefundRequest {
-  int32 amountCents = 1;
+  int32 amount_cents = 1;
   string currency = 2;
-  string returnReason = 3;
+  string return_reason = 3;
 }
 
 message QuoteRefundResponse {
   string decision = 1;
-  string quoteId = 2;
-  int32 refundCents = 3;
+  string quote_id = 2;
+  int32 refund_cents = 3;
 }

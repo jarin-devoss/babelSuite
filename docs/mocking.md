@@ -54,7 +54,7 @@ Each mocked call has a rules file, `mock/<service>/<call>.metadata.yaml`, next t
 babelsuite: mock/v1
 call: create-return            # its operationId in the contract under api/
 service: returns-api           # the mock service it belongs to
-speaks: rest                   # rest, grpc or async
+speaks: rest                   # rest, soap, grpc or async
 answers: create-return.cue     # the answers, next to this file
 runtimeUrl: /mocks/rest/returns-control-plane/returns-api/returns?scenario=approved
 delay: 120ms
@@ -84,7 +84,7 @@ state:
 | `babelsuite` | **Required, and first.** The file's version, `mock/v1` |
 | `call` | **Required.** The operation's name in the contract under `api/` |
 | `service` | **Required.** The mock service the call belongs to |
-| `speaks` | The protocol adapter: `rest`, `grpc` or `async`. Taken from the service's protocol when missing |
+| `speaks` | The protocol adapter: `rest`, `soap` (a SOAP call is an HTTP POST with an XML body, answered on the same route), `grpc` or `async`. It follows the contract: a `.wsdl` is `soap`, a `.proto` is `grpc`, an OpenAPI file is `rest`. Taken from the service's protocol when missing |
 | `answers` | The file of answers, a bare file name in the same folder |
 | `runtimeUrl` | The address the call is answered at |
 | `delay` | Simulated latency, such as `120ms` or `2s` |
@@ -98,13 +98,33 @@ The `dispatcher` an operation echoes in `X-Babelsuite-Dispatcher` (`apisix` unle
 
 For the complete field reference of what the server returns about a mock, see [Mocking Reference](mocking-reference.md).
 
-## Exchange Examples
+## The Answers File
 
-Operations include named exchange examples with:
+`mock/<service>/<call>.cue` holds a mock's answers. It is CUE, written the way `cue fmt` writes it (a test keeps every shipped file that way), so it keeps `@gen`, `@compose`, `@template` and `@resolve`, which are CUE attributes. Its `examples` are named; each says when it answers and what it answers with:
 
-- `requestHeaders` and `requestBody`
-- `responseStatus`, `responseMediaType`, `responseHeaders`, and `responseBody`
-- optional `when` conditions — match by state, parameter value, or header
+```cue
+examples: {
+	rain: {
+		dispatch: [{
+			from:  "query"
+			param: "city"
+			value: "london"
+		}]
+		requestSchema: {}
+		responseSchema: {
+			status:    "200"
+			mediaType: "application/json"
+			body: forecast: "rain"
+		}
+	}
+}
+```
+
+- `dispatch` — which request this example answers: a list of `from` (`query`, `header`, `path` or `body`), `param` and `value`
+- `requestSchema` — what a request is expected to look like: `headers` and `body`
+- `responseSchema` — the answer: `status`, `mediaType`, `headers` and `body`
+
+Above `examples`, the file repeats the facts its rules file holds (`suite`, `artifact`, `operationId`, `adapter`, `dispatcher`, `contractPath`, `resolverUrl`, `runtimeUrl`). The engine reads only `examples`; the rest is for people, and a test checks that it agrees with the rules file and that `contractPath` names a contract that defines the call.
 
 ## Fallback Modes
 
@@ -161,9 +181,17 @@ The header is absent when the operation keeps no state. `reset_mocks=` in a run 
 
 ```text
 my-suite/
-  api/       # contracts and OpenAPI/Protobuf schemas
-  mock/      # mock metadata files and exchange examples
+  api/
+    openapi/   # OpenAPI contracts (*.yaml)
+    proto/     # Protobuf contracts (*.proto), fields in lower_snake_case
+    wsdl/      # SOAP contracts (*.wsdl)
+  mock/
+    <service>/
+      <call>.metadata.yaml   # the rules file
+      <call>.cue             # the answers
 ```
+
+A mock's files are named after its operation, which the contract defines by exactly that name: an OpenAPI `operationId`, a `.proto` rpc, or a `.wsdl` service. Nothing else lives under `mock/`, and every `.proto` in `api/` is the contract of a gRPC mock.
 
 The suite hydration layer normalizes metadata paths and generates resolver and runtime URLs so the UI and runtime can reference them consistently.
 

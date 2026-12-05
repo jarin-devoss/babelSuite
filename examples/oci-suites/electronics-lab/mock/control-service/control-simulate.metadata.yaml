@@ -1,0 +1,21 @@
+# How one mocked call answers. The answers are in control-simulate.cue.
+babelsuite: mock/v1
+call: control-simulate
+service: control-service
+speaks: rest
+answers: control-simulate.cue
+runtimeUrl: /mocks/rest/electronics-lab/control-service/simulate
+delay: 60ms
+checks:
+  - header: content-type
+    required: true
+    pattern: (?i)^application/json
+otherwise:
+  mode: static
+  status: '500'
+  mediaType: application/json
+  body: |-
+    {
+      "code": "CONTROL_SIM_ERROR",
+      "message": "Control simulation service unavailable."
+    }
