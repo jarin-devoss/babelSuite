@@ -149,8 +149,10 @@ func TestBuildGatewayConfigAlwaysIncludesTrafficCannon(t *testing.T) {
 // gRPC mock was always labelled REST, so the gateway built it a REST route.
 func TestAnOCISuitesGRPCMockIsNotLabelledREST(t *testing.T) {
 	files := map[string]string{
-		"mock/pricing/quote.metadata.yaml": "babelsuite: mock/v1\ncall: quote-refund\nservice: pricing-service\nspeaks: grpc\nanswers: quote.cue\n",
-		"mock/returns/get.metadata.yaml":   "babelsuite: mock/v1\ncall: get-return\nservice: returns-api\nspeaks: rest\nanswers: get.cue\n",
+		"mock/pricing/quote.metadata.yaml": "babelsuite: mock/v1\ncall: quote-refund\ncontract: api/proto/pricing.proto#QuoteRefund\nservice: pricing-service\nspeaks: grpc\nanswers: quote.cue\n",
+		"api/proto/pricing.proto":          "syntax = \"proto3\"; service P { rpc QuoteRefund (R) returns (R); } message R {}",
+		"api/openapi/returns.yaml":         "paths:\n  /r:\n    get:\n      operationId: get-return\n",
+		"mock/returns/get.metadata.yaml":   "babelsuite: mock/v1\ncall: get-return\ncontract: api/openapi/returns.yaml\nservice: returns-api\nspeaks: rest\nanswers: get.cue\n",
 	}
 	got := map[string]string{}
 	surfaces, err := suites.SurfacesFromFiles(files)

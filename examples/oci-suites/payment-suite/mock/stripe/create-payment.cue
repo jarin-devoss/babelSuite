@@ -1,13 +1,4 @@
 // Hand-written: edit it directly.
-$schema:      "https://schemas.babelsuite.dev/mock-exchange-source-v1.json"
-suite:        "payment-suite"
-artifact:     "mock/stripe/create-payment.cue"
-operationId:  "create-payment"
-adapter:      "rest"
-dispatcher:   "apisix"
-contractPath: "api/openapi/payments.yaml#/paths/~1payments/post"
-resolverUrl:  "/internal/mock-data/payment-suite/payment-gateway/create-payment"
-runtimeUrl:   "/mocks/rest/payment-suite/payment-gateway/payments?status=approved"
 examples: {
 	"approved-card": {
 		dispatch: [{

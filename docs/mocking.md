@@ -52,7 +52,8 @@ Each mocked call has a rules file, `mock/<service>/<call>.metadata.yaml`, next t
 ```yaml
 # How one mocked call answers. The answers are in create-return.cue.
 babelsuite: mock/v1
-call: create-return            # its operationId in the contract under api/
+call: create-return            # its operationId in the contract
+contract: api/openapi/returns.yaml   # the file under api/ that defines it
 service: returns-api           # the mock service it belongs to
 speaks: rest                   # rest, soap, grpc or async
 answers: create-return.cue     # the answers, next to this file
@@ -82,7 +83,8 @@ state:
 | Key | Meaning |
 |---|---|
 | `babelsuite` | **Required, and first.** The file's version, `mock/v1` |
-| `call` | **Required.** The operation's name in the contract under `api/` |
+| `call` | **Required.** The operation's name in its contract: an OpenAPI `operationId`, matched exactly |
+| `contract` | **Required.** The file under `api/` that defines the call, so a mock is matched to that file and no other. For a `.proto` it names the rpc exactly as the proto spells it, `api/proto/fleet_control.proto#AssignRoute`; for a `.wsdl`, the service, `api/wsdl/claims.wsdl#claimsService`. The rpc is never derived from `call`: a proto that renames an rpc stops its mock with an error naming both files |
 | `service` | **Required.** The mock service the call belongs to |
 | `speaks` | The protocol adapter: `rest`, `soap` (a SOAP call is an HTTP POST with an XML body, answered on the same route), `grpc` or `async`. It follows the contract: a `.wsdl` is `soap`, a `.proto` is `grpc`, an OpenAPI file is `rest`. Taken from the service's protocol when missing |
 | `answers` | The file of answers, a bare file name in the same folder |
@@ -124,7 +126,7 @@ examples: {
 - `requestSchema` — what a request is expected to look like: `headers` and `body`
 - `responseSchema` — the answer: `status`, `mediaType`, `headers` and `body`
 
-Above `examples`, the file repeats the facts its rules file holds (`suite`, `artifact`, `operationId`, `adapter`, `dispatcher`, `contractPath`, `resolverUrl`, `runtimeUrl`). The engine reads only `examples`; the rest is for people, and a test checks that it agrees with the rules file and that `contractPath` names a contract that defines the call.
+The file holds only `examples`. What the call is (its contract, protocol, address) is in its rules file, once; a test refuses an answers file that repeats it.
 
 ## Fallback Modes
 

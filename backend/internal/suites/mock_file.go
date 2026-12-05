@@ -22,6 +22,7 @@ const MockFileVersion = "mock/v1"
 //
 //	babelsuite: mock/v1
 //	call: create-return          # its operationId in the contract under api/
+//	contract: api/openapi/returns.yaml   # the file that defines it; file#Name for a .proto or .wsdl
 //	service: returns-api         # the mock service it belongs to
 //	speaks: rest                 # rest, soap, graphql, grpc, websocket, tcp, udp, async
 //	answers: create-return.cue   # the answers, next to this file
@@ -37,6 +38,7 @@ const MockFileVersion = "mock/v1"
 type MockFile struct {
 	Version    string            `yaml:"babelsuite"`
 	Call       string            `yaml:"call"`
+	Contract   string            `yaml:"contract"`
 	Service    string            `yaml:"service"`
 	Speaks     string            `yaml:"speaks,omitempty"`
 	Answers    string            `yaml:"answers,omitempty"`
@@ -125,12 +127,16 @@ func ParseMockFile(filePath, content string) (MockFile, error) {
 	file.Service = strings.TrimSpace(file.Service)
 	file.Speaks = strings.ToLower(strings.TrimSpace(file.Speaks))
 	file.Answers = strings.TrimSpace(file.Answers)
+	file.Contract = strings.TrimSpace(file.Contract)
 	file.RuntimeURL = strings.TrimSpace(file.RuntimeURL)
 	if file.Call == "" {
 		return MockFile{}, fmt.Errorf("%s: `call` is missing: name the operation in the contract under api/", filePath)
 	}
 	if file.Service == "" {
 		return MockFile{}, fmt.Errorf("%s: `service` is missing: name the mock service this call belongs to", filePath)
+	}
+	if err := file.checkContract(); err != nil {
+		return MockFile{}, fmt.Errorf("%s: %w", filePath, err)
 	}
 	if file.Answers != "" {
 		if path.IsAbs(file.Answers) || strings.Contains(file.Answers, "..") || strings.Contains(file.Answers, "\\") {
@@ -146,6 +152,32 @@ func ParseMockFile(filePath, content string) (MockFile, error) {
 		}
 	}
 	return file, nil
+}
+
+// ContractFile is the file `contract:` names, without the `#Name` after it.
+func (file MockFile) ContractFile() string {
+	name, _, _ := strings.Cut(file.Contract, "#")
+	return name
+}
+
+// ContractName is what follows the `#` of `contract:`: the rpc of a .proto, the service of a .wsdl.
+func (file MockFile) ContractName() string {
+	_, name, _ := strings.Cut(file.Contract, "#")
+	return name
+}
+
+func (file MockFile) checkContract() error {
+	if file.Contract == "" {
+		return errors.New("`contract` is missing: name the file under api/ that defines this call, as `api/openapi/<file>.yaml`, or `api/proto/<file>.proto#<Rpc>` for gRPC")
+	}
+	name := file.ContractFile()
+	if !strings.HasPrefix(name, "api/") || strings.Contains(name, "..") || strings.Contains(name, "\\") {
+		return fmt.Errorf("`contract` must name a file under api/, not %q", name)
+	}
+	if file.Speaks == "grpc" && file.ContractName() == "" {
+		return fmt.Errorf("`contract: %s` names no rpc: write it as %s#<Rpc>, exactly as the .proto spells it", file.Contract, name)
+	}
+	return nil
 }
 
 // DelayMillis is the delay in milliseconds: "120ms" is 120, "1s" is 1000.
@@ -277,6 +309,7 @@ func MockFileOf(service string, operation APIOperation, answersPath string) Mock
 	file := MockFile{
 		Version:    MockFileVersion,
 		Call:       operation.ID,
+		Contract:   operation.ContractPath,
 		Service:    service,
 		Speaks:     metadata.Adapter,
 		Answers:    path.Base(strings.TrimSpace(answersPath)),

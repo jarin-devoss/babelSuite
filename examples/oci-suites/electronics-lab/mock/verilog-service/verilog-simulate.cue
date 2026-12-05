@@ -2,15 +2,6 @@
 // resets to zero and counts, the other never assigns its reset, so its output stays X.
 // Any other design gets the fallback error. simulate, strict, lint and check_coverage all
 // post the design to this one operation.
-$schema:      "https://schemas.babelsuite.dev/mock-exchange-source-v1.json"
-suite:        "electronics-lab"
-artifact:     "mock/verilog-service/verilog-simulate.cue"
-operationId:  "verilog-simulate"
-adapter:      "rest"
-dispatcher:   "apisix"
-contractPath: "api/openapi/verilog-service.yaml#/paths/~1simulate/post"
-resolverUrl:  "/internal/mock-data/electronics-lab/verilog-service/verilog-simulate"
-runtimeUrl:   "/mocks/rest/electronics-lab/verilog-service/simulate"
 examples: {
 	"counter-with-reset": {
 		dispatch: [{

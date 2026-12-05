@@ -1,13 +1,4 @@
 // Hand-written: edit it directly.
-$schema:      "https://schemas.babelsuite.dev/mock-exchange-source-v1.json"
-suite:        "plugin-span-demo"
-artifact:     "mock/judge-model/judge-chat-completions.cue"
-operationId:  "judge-chat-completions"
-adapter:      "rest"
-dispatcher:   "apisix"
-contractPath: "api/openapi/judge-model.yaml#/paths/~1v1~1chat~1completions/post"
-resolverUrl:  "/internal/mock-data/plugin-span-demo/judge-model/judge-chat-completions"
-runtimeUrl:   "/mocks/rest/plugin-span-demo/judge-model/v1/chat/completions"
 examples: "two-of-three": {
 	dispatch: []
 	requestSchema: headers: "content-type": "application/json"

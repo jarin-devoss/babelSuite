@@ -1,14 +1,5 @@
 // Hand-written. The sms provider accepts a message, and refuses the one sent to
 // fail@example.test, which is how a suite makes a send fail on purpose.
-$schema:      "https://schemas.babelsuite.dev/mock-exchange-source-v1.json"
-suite:        "notification-hub"
-artifact:     "mock/sms/send-sms.cue"
-operationId:  "send-sms"
-adapter:      "rest"
-dispatcher:   "apisix"
-contractPath: "api/openapi/channels.yaml#/paths/~1sms~1send/post"
-resolverUrl:  "/internal/mock-data/notification-hub/channel-providers/send-sms"
-runtimeUrl:   "/mocks/rest/notification-hub/channel-providers/sms/send"
 examples: "provider-refuses": {
 	dispatch: [{
 		from:  "body"

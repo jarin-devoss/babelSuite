@@ -1,6 +1,7 @@
 # How one mocked call answers. The answers are in create-order.cue.
 babelsuite: mock/v1
 call: create-order
+contract: api/openapi/orders.yaml
 service: storefront-api
 speaks: rest
 answers: create-order.cue

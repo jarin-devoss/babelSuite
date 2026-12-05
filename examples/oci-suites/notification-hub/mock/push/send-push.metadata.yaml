@@ -1,6 +1,7 @@
 # How one mocked call answers. The answers are in send-push.cue.
 babelsuite: mock/v1
 call: send-push
+contract: api/openapi/channels.yaml
 service: channel-providers
 speaks: rest
 answers: send-push.cue

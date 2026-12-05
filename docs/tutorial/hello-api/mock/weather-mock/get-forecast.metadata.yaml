@@ -1,6 +1,7 @@
 # How one mocked call answers. The answers are in get-forecast.cue.
 babelsuite: mock/v1
 call: get-forecast
+contract: api/openapi/weather.yaml
 service: weather-mock
 speaks: rest
 answers: get-forecast.cue

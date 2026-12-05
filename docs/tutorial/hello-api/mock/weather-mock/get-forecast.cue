@@ -1,12 +1,3 @@
-$schema:      "https://schemas.babelsuite.dev/mock-exchange-source-v1.json"
-suite:        "hello-api"
-artifact:     "mock/weather-mock/get-forecast.cue"
-operationId:  "get-forecast"
-adapter:      "rest"
-dispatcher:   "apisix"
-contractPath: "api/openapi/weather.yaml#/paths/~1forecast/get"
-resolverUrl:  "/internal/mock-data/hello-api/weather-mock/get-forecast"
-runtimeUrl:   "/mocks/rest/hello-api/weather-mock/forecast"
 examples: {
 	rain: {
 		dispatch: [{

@@ -11,6 +11,7 @@ import (
 const returnsCreateReturn = `# How one mocked call answers. The answers are in create-return.cue.
 babelsuite: mock/v1
 call: create-return
+contract: api/openapi/returns.yaml
 service: returns-api
 speaks: rest
 answers: create-return.cue
@@ -42,8 +43,17 @@ state:
         attempts: 1
 `
 
+const returnsContract = `openapi: 3.1.0
+info:
+  title: Returns
+paths:
+  /returns:
+    post:
+      operationId: create-return
+`
+
 func TestAMockFileInTheNewShapeLoadsItsOperation(t *testing.T) {
-	surfaces, err := SurfacesFromFiles(map[string]string{"mock/returns/create-return.metadata.yaml": returnsCreateReturn})
+	surfaces, err := SurfacesFromFiles(map[string]string{"mock/returns/create-return.metadata.yaml": returnsCreateReturn, "api/openapi/returns.yaml": returnsContract})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,6 +62,9 @@ func TestAMockFileInTheNewShapeLoadsItsOperation(t *testing.T) {
 	}
 	operation := surfaces[0].Operations[0]
 	metadata := operation.MockMetadata
+	if operation.ContractPath != "api/openapi/returns.yaml" || operation.Method != "POST" || operation.Name != "/returns" {
+		t.Errorf("contract %q, %s %s: want it matched to api/openapi/returns.yaml, POST /returns", operation.ContractPath, operation.Method, operation.Name)
+	}
 	if operation.ID != "create-return" || operation.MockPath != "mock/returns/create-return.cue" {
 		t.Errorf("operation = %q answered from %q", operation.ID, operation.MockPath)
 	}
@@ -82,7 +95,7 @@ func TestAMockFileWrittenFromAnOperationReadsBackTheSame(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	surfaces, err := SurfacesFromFiles(map[string]string{path: returnsCreateReturn})
+	surfaces, err := SurfacesFromFiles(map[string]string{path: returnsCreateReturn, "api/openapi/returns.yaml": returnsContract})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,12 +118,12 @@ func TestAMockFileThatIsNotTheNewShapeIsRefusedWithAMessageNamingIt(t *testing.T
 		"empty":             "",
 		"no call":           "babelsuite: mock/v1\nservice: y\n",
 		"no service":        "babelsuite: mock/v1\ncall: x\n",
-		"misspelt key":      "babelsuite: mock/v1\ncall: x\nservice: y\ndelays: 1s\n",
-		"state key by case": "babelsuite: mock/v1\ncall: x\nservice: y\nstate:\n  lookupkeytemplate: a\n",
-		"bad delay":         "babelsuite: mock/v1\ncall: x\nservice: y\ndelay: soon\n",
-		"check names two":   "babelsuite: mock/v1\ncall: x\nservice: y\nchecks:\n  - query: a\n    header: b\n",
-		"check names none":  "babelsuite: mock/v1\ncall: x\nservice: y\nchecks:\n  - required: true\n",
-		"answers escapes":   "babelsuite: mock/v1\ncall: x\nservice: y\nanswers: ../other.cue\n",
+		"misspelt key":      "babelsuite: mock/v1\ncall: x\ncontract: api/openapi/x.yaml\nservice: y\ndelays: 1s\n",
+		"state key by case": "babelsuite: mock/v1\ncall: x\ncontract: api/openapi/x.yaml\nservice: y\nstate:\n  lookupkeytemplate: a\n",
+		"bad delay":         "babelsuite: mock/v1\ncall: x\ncontract: api/openapi/x.yaml\nservice: y\ndelay: soon\n",
+		"check names two":   "babelsuite: mock/v1\ncall: x\ncontract: api/openapi/x.yaml\nservice: y\nchecks:\n  - query: a\n    header: b\n",
+		"check names none":  "babelsuite: mock/v1\ncall: x\ncontract: api/openapi/x.yaml\nservice: y\nchecks:\n  - required: true\n",
+		"answers escapes":   "babelsuite: mock/v1\ncall: x\ncontract: api/openapi/x.yaml\nservice: y\nanswers: ../other.cue\n",
 	}
 	for name, content := range cases {
 		_, err := ParseMockFile("mock/y/x.metadata.yaml", content)
@@ -130,7 +143,8 @@ func TestAMockFileThatIsNotTheNewShapeIsRefusedWithAMessageNamingIt(t *testing.T
 
 func TestOneBrokenMockFileIsNamedAndTheOthersStillLoad(t *testing.T) {
 	surfaces, err := SurfacesFromFiles(map[string]string{
-		"mock/a/good.metadata.yaml": "babelsuite: mock/v1\ncall: good\nservice: a\nspeaks: rest\n",
+		"mock/a/good.metadata.yaml": "babelsuite: mock/v1\ncall: good\ncontract: api/openapi/good.yaml\nservice: a\nspeaks: rest\n",
+		"api/openapi/good.yaml":     "paths:\n  /g:\n    get:\n      operationId: good\n",
 		"mock/b/bad.metadata.yaml":  "apiVersion: mocks.babelsuite.io/v1alpha1\n",
 	})
 	if err == nil || !strings.Contains(err.Error(), "mock/b/bad.metadata.yaml") {

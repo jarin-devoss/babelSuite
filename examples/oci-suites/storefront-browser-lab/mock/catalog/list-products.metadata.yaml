@@ -1,6 +1,7 @@
 # How one mocked call answers. The answers are in list-products.cue.
 babelsuite: mock/v1
 call: list-products
+contract: api/openapi/orders.yaml
 service: storefront-api
 speaks: rest
 answers: list-products.cue

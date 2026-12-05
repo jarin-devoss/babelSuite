@@ -1,13 +1,4 @@
 // Hand-written: edit it directly.
-$schema:      "https://schemas.babelsuite.dev/mock-exchange-source-v1.json"
-suite:        "returns-control-plane"
-artifact:     "mock/returns/create-return.cue"
-operationId:  "create-return"
-adapter:      "rest"
-dispatcher:   "apisix"
-contractPath: "api/openapi/returns.yaml#/paths/~1returns/post"
-resolverUrl:  "/internal/mock-data/returns-control-plane/returns-api/create-return"
-runtimeUrl:   "/mocks/rest/returns-control-plane/returns-api/returns?scenario=approved"
 examples: {
 	"approved-standard": {
 		dispatch: [{

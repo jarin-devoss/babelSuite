@@ -1,6 +1,7 @@
 # How one mocked call answers. The answers are in get-payment.cue.
 babelsuite: mock/v1
 call: get-payment
+contract: api/openapi/payments.yaml
 service: payment-gateway
 speaks: rest
 answers: get-payment.cue

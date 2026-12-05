@@ -60,8 +60,8 @@ func testSuite() *suites.Definition {
 			ID: "pricing", Protocol: "gRPC",
 			Operations: []suites.APIOperation{
 				grpcOp("quote-refund", "api/proto/pricing.proto#QuoteRefund"),
-				grpcOp("watch", ""),  // found by its id: Watch
-				grpcOp("upload", ""), // found by its id: Upload
+				grpcOp("watch", "api/proto/pricing.proto#Watch"),
+				grpcOp("upload", "api/proto/pricing.proto#Upload"),
 				grpcOp("screen", "api/proto/fraud.proto#Screen"),
 				grpcOp("nowhere", "api/proto/missing.proto#Nothing"),
 				{ID: "rest-one", MockMetadata: suites.MockOperationMetadata{Adapter: "rest"}},
@@ -397,6 +397,29 @@ func TestAnAnswerWithAFieldTheResponseMessageLacksIsAnInternalErrorNamingTheFiel
 	}
 }
 
+func TestAnRpcIsNeverGuessedFromTheOperationsIdOrSpelledApproximately(t *testing.T) {
+	suite := testSuite()
+	suite.APISurfaces[0].Operations = []suites.APIOperation{
+		grpcOp("quote-refund", ""),                              // no contract at all: QuoteRefund exists, and is not guessed
+		grpcOp("shouty", "api/proto/pricing.proto#quoteRefund"), // spelt in another case than the proto spells it
+		grpcOp("exact", "api/proto/pricing.proto#QuoteRefund"),
+	}
+	index := Build(suite)
+	reasons := map[string]string{}
+	for _, problem := range index.Problems() {
+		reasons[problem.Operation] = problem.Reason
+	}
+	if !strings.Contains(reasons["quote-refund"], "names no rpc") {
+		t.Errorf("an operation with no contract: %q, want it to say its contract names no rpc", reasons["quote-refund"])
+	}
+	if !strings.Contains(reasons["shouty"], "quoteRefund") {
+		t.Errorf("an rpc spelt in another case: %q, want it refused naming quoteRefund", reasons["shouty"])
+	}
+	if _, bad := reasons["exact"]; bad {
+		t.Errorf("an exact rpc was refused: %q", reasons["exact"])
+	}
+}
+
 func TestReflectionListsTheMockedServicesAndDescribesThem(t *testing.T) {
 	r := newRig(t)
 	stream, err := rpb.NewServerReflectionClient(r.conn).ServerReflectionInfo(r.good())
@@ -454,13 +477,5 @@ func TestTheCompiledIndexIsKeptUntilTheSuiteChanges(t *testing.T) {
 	changed, _ := server.indexFor("demo")
 	if changed == first {
 		t.Fatal("a changed proto was not compiled again")
-	}
-}
-
-func TestPascalCase(t *testing.T) {
-	for in, want := range map[string]string{"quote-refund": "QuoteRefund", "assign_route": "AssignRoute", "watch": "Watch", "a.b c": "ABC"} {
-		if got := pascalCase(in); got != want {
-			t.Errorf("pascalCase(%q) = %q, want %q", in, got, want)
-		}
 	}
 }

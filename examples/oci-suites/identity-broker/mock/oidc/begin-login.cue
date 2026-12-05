@@ -1,14 +1,5 @@
 // Identity provider login examples: one per provider the broker federates to.
 // The provider is chosen by the `provider` query parameter.
-$schema:      "https://schemas.babelsuite.dev/mock-exchange-source-v1.json"
-suite:        "identity-broker"
-artifact:     "mock/oidc/begin-login.cue"
-operationId:  "begin-login"
-adapter:      "rest"
-dispatcher:   "apisix"
-contractPath: "api/openapi/identity_broker.yaml#/paths/~1sessions~1login/post"
-resolverUrl:  "/internal/mock-data/identity-broker/broker-api/begin-login"
-runtimeUrl:   "/mocks/rest/identity-broker/broker-api/sessions/login?provider=oidc"
 examples: {
 	"oidc-admin": {
 		dispatch: [{

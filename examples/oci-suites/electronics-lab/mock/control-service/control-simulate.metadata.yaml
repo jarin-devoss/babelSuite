@@ -1,6 +1,7 @@
 # How one mocked call answers. The answers are in control-simulate.cue.
 babelsuite: mock/v1
 call: control-simulate
+contract: api/openapi/control-service.yaml
 service: control-service
 speaks: rest
 answers: control-simulate.cue

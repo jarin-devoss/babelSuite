@@ -1,6 +1,7 @@
 # How one mocked call answers. The answers are in send-webhook.cue.
 babelsuite: mock/v1
 call: send-webhook
+contract: api/openapi/channels.yaml
 service: channel-providers
 speaks: rest
 answers: send-webhook.cue

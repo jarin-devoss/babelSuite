@@ -1,6 +1,7 @@
 # How one mocked call answers. The answers are in claim-service.cue.
 babelsuite: mock/v1
 call: claim-service
+contract: api/wsdl/claims.wsdl#claimsService
 service: claims-soap
 speaks: soap
 answers: claim-service.cue
