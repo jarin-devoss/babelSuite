@@ -12,6 +12,7 @@ nav:
   - Getting Started: getting-started.md
   - Your First Suite: first-suite.md
   - Demo: demo.md
+  - Demo on a new computer: demo-checklist.md
   - Core:
     - Architecture: architecture.md
     - Control Plane: control-plane.md
