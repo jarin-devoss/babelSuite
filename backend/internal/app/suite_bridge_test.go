@@ -149,11 +149,15 @@ func TestBuildGatewayConfigAlwaysIncludesTrafficCannon(t *testing.T) {
 // gRPC mock was always labelled REST, so the gateway built it a REST route.
 func TestAnOCISuitesGRPCMockIsNotLabelledREST(t *testing.T) {
 	files := map[string]string{
-		"mock/pricing/quote.metadata.yaml": "metadata:\n  operationId: quote-refund\n  sourceArtifact: mock/pricing/quote.cue\nspec:\n  adapter: grpc\n  resolverUrl: /internal/mock-data/demo/pricing-service/quote-refund\n",
-		"mock/returns/get.metadata.yaml":   "metadata:\n  operationId: get-return\n  sourceArtifact: mock/returns/get.cue\nspec:\n  adapter: rest\n  resolverUrl: /internal/mock-data/demo/returns-api/get-return\n",
+		"mock/pricing/quote.metadata.yaml": "babelsuite: mock/v1\ncall: quote-refund\nservice: pricing-service\nspeaks: grpc\nanswers: quote.cue\n",
+		"mock/returns/get.metadata.yaml":   "babelsuite: mock/v1\ncall: get-return\nservice: returns-api\nspeaks: rest\nanswers: get.cue\n",
 	}
 	got := map[string]string{}
-	for _, surface := range suites.SurfacesFromFiles(files) {
+	surfaces, err := suites.SurfacesFromFiles(files)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, surface := range surfaces {
 		got[surface.ID] = surface.Protocol
 	}
 	if got["pricing-service"] != "gRPC" || got["returns-api"] != "REST" {
@@ -183,10 +187,14 @@ func TestBothLoadersAgreeOnEveryExample(t *testing.T) {
 				t.Skip("not a workspace suite")
 			}
 			files := loadExampleSuite(t, filepath.Join(root, name))
+			surfaces, err := suites.SurfacesFromFiles(files)
+			if err != nil {
+				t.Fatal(err)
+			}
 			// The catalog normalizes a definition either loader built.
 			oci := suites.NormalizeDefinition(suites.Definition{
 				ID:          name,
-				APISurfaces: suites.SurfacesFromFiles(files),
+				APISurfaces: surfaces,
 				Folders:     suites.FoldersFromFiles(files),
 			})
 			if !sameJSON(oci.APISurfaces, def.APISurfaces) {

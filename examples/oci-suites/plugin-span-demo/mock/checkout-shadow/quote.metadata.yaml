@@ -1,29 +1,15 @@
-apiVersion: mocks.babelsuite.io/v1alpha1
-kind: MockOperation
-metadata:
-    metadataPath: mock/checkout-shadow/quote.metadata.yaml
-    operationId: checkout-shadow-quote
-    sourceArtifact: mock/checkout-shadow/quote.cue
-    suite: plugin-span-demo
-spec:
-    adapter: rest
-    delayMillis: 0
-    fallback:
-        mode: static
-        examplename: ""
-        proxyurl: ""
-        status: "500"
-        mediatype: application/json
-        body: |-
-            {
-              "error": "checkout quote mock unavailable"
-            }
-        headers: []
-    parameterConstraints: []
-    resolverUrl: /internal/mock-data/plugin-span-demo/checkout-shadow/checkout-shadow-quote
-    runtimeUrl: /mocks/rest/plugin-span-demo/checkout-shadow/quote
-    state:
-        lookupkeytemplate: ""
-        mutationkeytemplate: ""
-        defaults: {}
-        transitions: []
+# How one mocked call answers. The answers are in quote.cue.
+babelsuite: mock/v1
+call: checkout-shadow-quote
+service: checkout-shadow
+speaks: rest
+answers: quote.cue
+runtimeUrl: /mocks/rest/plugin-span-demo/checkout-shadow/quote
+otherwise:
+  mode: static
+  status: '500'
+  mediaType: application/json
+  body: |-
+    {
+      "error": "checkout quote mock unavailable"
+    }

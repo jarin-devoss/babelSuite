@@ -1,6 +1,7 @@
 package suites
 
 import (
+	"log/slog"
 	"os"
 	"path/filepath"
 	"sort"
@@ -355,7 +356,11 @@ func mergeWorkspaceTags(tags []string) []string {
 }
 
 func loadWorkspaceAPISurfaces(base string) []APISurface {
-	return SurfacesFromFiles(readWorkspaceFiles(base, "mock", "api"))
+	surfaces, err := SurfacesFromFiles(readWorkspaceFiles(base, "mock", "api"))
+	if err != nil {
+		slog.Error("a mock rules file of this suite could not be read, so its mock is not served", "suite", filepath.Base(base), "error", err)
+	}
+	return surfaces
 }
 
 // readWorkspaceFiles reads the files under the named folders of a suite

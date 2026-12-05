@@ -1,6 +1,7 @@
 package app
 
 import (
+	"log/slog"
 	"archive/tar"
 	"compress/gzip"
 	"context"
@@ -186,7 +187,11 @@ func (r *catalogSuiteReader) buildDefinition(ctx context.Context, pkg catalog.Pa
 
 	// Parse mock surfaces: full suites.APISurface (with MockPath + MockMetadata) for
 	// the mock engine, and apisix.SurfaceConfig for the gateway YAML generator.
-	def.APISurfaces = suites.SurfacesFromFiles(files)
+	var surfaceErr error
+	def.APISurfaces, surfaceErr = suites.SurfacesFromFiles(files)
+	if surfaceErr != nil {
+		slog.Error("a mock rules file of this suite could not be read, so its mock is not served", "suite", pkg.ID, "error", surfaceErr)
+	}
 	surfaces := parseAPISurfaces(pkg.ID, files)
 
 	plugins := r.loadCustomPlugins()
@@ -285,41 +290,18 @@ func parseAPISurfaces(suiteID string, files map[string]string) []apisix.SurfaceC
 		runtimeURL  string
 	}
 
-	// Step 1 — collect operations from mock/*.metadata.yaml
+	// Step 1 — collect operations from mock/*.metadata.yaml. A file that cannot
+	// be read is reported where the suite's surfaces are built, not here.
+	mockFiles, _ := suites.MockFiles(files)
 	var ops []rawOp
-	for path, content := range files {
-		if !strings.HasPrefix(path, "mock/") || !strings.HasSuffix(path, ".metadata.yaml") {
-			continue
-		}
-		var doc struct {
-			Metadata struct {
-				OperationID string `yaml:"operationId"`
-			} `yaml:"metadata"`
-			Spec struct {
-				Adapter     string `yaml:"adapter"`
-				ResolverURL string `yaml:"resolverUrl"`
-				RuntimeURL  string `yaml:"runtimeUrl"`
-			} `yaml:"spec"`
-		}
-		if err := yaml.Unmarshal([]byte(content), &doc); err != nil {
-			continue
-		}
-		opID := strings.TrimSpace(doc.Metadata.OperationID)
-		resolverURL := strings.TrimSpace(doc.Spec.ResolverURL)
-		if opID == "" || resolverURL == "" {
-			continue
-		}
-		// resolverUrl = /internal/mock-data/{suite}/{surface}/{op}
-		parts := strings.Split(strings.Trim(resolverURL, "/"), "/")
-		if len(parts) < 5 {
-			continue
-		}
+	for _, path := range suites.MockFilePaths(mockFiles) {
+		doc := mockFiles[path]
 		ops = append(ops, rawOp{
-			id:          opID,
-			surfaceID:   parts[3],
-			adapter:     strings.ToLower(strings.TrimSpace(doc.Spec.Adapter)),
-			resolverURL: resolverURL,
-			runtimeURL:  strings.TrimSpace(doc.Spec.RuntimeURL),
+			id:          doc.Call,
+			surfaceID:   doc.Service,
+			adapter:     doc.Speaks,
+			resolverURL: "/internal/mock-data/" + strings.Trim(suiteID, "/") + "/" + strings.Trim(doc.Service, "/") + "/" + strings.Trim(doc.Call, "/"),
+			runtimeURL:  doc.RuntimeURL,
 		})
 	}
 	if len(ops) == 0 {

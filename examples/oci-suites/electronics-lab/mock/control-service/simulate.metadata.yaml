@@ -1,35 +1,21 @@
-apiVersion: mocks.babelsuite.io/v1alpha1
-kind: MockOperation
-metadata:
-    metadataPath: mock/control-service/simulate.metadata.yaml
-    operationId: control-simulate
-    sourceArtifact: mock/control-service/simulate.cue
-    suite: electronics-lab
-spec:
-    adapter: rest
-    delayMillis: 60
-    fallback:
-        mode: static
-        examplename: ""
-        proxyurl: ""
-        status: "500"
-        mediatype: application/json
-        body: |-
-            {
-              "code": "CONTROL_SIM_ERROR",
-              "message": "Control simulation service unavailable."
-            }
-        headers: []
-    parameterConstraints:
-        - name: content-type
-          source: header
-          required: true
-          forward: false
-          pattern: (?i)^application/json
-    resolverUrl: /internal/mock-data/electronics-lab/control-service/control-simulate
-    runtimeUrl: /mocks/rest/electronics-lab/control-service/simulate
-    state:
-        lookupkeytemplate: ""
-        mutationkeytemplate: ""
-        defaults: {}
-        transitions: []
+# How one mocked call answers. The answers are in simulate.cue.
+babelsuite: mock/v1
+call: control-simulate
+service: control-service
+speaks: rest
+answers: simulate.cue
+runtimeUrl: /mocks/rest/electronics-lab/control-service/simulate
+delay: 60ms
+checks:
+  - header: content-type
+    required: true
+    pattern: (?i)^application/json
+otherwise:
+  mode: static
+  status: '500'
+  mediaType: application/json
+  body: |-
+    {
+      "code": "CONTROL_SIM_ERROR",
+      "message": "Control simulation service unavailable."
+    }

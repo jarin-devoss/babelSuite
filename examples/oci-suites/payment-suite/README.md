@@ -44,7 +44,7 @@ Each is declared with `.export()` after its step in `suite.star`.
 |---|---|
 | `suite.star` | The topology: mock, service, wait step, traffic, tests. |
 | `tasks/payment_api.py` | The payment service (standard library only). |
-| `mock/wiremock/stripe/` | The card processor's answers, by the request's `status`. |
+| `mock/stripe/` | The card processor's answers, by the request's `status`. |
 | `tests/` | `checkout_smoke.py`, `refund_regression.py`, `reconcile_smoke.py`, `payment_rule_coverage.py`. |
 | `traffic/checkout.star` | The load plan, aimed at `payment-api`. |
 

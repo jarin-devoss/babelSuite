@@ -14,68 +14,42 @@ import (
 // SurfacesFromFiles builds fully-populated APISurface objects from the OCI
 // file map. It reads mock/*.metadata.yaml for MockPath, MockMetadata (adapter,
 // fallback, constraints, delay) and api/*.yaml for method/path/summary/host.
+// The error names every mock file that could not be read; the surfaces of the
+// others are still returned.
 // Both loaders of a suite package, the one that reads a directory and the one that
 // pulls an OCI layer, call it, so a suite has the same surfaces however it was loaded.
-func SurfacesFromFiles(files map[string]string) []APISurface {
+func SurfacesFromFiles(files map[string]string) ([]APISurface, error) {
 	type rawOp struct {
 		surfaceID string
 		op        APIOperation
 	}
 
-	// Step 1 — parse mock/*.metadata.yaml for full operation metadata.
+	// Step 1 — read mock/*.metadata.yaml. A file that cannot be read is named in
+	// the error; the mocks that can be read are still returned.
+	mockFiles, problem := MockFiles(files)
 	var ops []rawOp
-	for _, path := range sortedPaths(files) {
-		content := files[path]
-		if !strings.HasPrefix(path, "mock/") || !strings.HasSuffix(path, ".metadata.yaml") {
-			continue
-		}
-		var doc struct {
-			Metadata struct {
-				OperationID    string `yaml:"operationId"`
-				SourceArtifact string `yaml:"sourceArtifact"`
-			} `yaml:"metadata"`
-			Spec struct {
-				Adapter              string                       `yaml:"adapter"`
-				DelayMillis          int                          `yaml:"delayMillis"`
-				ResolverURL          string                       `yaml:"resolverUrl"`
-				RuntimeURL           string                       `yaml:"runtimeUrl"`
-				ParameterConstraints []ParameterConstraint `yaml:"parameterConstraints"`
-				Fallback             *MockFallback         `yaml:"fallback"`
-				State                *MockState            `yaml:"state"`
-			} `yaml:"spec"`
-		}
-		if err := yaml.Unmarshal([]byte(content), &doc); err != nil {
-			continue
-		}
-		opID := strings.TrimSpace(doc.Metadata.OperationID)
-		resolverURL := strings.TrimSpace(doc.Spec.ResolverURL)
-		if opID == "" || resolverURL == "" {
-			continue
-		}
-		parts := strings.Split(strings.Trim(resolverURL, "/"), "/")
-		if len(parts) < 5 {
-			continue
-		}
+	for _, path := range MockFilePaths(mockFiles) {
+		doc := mockFiles[path]
+		delay, _ := doc.DelayMillis()
 		ops = append(ops, rawOp{
-			surfaceID: parts[3],
+			surfaceID: doc.Service,
 			op: APIOperation{
-				ID:       opID,
-				MockPath: strings.TrimSpace(doc.Metadata.SourceArtifact),
+				ID:       doc.Call,
+				MockPath: doc.AnswersPath(path),
 				MockMetadata: MockOperationMetadata{
-					Adapter:              strings.ToLower(strings.TrimSpace(doc.Spec.Adapter)),
-					DelayMillis:          doc.Spec.DelayMillis,
-					ResolverURL:          resolverURL,
-					RuntimeURL:           strings.TrimSpace(doc.Spec.RuntimeURL),
-					ParameterConstraints: doc.Spec.ParameterConstraints,
-					Fallback:             doc.Spec.Fallback,
-					State:                doc.Spec.State,
+					Adapter:              doc.Speaks,
+					DelayMillis:          delay,
+					RuntimeURL:           doc.RuntimeURL,
+					ParameterConstraints: doc.Constraints(),
+					Fallback:             doc.Fallback(),
+					State:                doc.MockState(),
 					MetadataPath:         path,
 				},
 			},
 		})
 	}
 	if len(ops) == 0 {
-		return nil
+		return nil, problem
 	}
 
 	// Step 2 — parse api/*.yaml OpenAPI specs: operationId → {method, path, summary, host}.
@@ -187,7 +161,7 @@ func SurfacesFromFiles(files map[string]string) []APISurface {
 			Operations: grp.ops,
 		})
 	}
-	return result
+	return result, problem
 }
 
 // NormalizeOpKey strips dashes, underscores, and lowercases so "create_payment"

@@ -95,44 +95,21 @@ func isSchemaBackedMockDocument(path string) bool {
 }
 
 func renderMockMetadataSource(suite suites.Definition, path string) string {
-	operation, ok := operationForMetadataPath(suite, path)
+	surface, operation, ok := surfaceAndOperationForMetadataPath(suite, path)
 	if !ok {
-		return strings.Join([]string{
-			"apiVersion: mocks.babelsuite.io/v1alpha1",
-			"kind: MockOperation",
-			"metadata:",
-			fmt.Sprintf("  suite: %s", suite.ID),
-			fmt.Sprintf("  path: %s", path),
-			"spec:",
-			"  message: no mock operation metadata matched this file",
-		}, "\n") + "\n"
+		return "babelsuite: " + suites.MockFileVersion + "\n# no mock operation matched this file\n"
 	}
 
-	document := map[string]any{
-		"apiVersion": "mocks.babelsuite.io/v1alpha1",
-		"kind":       "MockOperation",
-		"metadata": map[string]any{
-			"suite":          suite.ID,
-			"operationId":    operation.ID,
-			"metadataPath":   operation.MockMetadata.MetadataPath,
-			"sourceArtifact": operation.MockPath,
-		},
-		"spec": map[string]any{
-			"adapter":              operation.MockMetadata.Adapter,
-			"delayMillis":          operation.MockMetadata.DelayMillis,
-			"resolverUrl":          operation.MockMetadata.ResolverURL,
-			"runtimeUrl":           operation.MockMetadata.RuntimeURL,
-			"parameterConstraints": operation.MockMetadata.ParameterConstraints,
-			"fallback":             operation.MockMetadata.Fallback,
-			"state":                operation.MockMetadata.State,
-		},
-	}
-
-	body, err := yaml.Marshal(document)
+	file := suites.MockFileOf(surface.ID, operation, operation.MockPath)
+	body, err := yaml.Marshal(file)
 	if err != nil {
-		return "apiVersion: mocks.babelsuite.io/v1alpha1\nkind: MockOperation\n"
+		return "babelsuite: " + suites.MockFileVersion + "\n"
 	}
-	return string(body)
+	header := "# How one mocked call answers."
+	if file.Answers != "" {
+		header += " The answers are in " + file.Answers + "."
+	}
+	return header + "\n" + string(body)
 }
 
 func exchangesForSource(suite suites.Definition, path string) []suites.ExchangeExample {
@@ -150,16 +127,16 @@ func exchangesForSource(suite suites.Definition, path string) []suites.ExchangeE
 	return exchanges
 }
 
-func operationForMetadataPath(suite suites.Definition, path string) (suites.APIOperation, bool) {
+func surfaceAndOperationForMetadataPath(suite suites.Definition, path string) (suites.APISurface, suites.APIOperation, bool) {
 	normalized := strings.TrimSpace(path)
 	for _, surface := range suite.APISurfaces {
 		for _, operation := range surface.Operations {
 			if strings.TrimSpace(operation.MockMetadata.MetadataPath) == normalized {
-				return operation, true
+				return surface, operation, true
 			}
 		}
 	}
-	return suites.APIOperation{}, false
+	return suites.APISurface{}, suites.APIOperation{}, false
 }
 
 func operationForMockPath(suite suites.Definition, path string) (suites.APIOperation, bool) {

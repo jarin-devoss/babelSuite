@@ -1,45 +1,32 @@
-apiVersion: mocks.babelsuite.io/v1alpha1
-kind: MockOperation
-metadata:
-    metadataPath: mock/orders/create-order.metadata.yaml
-    operationId: create-order
-    sourceArtifact: mock/orders/create-order.cue
-    suite: storefront-browser-lab
-spec:
-    adapter: rest
-    delayMillis: 0
-    fallback:
-        mode: static
-        examplename: ""
-        proxyurl: ""
-        status: "201"
-        mediatype: application/json
-        body: |-
-            {
-              "status": "accepted",
-              "orderId": "ord_7001"
-            }
-        headers: []
-    parameterConstraints: []
-    resolverUrl: /internal/mock-data/storefront-browser-lab/storefront-api/create-order
-    runtimeUrl: /mocks/rest/storefront-browser-lab/storefront-api/orders
-    state:
-        lookupkeytemplate: checkout-attempt:{{ request.body.email }}
-        mutationkeytemplate: checkout-attempt:{{ request.body.email }}
-        defaults:
-            count: "0"
-        transitions:
-            - onexample: standard-order
-              mutationkeytemplate: ""
-              set:
-                lastStatus: accepted
-              delete: []
-              increment:
-                count: 1
-            - onexample: out-of-stock
-              mutationkeytemplate: ""
-              set:
-                lastStatus: rejected
-              delete: []
-              increment:
-                count: 1
+# How one mocked call answers. The answers are in create-order.cue.
+babelsuite: mock/v1
+call: create-order
+service: storefront-api
+speaks: rest
+answers: create-order.cue
+runtimeUrl: /mocks/rest/storefront-browser-lab/storefront-api/orders
+otherwise:
+  mode: static
+  status: '201'
+  mediaType: application/json
+  body: |-
+    {
+      "status": "accepted",
+      "orderId": "ord_7001"
+    }
+state:
+  lookupKeyTemplate: checkout-attempt:{{ request.body.email }}
+  mutationKeyTemplate: checkout-attempt:{{ request.body.email }}
+  defaults:
+    count: '0'
+  transitions:
+    - onExample: standard-order
+      set:
+        lastStatus: accepted
+      increment:
+        count: 1
+    - onExample: out-of-stock
+      set:
+        lastStatus: rejected
+      increment:
+        count: 1
