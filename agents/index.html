@@ -1939,19 +1939,14 @@
 <td>Heartbeat period</td>
 </tr>
 <tr>
-<td><code>AGENT_MOCK_ENGINE_ADDR</code></td>
-<td>from <code>AGENT_CONTROL_PLANE_URL</code></td>
-<td><code>host:port</code> where a <a href="../backends/#mocks-from-a-remote-agent">mock gateway</a> on this host reaches the control plane's mock engine</td>
-</tr>
-<tr>
-<td><code>AGENT_MOCK_GRPC_ADDR</code></td>
-<td>the same host, port <code>8095</code></td>
-<td><code>host:port</code> where it reaches the gRPC mock front end</td>
-</tr>
-<tr>
 <td><code>AGENT_DEVICES</code></td>
 <td><em>(empty)</em></td>
 <td>Comma list of hardware this agent's host has (<code>gpu</code>, <code>/dev/ttyUSB0</code>, ...), registered as <code>device:*</code> capabilities and the allow list for <a href="../profiles/#servicesnamedevices"><code>services.&lt;name&gt;.devices</code></a> on it. A step asking for a device not listed here finds no agent that declares it and fails at boot; it is also the allow list this worker enforces on its own Docker when it actually runs the step</td>
+</tr>
+<tr>
+<td><code>AGENT_CA_FILE</code></td>
+<td><em>(empty)</em></td>
+<td>A PEM file with a private CA to trust, added to the system trust store, for a control plane behind one. The connection to <code>AGENT_CONTROL_PLANE_URL</code> is already verified by default when it is <code>https</code>; there is no setting to turn that off</td>
 </tr>
 </tbody>
 </table>
