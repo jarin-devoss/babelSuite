@@ -13,8 +13,14 @@ import (
 // plain array in the JSON contract, so a client that trusts the declared type
 // calls an array method on null -- which is how the suite detail page crashed
 // on operations[].exchanges for all fourteen example suites.
+// cachedReader is a reader whose cache is already warm. Its ready channel is
+// closed, as the constructor's is once the first load ends: without it every Get
+// and List waited out catalogWarmTimeout (2 minutes), which three tests did, for
+// eight minutes of a package that otherwise runs in seconds.
 func cachedReader(def suites.Definition) *catalogSuiteReader {
-	return &catalogSuiteReader{cache: map[string]*suites.Definition{def.ID: &def}}
+	ready := make(chan struct{})
+	close(ready)
+	return &catalogSuiteReader{cache: map[string]*suites.Definition{def.ID: &def}, ready: ready}
 }
 
 func suiteWithNilSlices() suites.Definition {
