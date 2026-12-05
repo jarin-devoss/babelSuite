@@ -152,7 +152,7 @@ describe('Home — suite inspect modal', () => {
     sourceFiles: [
       { path: 'suite.star', language: 'starlark', content: 'load("@babelsuite/runtime", "service")\n' },
       { path: 'README.md', language: 'markdown', content: '# Gateway Check\n' },
-      { path: 'metadata.yaml', language: 'yaml', content: 'kind: OCIExampleSuite\n' },
+      { path: 'metadata.yaml', language: 'yaml', content: 'babelsuite: suite/v1\n' },
     ],
     topology: [],
     contracts: [],

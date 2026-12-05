@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Push the bundled example suites to a local Zot registry as OCI artifacts.
 
-Each examples/oci-suites/<name>/metadata.yaml declares spec.repository and
-spec.tags. The suite directory is packed into a single gzipped tar layer, which
+Each examples/oci-suites/<name>/metadata.yaml declares repository and tags
+(each module's module.yaml does the same). The suite directory is packed into a single gzipped tar layer, which
 is what catalogSuiteReader.pullOCIFiles expects to find as the manifest's first
 layer.
 """
@@ -164,6 +164,16 @@ def sync_backend(url: str, registry: str) -> None:
         print(f"! could not sync {url}: {exc}", file=sys.stderr)
 
 
+def read_package_file(path, want):
+    """A suite's metadata.yaml or a module's module.yaml. It must start `babelsuite: <want>`;
+    a file in any other shape is an error naming it, never a package that is quietly skipped."""
+    doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+    found = doc.get("babelsuite") if isinstance(doc, dict) else None
+    if found != want:
+        raise ValueError(f"{path}: the first line must be `babelsuite: {want}` (found {found!r})")
+    return doc
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sync", metavar="BACKEND_URL", help="after pushing, ask this running backend to re-read its registries (needs ADMIN_EMAIL and ADMIN_PASSWORD in the environment), so it finds the push without a restart")
@@ -194,14 +204,19 @@ def main() -> int:
         if args.suite and suite_dir.name not in args.suite:
             continue
 
-        spec = (yaml.safe_load(metadata_path.read_text(encoding="utf-8")) or {}).get("spec", {})
+        want = "module/v1" if metadata_path.name == "module.yaml" else "suite/v1"
+        try:
+            spec = read_package_file(metadata_path, want)
+        except ValueError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
         repository = str(spec.get("repository", "")).strip()
         tags = [str(t).strip() for t in (spec.get("tags") or []) if str(t).strip()]
         if not repository or not tags:
-            print(f"! {suite_dir.name}: metadata.yaml has no repository/tags, skipped")
-            continue
+            print(f"error: {metadata_path}: `repository` and `tags` are both needed to publish", file=sys.stderr)
+            return 1
 
-        # spec.repository is registry-qualified (localhost:5000/team/name); the
+        # repository is registry-qualified (localhost:5000/team/name); the
         # /v2/ API wants only the path after the host.
         _, _, repo_path = repository.partition("/")
         if not repo_path:

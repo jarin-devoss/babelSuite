@@ -96,11 +96,9 @@ func TestATitleStaysOneString(t *testing.T) {
 		if file.Path != "metadata.yaml" {
 			continue
 		}
-		var parsed struct {
-			Metadata struct{ Title string }
-		}
-		if err := yaml.Unmarshal([]byte(file.Content), &parsed); err != nil || parsed.Metadata.Title != "Orders: the # one" {
-			t.Fatalf("title %q, %v:\n%s", parsed.Metadata.Title, err, file.Content)
+		var parsed struct{ Title string }
+		if err := yaml.Unmarshal([]byte(file.Content), &parsed); err != nil || parsed.Title != "Orders: the # one" {
+			t.Fatalf("title %q, %v:\n%s", parsed.Title, err, file.Content)
 		}
 		return
 	}

@@ -23,15 +23,6 @@ type workspaceProfileDocument struct {
 	Modules []string `yaml:"modules"`
 }
 
-type workspaceMetadataDocument struct {
-	Name        string            `yaml:"name"`
-	Title       string            `yaml:"title"`
-	Description string            `yaml:"description"`
-	Owner       string            `yaml:"owner"`
-	Labels      map[string]string `yaml:"labels"`
-	Tags        []string          `yaml:"tags"`
-}
-
 func loadWorkspaceSuites() map[string]Definition {
 	root := filepath.Join(examplefs.ResolveRoot(), "oci-suites")
 	entries, err := os.ReadDir(root)
@@ -62,17 +53,12 @@ func loadWorkspaceSuite(root, suiteID string) (Definition, bool) {
 
 	profiles, repository, modules := loadWorkspaceProfiles(base)
 	title, description := loadWorkspaceReadme(base, suiteID)
-	metadata := loadWorkspaceMetadata(base)
-	title = firstWorkspaceNonEmpty(strings.TrimSpace(metadata.Title), title)
-	description = firstWorkspaceNonEmpty(strings.TrimSpace(metadata.Description), description)
+	checkWorkspaceMetadata(base)
 	rootSources := loadWorkspaceRootSourceFiles(base)
 	if repository == "" {
 		repository = "workspace/" + suiteID
 	}
 	owner := ownerFromRepository(repository)
-	if value := firstWorkspaceNonEmpty(strings.TrimSpace(metadata.Owner), strings.TrimSpace(metadata.Labels["owner"])); value != "" {
-		owner = value
-	}
 
 	definition := Definition{
 		ID:          suiteID,
@@ -81,8 +67,7 @@ func loadWorkspaceSuite(root, suiteID string) (Definition, bool) {
 		Owner:       owner,
 		Provider:    "Workspace",
 		Version:     "workspace",
-		Labels:      cloneStringMap(metadata.Labels),
-		Tags:        mergeWorkspaceTags(metadata.Tags),
+		Tags:        mergeWorkspaceTags(nil),
 		Description: description,
 		Modules:     modules,
 		Status:      "Installed",
@@ -100,21 +85,19 @@ func loadWorkspaceSuite(root, suiteID string) (Definition, bool) {
 	return definition, true
 }
 
-func loadWorkspaceMetadata(base string) workspaceMetadataDocument {
-	path := filepath.Join(base, "metadata.yaml")
-	data, err := os.ReadFile(path)
+// checkWorkspaceMetadata reads a suite directory's metadata.yaml through the
+// reader the OCI loader uses, so a file in the wrong shape is logged naming it.
+// A suite loaded from a directory takes its title and description from its
+// README and its owner from its repository, as it always has; nothing from
+// metadata.yaml is used here.
+func checkWorkspaceMetadata(base string) {
+	data, err := os.ReadFile(filepath.Join(base, "metadata.yaml"))
 	if err != nil {
-		return workspaceMetadataDocument{}
+		return
 	}
-
-	var metadata workspaceMetadataDocument
-	if err := yaml.Unmarshal(data, &metadata); err != nil {
-		return workspaceMetadataDocument{}
+	if _, err := ParseSuiteFile("metadata.yaml", string(data)); err != nil {
+		slog.Error("a suite's metadata.yaml could not be read", "suite", filepath.Base(base), "error", err)
 	}
-	if metadata.Labels == nil {
-		metadata.Labels = map[string]string{}
-	}
-	return metadata
 }
 
 func loadWorkspaceProfiles(base string) ([]ProfileOption, string, []string) {

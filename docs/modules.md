@@ -316,24 +316,23 @@ a11y_audit(
 
 ## Module Metadata
 
-Every OCI module package carries a `module.yaml` file that the catalog uses for discovery and display:
+Every OCI module package carries a `module.yaml` file that says who it is and where it is published:
 
 ```yaml
-kind: OCIExampleModule
-metadata:
-  id: stdlib-kafka
-  title: "@babelsuite/kafka"
-  description: Kafka broker cluster and admin helpers for BabelSuite suite topologies.
-  provider: BabelSuite
-  version: 1.2.3
-spec:
-  repository: localhost:5000/babelsuite/kafka
-  entrypoint: module.star
-  pullCommand: load("@babelsuite/kafka", ...)
-  forkCommand: babelctl fork localhost:5000/babelsuite/kafka:1.2.3 ./stdlib-kafka
+babelsuite: module/v1
+id: stdlib-kafka
+title: "@babelsuite/kafka"
+repository: localhost:5000/babelsuite/kafka
+provider: BabelSuite
+version: 1.2.3
+entrypoint: module.star
+tags: [1.2.3, 1.2.2, latest]
+description: Kafka broker cluster and admin helpers for BabelSuite suite topologies.
+pullCommand: load("@babelsuite/kafka", ...)
+forkCommand: babelctl fork localhost:5000/babelsuite/kafka:1.2.3 ./stdlib-kafka
 ```
 
-The catalog reads these fields to populate the module browser in the UI — title, version, description and the commands are all surfaced there. A module is *loaded* by a suite, not run, so `pullCommand` is the `load(...)` line a suite writes; `forkCommand` copies the module's files to a local folder.
+The first line, `babelsuite: module/v1`, is required, and it is what tells a module's file from a suite's (`babelsuite: suite/v1`). The push script (`scripts/push-to-zot.py`) reads `repository` and `tags` to know where to publish, and refuses a file that does not start with that line. The catalog builds a module's `load(...)` and fork commands from its repository and version itself, so `pullCommand` and `forkCommand` are for people reading the file. A module is *loaded* by a suite, not run, so `pullCommand` is the `load(...)` line a suite writes; `forkCommand` copies the module's files to a local folder.
 
 ---
 
@@ -351,17 +350,16 @@ kafka        = _cluster
 create_topic = _create
 ```
 
-**`module.yaml`** — OCI metadata the catalog reads:
+**`module.yaml`** — where the module is published:
 
 ```yaml
-kind: OCIExampleModule
-metadata:
-  id: my-module
-  title: "@myorg/my-module"
-  version: 0.1.0
-spec:
-  repository: ghcr.io/myorg/my-module
-  entrypoint: module.star
+babelsuite: module/v1
+id: my-module
+title: "@myorg/my-module"
+repository: ghcr.io/myorg/my-module
+version: 0.1.0
+entrypoint: module.star
+tags: [0.1.0]
 ```
 
 Push the directory as an OCI artifact to any compatible registry (Zot, GHCR, ECR), add the registry to your platform settings, and any suite in the workspace can load it with `load("@myorg/my-module", ...)`.
