@@ -426,51 +426,23 @@ func TestSchemaDocumentDrivesMockResponseGeneration(t *testing.T) {
 		t.Fatalf("get suite: %v", err)
 	}
 
-	replaceSuiteSourceFile(t, suite, "mock/events/refund-authorized.cue", `{
-  "$schema": "https://schemas.babelsuite.dev/mock-exchange-source-v1.json",
-  "examples": {
-    "authorized-event": {
-      "dispatch": [
-        { "from": "query", "param": "type", "value": "returns.refund.authorized" }
-      ],
-      "requestSchema": {
-        "headers": {
-          "type": "object",
-          "properties": {
-            "content-type": { "type": "string", "example": "application/json" }
-          },
-          "required": ["content-type"]
-        },
-        "body": {
-          "type": "object",
-          "properties": {
-            "returnId": { "type": "string", "example": "ret_1001" }
-          },
-          "required": ["returnId"]
-        }
-      },
-      "responseSchema": {
-        "status": "202",
-        "mediaType": "application/json",
-        "headers": {
-          "type": "object",
-          "properties": {
-            "x-event-stream": { "type": "string", "example": "schema-driven" }
-          },
-          "required": ["x-event-stream"]
-        },
-        "body": {
-          "type": "object",
-          "properties": {
-            "eventId": { "type": "string", "example": "evt_schema" },
-            "returnId": { "type": "string", "x-babel-template": "{{ request.body.returnId }}" },
-            "status": { "type": "string", "example": "published_from_schema" }
-          },
-          "required": ["eventId", "returnId", "status"]
-        }
-      }
-    }
-  }
+	replaceSuiteSourceFile(t, suite, "mock/events/refund-authorized.cue", `
+examples: "authorized-event": {
+	dispatch: [{from: "query", param: "type", value: "returns.refund.authorized"}]
+	requestSchema: {
+		headers: "content-type": "application/json"
+		body: returnId!: string
+	}
+	responseSchema: {
+		status:    "202"
+		mediaType: "application/json"
+		headers: "x-event-stream": "schema-driven"
+		body: {
+			eventId:  "evt_schema"
+			returnId: string @template("{{ request.body.returnId }}")
+			status:   "published_from_schema"
+		}
+	}
 }`)
 
 	service := NewService(staticSuiteReader{suite: *suite})
@@ -506,35 +478,15 @@ func TestSchemaDocumentValidatesRequestBody(t *testing.T) {
 		t.Fatalf("get suite: %v", err)
 	}
 
-	replaceSuiteSourceFile(t, suite, "mock/events/refund-authorized.cue", `{
-  "$schema": "https://schemas.babelsuite.dev/mock-exchange-source-v1.json",
-  "examples": {
-    "authorized-event": {
-      "dispatch": [
-        { "from": "query", "param": "type", "value": "returns.refund.authorized" }
-      ],
-      "requestSchema": {
-        "body": {
-          "type": "object",
-          "properties": {
-            "returnId": { "type": "string", "example": "ret_1001" }
-          },
-          "required": ["returnId"]
-        }
-      },
-      "responseSchema": {
-        "status": "202",
-        "mediaType": "application/json",
-        "body": {
-          "type": "object",
-          "properties": {
-            "status": { "type": "string", "example": "ok" }
-          },
-          "required": ["status"]
-        }
-      }
-    }
-  }
+	replaceSuiteSourceFile(t, suite, "mock/events/refund-authorized.cue", `
+examples: "authorized-event": {
+	dispatch: [{from: "query", param: "type", value: "returns.refund.authorized"}]
+	requestSchema: body: returnId!: string
+	responseSchema: {
+		status:    "202"
+		mediaType: "application/json"
+		body: status: "ok"
+	}
 }`)
 
 	service := NewService(staticSuiteReader{suite: *suite})

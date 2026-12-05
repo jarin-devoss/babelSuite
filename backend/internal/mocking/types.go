@@ -59,16 +59,6 @@ type requestSnapshot struct {
 	BodyObject map[string]any
 }
 
-type schemaExampleDocument struct {
-	Examples map[string]schemaExampleEntry `json:"examples"`
-}
-
-type schemaExampleEntry struct {
-	Dispatch       []suites.MatchCondition `json:"dispatch"`
-	RequestSchema  schemaRequestSpec       `json:"requestSchema"`
-	ResponseSchema schemaResponseSpec      `json:"responseSchema"`
-}
-
 type schemaRequestSpec struct {
 	Headers any `json:"headers"`
 	Body    any `json:"body"`

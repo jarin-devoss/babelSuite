@@ -41,23 +41,6 @@ func loadSchemaExamples(suite suites.Definition, operation suites.APIOperation) 
 	return examples
 }
 
-func normalizeSchemaDocumentContent(content string) string {
-	if !strings.Contains(content, "//") {
-		return content
-	}
-
-	lines := strings.Split(content, "\n")
-	filtered := make([]string, 0, len(lines))
-	for _, line := range lines {
-		trimmed := strings.TrimSpace(line)
-		if strings.HasPrefix(trimmed, "//") {
-			continue
-		}
-		filtered = append(filtered, line)
-	}
-	return strings.Join(filtered, "\n")
-}
-
 func sourceFileContent(files []suites.SourceFile, path string) (string, bool) {
 	for _, file := range files {
 		if strings.TrimSpace(file.Path) == strings.TrimSpace(path) {
