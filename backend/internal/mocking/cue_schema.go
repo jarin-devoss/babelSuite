@@ -65,11 +65,11 @@ func parseSchemaExampleEntryValue(value cue.Value) (schemaBackedExample, error) 
 	entry.Dispatch = dispatch
 
 	requestValue := value.LookupPath(cue.ParsePath("requestSchema"))
-	entry.Request.Headers, err = parseSchemaFieldValue(requestValue.LookupPath(cue.ParsePath("headers")), true)
+	entry.Request.Headers, err = parseSchemaFieldValue(requestValue.LookupPath(cue.ParsePath("headers")))
 	if err != nil {
 		return schemaBackedExample{}, err
 	}
-	entry.Request.Body, err = parseSchemaFieldValue(requestValue.LookupPath(cue.ParsePath("body")), false)
+	entry.Request.Body, err = parseSchemaFieldValue(requestValue.LookupPath(cue.ParsePath("body")))
 	if err != nil {
 		return schemaBackedExample{}, err
 	}
@@ -77,11 +77,11 @@ func parseSchemaExampleEntryValue(value cue.Value) (schemaBackedExample, error) 
 	responseValue := value.LookupPath(cue.ParsePath("responseSchema"))
 	entry.Response.Status = cueStringOrDefault(responseValue.LookupPath(cue.ParsePath("status")))
 	entry.Response.MediaType = cueStringOrDefault(responseValue.LookupPath(cue.ParsePath("mediaType")))
-	entry.Response.Headers, err = parseSchemaFieldValue(responseValue.LookupPath(cue.ParsePath("headers")), true)
+	entry.Response.Headers, err = parseSchemaFieldValue(responseValue.LookupPath(cue.ParsePath("headers")))
 	if err != nil {
 		return schemaBackedExample{}, err
 	}
-	entry.Response.Body, err = parseSchemaFieldValue(responseValue.LookupPath(cue.ParsePath("body")), false)
+	entry.Response.Body, err = parseSchemaFieldValue(responseValue.LookupPath(cue.ParsePath("body")))
 	if err != nil {
 		return schemaBackedExample{}, err
 	}
@@ -111,7 +111,7 @@ func parseMatchConditionsValue(value cue.Value) ([]suites.MatchCondition, error)
 	return output, nil
 }
 
-func parseSchemaFieldValue(value cue.Value, headersRequired bool) (any, error) {
+func parseSchemaFieldValue(value cue.Value) (any, error) {
 	if !value.Exists() {
 		return nil, nil
 	}
@@ -166,38 +166,29 @@ func parseSchemaFieldValue(value cue.Value, headersRequired bool) (any, error) {
 			return nil, err
 		}
 		properties := make(map[string]any)
-		required := make([]string, 0)
 		marked := make([]string, 0)
 		for iter.Next() {
 			if iter.Selector().ConstraintType() == cue.OptionalConstraint {
 				continue
 			}
 			label := cueSelectorLabel(iter.Selector())
-			fieldSchema, err := parseSchemaFieldValue(iter.Value(), false)
+			fieldSchema, err := parseSchemaFieldValue(iter.Value())
 			if err != nil {
 				return nil, err
 			}
 			properties[label] = fieldSchema
-			// In a body, a field is required when it is written as CUE writes one:
-			// `name!: string`.
+			// A field is required when it is written as CUE writes one: `name!: string`.
+			// The headers an example lists are samples of what a request looks like, never
+			// requirements: a header a call must have is a `checks:` entry of its rules file.
 			if iter.Selector().ConstraintType() == cue.RequiredConstraint {
 				marked = append(marked, label)
-			}
-			if headersRequired {
-				required = append(required, label)
 			}
 		}
 		schema := map[string]any{
 			"type":       "object",
 			"properties": properties,
 		}
-		if headersRequired && len(required) > 0 {
-			// Kept as it was: a []string, which the request validator does not read, so
-			// the headers an example lists are not enforced. Enforcing them would make
-			// every header of every example mandatory.
-			sort.Strings(required)
-			schema["required"] = required
-		} else if len(marked) > 0 {
+		if len(marked) > 0 {
 			sort.Strings(marked)
 			list := make([]any, len(marked))
 			for index, label := range marked {
@@ -217,7 +208,7 @@ func parseSchemaFieldValue(value cue.Value, headersRequired bool) (any, error) {
 		// renders as written rather than as one item.
 		var elements []any
 		for list.Next() {
-			itemSchema, err := parseSchemaFieldValue(list.Value(), false)
+			itemSchema, err := parseSchemaFieldValue(list.Value())
 			if err != nil {
 				return nil, err
 			}
