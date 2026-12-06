@@ -14,35 +14,12 @@ import (
 
 var cueSchemaContext = cuecontext.New()
 
+// parseSchemaExamplesDocument reads a mock's answers file. It is CUE and only CUE: a
+// file is never tried as JSON first, so a JSON file passing as CUE is not a way round
+// the format. A request field a call must have is written as CUE writes a required
+// field, `returnId!: string`.
 func parseSchemaExamplesDocument(content string) ([]schemaBackedExample, error) {
-	normalized := normalizeSchemaDocumentContent(content)
-
-	var document schemaExampleDocument
-	if err := json.Unmarshal([]byte(normalized), &document); err == nil && len(document.Examples) > 0 {
-		return flattenSchemaDocument(document), nil
-	}
-
-	return parseSchemaExamplesFromCUE(normalized)
-}
-
-func flattenSchemaDocument(document schemaExampleDocument) []schemaBackedExample {
-	names := make([]string, 0, len(document.Examples))
-	for name := range document.Examples {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-
-	output := make([]schemaBackedExample, 0, len(names))
-	for _, name := range names {
-		example := document.Examples[name]
-		output = append(output, schemaBackedExample{
-			Name:     name,
-			Dispatch: example.Dispatch,
-			Request:  example.RequestSchema,
-			Response: example.ResponseSchema,
-		})
-	}
-	return output
+	return parseSchemaExamplesFromCUE(content)
 }
 
 func parseSchemaExamplesFromCUE(content string) ([]schemaBackedExample, error) {
@@ -182,19 +159,30 @@ func parseSchemaFieldValue(value cue.Value, headersRequired bool) (any, error) {
 
 	switch kind := value.IncompleteKind(); {
 	case kind&cue.StructKind != 0:
-		iter, err := value.Fields(cue.Attributes(true))
+		// Optional(true) is what makes a required field (`name!: string`) report that it is
+		// one; an optional field (`name?: string`) is skipped, as it always was.
+		iter, err := value.Fields(cue.Attributes(true), cue.Optional(true))
 		if err != nil {
 			return nil, err
 		}
 		properties := make(map[string]any)
 		required := make([]string, 0)
+		marked := make([]string, 0)
 		for iter.Next() {
+			if iter.Selector().ConstraintType() == cue.OptionalConstraint {
+				continue
+			}
 			label := cueSelectorLabel(iter.Selector())
 			fieldSchema, err := parseSchemaFieldValue(iter.Value(), false)
 			if err != nil {
 				return nil, err
 			}
 			properties[label] = fieldSchema
+			// In a body, a field is required when it is written as CUE writes one:
+			// `name!: string`.
+			if iter.Selector().ConstraintType() == cue.RequiredConstraint {
+				marked = append(marked, label)
+			}
 			if headersRequired {
 				required = append(required, label)
 			}
@@ -204,8 +192,18 @@ func parseSchemaFieldValue(value cue.Value, headersRequired bool) (any, error) {
 			"properties": properties,
 		}
 		if headersRequired && len(required) > 0 {
+			// Kept as it was: a []string, which the request validator does not read, so
+			// the headers an example lists are not enforced. Enforcing them would make
+			// every header of every example mandatory.
 			sort.Strings(required)
 			schema["required"] = required
+		} else if len(marked) > 0 {
+			sort.Strings(marked)
+			list := make([]any, len(marked))
+			for index, label := range marked {
+				list[index] = label
+			}
+			schema["required"] = list
 		}
 		return schema, nil
 	case kind&cue.ListKind != 0:
