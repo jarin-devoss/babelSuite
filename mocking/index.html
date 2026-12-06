@@ -2050,6 +2050,7 @@ own hosts; see <a href="../dependencies/#mocks-of-an-imported-suite">Dependencie
 <ul>
 <li><code>dispatch</code> — which request this example answers: a list of <code>from</code> (<code>query</code>, <code>header</code>, <code>path</code> or <code>body</code>), <code>param</code> and <code>value</code></li>
 <li><code>requestSchema</code> — what a request is expected to look like: <code>headers</code> and <code>body</code></li>
+<li>The <code>headers</code> an example lists are a <strong>sample</strong> of what a request looks like. A request without them is still answered. To require a header, use <code>checks:</code> in the rules file (<code>header: x-suite-profile</code>, <code>required: true</code>), which answers a <code>400</code> naming it; to choose the example by a header, use <code>dispatch</code> with <code>from: "header"</code>.</li>
 <li>A body field a call must have is written as CUE writes a required field, <code>returnId!: string</code>; a request without it is refused with a <code>400</code> naming the field. A field with a value (<code>reason: "damaged"</code>) is an example of what a request looks like, not a requirement, and an optional field (<code>note?: string</code>) is left out. The answers file is CUE only: a JSON file is read as CUE, not as a JSON Schema.</li>
 <li><code>responseSchema</code> — the answer: <code>status</code>, <code>mediaType</code>, <code>headers</code> and <code>body</code></li>
 </ul>
