@@ -124,6 +124,7 @@ examples: {
 
 - `dispatch` — which request this example answers: a list of `from` (`query`, `header`, `path` or `body`), `param` and `value`
 - `requestSchema` — what a request is expected to look like: `headers` and `body`
+  - The `headers` an example lists are a **sample** of what a request looks like. A request without them is still answered. To require a header, use `checks:` in the rules file (`header: x-suite-profile`, `required: true`), which answers a `400` naming it; to choose the example by a header, use `dispatch` with `from: "header"`.
   - A body field a call must have is written as CUE writes a required field, `returnId!: string`; a request without it is refused with a `400` naming the field. A field with a value (`reason: "damaged"`) is an example of what a request looks like, not a requirement, and an optional field (`note?: string`) is left out. The answers file is CUE only: a JSON file is read as CUE, not as a JSON Schema.
 - `responseSchema` — the answer: `status`, `mediaType`, `headers` and `body`
 
