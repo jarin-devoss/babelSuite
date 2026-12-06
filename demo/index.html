@@ -14,7 +14,7 @@
         <link rel="prev" href="../first-suite/">
       
       
-        <link rel="next" href="../architecture/">
+        <link rel="next" href="../demo-checklist/">
       
       
         
@@ -304,6 +304,25 @@
     
   
   Demo
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../demo-checklist/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Demo on a new computer
 
       </a>
     </li>
@@ -781,6 +800,33 @@
   
   
   
+    <li class="md-nav__item">
+      <a href="../demo-checklist/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Demo on a new computer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
     
     
     
@@ -795,10 +841,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
         
           
-          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
             
   
   
@@ -816,8 +862,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1414,10 +1460,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
         
           
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
             
   
   
@@ -1435,8 +1481,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1902,6 +1948,7 @@ host:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">cd</span><span class="w"> </span>demo
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>docker<span class="w"> </span>compose<span class="w"> </span>--env-file<span class="w"> </span>../.env<span class="w"> </span>--profile<span class="w"> </span>seed<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>seed
 </span></code></pre></div>
+<p>On Linux the container runs as root and would leave <code>configuration.yaml</code> owned by root in your checkout: add <code>DEMO_UID</code> and <code>DEMO_GID</code> (your <code>id -u</code> and <code>id -g</code>) to <code>.env</code> first.</p>
 <h2 id="what-bootstrap-does">What bootstrap does<a class="headerlink" href="#what-bootstrap-does" title="Permanent link">&para;</a></h2>
 <p>Three idempotent steps. It touches no database and needs no running backend or
 session, so it works before the control plane has ever started.</p>
@@ -1926,6 +1973,7 @@ session, so it works before the control plane has ever started.</p>
 way to confirm an edit reached the backend. A changed plugin is picked up on the
 suite's next run: the sidecar is recreated when its plugin files change.</p>
 </div>
+<p>On a computer that is not this one, <a href="../demo-checklist/">the checklist</a> lists what to check and the traps already met.</p>
 <h2 id="good-first-runs">Good first runs<a class="headerlink" href="#good-first-runs" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2071,13 +2119,13 @@ are labelled, and the <a href="../environments/">Environments</a> page reaps the
         
         
           
-          <a href="../architecture/" class="md-footer__link md-footer__link--next" aria-label="Next: Architecture">
+          <a href="../demo-checklist/" class="md-footer__link md-footer__link--next" aria-label="Next: Demo on a new computer">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Architecture
+                Demo on a new computer
               </div>
             </div>
             <div class="md-footer__button md-icon">
