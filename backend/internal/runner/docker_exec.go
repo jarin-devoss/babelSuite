@@ -44,6 +44,10 @@ const (
 // ExecutionWorkspaceDir returns the host path of the shared workspace
 // directory for an execution. Every container in the execution mounts this
 // directory so steps can exchange files without artifact export configuration.
+// sidecarPullTimeout is how long pulling the gateway image may take. The image is large and the
+// first launch on a computer needs it; a slow connection is not a failure.
+const sidecarPullTimeout = 15 * time.Minute
+
 func ExecutionWorkspaceDir(executionID string) string {
 	return filepath.Join(os.TempDir(), "babel-workspace", sanitizeID(executionID))
 }
@@ -865,20 +869,56 @@ func EnsureSuiteSidecar(suiteConfig apisix.SuiteConfig, profile, sidecarImage, c
 			}
 			hostCfg.PortBindings[nat.Port(fmt.Sprintf("%d/%s", endpoint.Port, endpoint.Transport))] = []nat.PortBinding{{HostIP: "127.0.0.1", HostPort: streamPort}}
 		}
-		created, err := cli.ContainerCreate(ctx30s, containerCfg, hostCfg, nil, nil, containerName)
+		// Creating and starting get a deadline each, and a fresh one after a pull. The
+		// image is not on a computer that has never run a suite, and pulling it
+		// (about 300 MB) takes longer than the 30 seconds create and start need: it
+		// used to share their one deadline, so the first suite launched on a new
+		// computer failed with "context deadline exceeded" while the image kept
+		// arriving, and the second launch worked.
+		createCtx, cancelCreate := context.WithTimeout(context.Background(), 30*time.Second)
+		created, err := cli.ContainerCreate(createCtx, containerCfg, hostCfg, nil, nil, containerName)
+		cancelCreate()
 		if errdefs.IsNotFound(err) {
-			pullOut, pullErr := cli.ImagePull(ctx30s, sidecarImage, image.PullOptions{})
+			// A pull has no short deadline, so first check, within seconds, that the
+			// Docker engine answers at all: a stuck engine would otherwise keep the
+			// launch waiting for the whole pull limit.
+			pingCtx, cancelPing := context.WithTimeout(context.Background(), 5*time.Second)
+			_, pingErr := cli.Ping(pingCtx)
+			cancelPing()
+			if pingErr != nil {
+				return "", fmt.Errorf("the Docker engine does not answer, so the gateway image %s cannot be pulled: %w", sidecarImage, pingErr)
+			}
+			slog.Info("pulling the gateway image: the first launch on a computer takes a while", "image", sidecarImage)
+			pullCtx, cancelPull := context.WithTimeout(context.Background(), sidecarPullTimeout)
+			pullOut, pullErr := cli.ImagePull(pullCtx, sidecarImage, image.PullOptions{})
 			if pullErr != nil {
+				cancelPull()
 				return "", fmt.Errorf("pull apisix image: %w", pullErr)
 			}
-			io.Copy(io.Discard, pullOut) //nolint:errcheck
+			_, copyErr := io.Copy(io.Discard, pullOut)
 			pullOut.Close()
-			created, err = cli.ContainerCreate(ctx30s, containerCfg, hostCfg, nil, nil, containerName)
+			// The pull's response says little when it fails, so ask Docker whether the
+			// image is there: the error then names the image, not a later create.
+			inspectCtx, cancelInspect := context.WithTimeout(context.Background(), 10*time.Second)
+			_, inspectErr := cli.ImageInspect(inspectCtx, sidecarImage)
+			cancelInspect()
+			cancelPull()
+			if inspectErr != nil {
+				if copyErr != nil {
+					return "", fmt.Errorf("pull apisix image %s: %w", sidecarImage, copyErr)
+				}
+				return "", fmt.Errorf("pull apisix image %s: the pull ended but the image is not there: %w", sidecarImage, inspectErr)
+			}
+			createCtx, cancelCreate = context.WithTimeout(context.Background(), 30*time.Second)
+			created, err = cli.ContainerCreate(createCtx, containerCfg, hostCfg, nil, nil, containerName)
+			cancelCreate()
 		}
 		if err != nil {
 			return "", fmt.Errorf("create sidecar container: %w", err)
 		}
-		if err := cli.ContainerStart(ctx30s, created.ID, container.StartOptions{}); err != nil {
+		startCtx, cancelStart := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancelStart()
+		if err := cli.ContainerStart(startCtx, created.ID, container.StartOptions{}); err != nil {
 			cli.ContainerRemove(context.Background(), created.ID, container.RemoveOptions{Force: true}) //nolint:errcheck
 			return "", fmt.Errorf("start sidecar container: %w", err)
 		}
