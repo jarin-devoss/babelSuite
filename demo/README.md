@@ -55,7 +55,7 @@ docker compose --env-file ../.env --profile seed run --rm seed
 ```
 
 It mounts the repo, installs `pyyaml`, and runs `bootstrap.py` against the
-registry over the compose network.
+registry over the compose network. On Linux it runs as root and would leave `configuration.yaml` owned by root in your checkout: add `DEMO_UID` and `DEMO_GID` (your `id -u` and `id -g`) to `.env` first.
 
 ## What bootstrap does
 

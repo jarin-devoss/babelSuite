@@ -85,18 +85,23 @@ services:
     profiles: ["seed"]
     depends_on:
       - zot
+    # Runs as root by default, which is right on Docker Desktop. On Linux the files it
+    # writes into the mounted checkout (configuration.yaml, a JWT_SECRET in .env) would
+    # then belong to root: set DEMO_UID and DEMO_GID to your own (id -u, id -g).
+    user: "${DEMO_UID:-0}:${DEMO_GID:-0}"
     volumes:
       - ..:/repo
     working_dir: /repo
     environment:
       BABELSUITE_ZOT_URL: http://zot:5000
       PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      HOME: /tmp
     command:
       - sh
       - -c
       - |
         set -e
-        pip install --quiet pyyaml
+        pip install --quiet --user pyyaml
         python demo/bootstrap.py --registry "$$BABELSUITE_ZOT_URL" --settings configuration.yaml
 
 volumes:

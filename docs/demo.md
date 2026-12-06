@@ -61,6 +61,8 @@ cd demo
 docker compose --env-file ../.env --profile seed run --rm seed
 ```
 
+On Linux the container runs as root and would leave `configuration.yaml` owned by root in your checkout: add `DEMO_UID` and `DEMO_GID` (your `id -u` and `id -g`) to `.env` first.
+
 ## What bootstrap does
 
 Three idempotent steps. It touches no database and needs no running backend or
@@ -87,6 +89,8 @@ session, so it works before the control plane has ever started.
     `GET /api/v1/suites/<id>` lists the package's `sourceFiles` — the quickest
     way to confirm an edit reached the backend. A changed plugin is picked up on the
     suite's next run: the sidecar is recreated when its plugin files change.
+
+On a computer that is not this one, [the checklist](demo-checklist.md) lists what to check and the traps already met.
 
 ## Good first runs
 

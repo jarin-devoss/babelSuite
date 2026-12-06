@@ -365,3 +365,34 @@ func TestTheTutorialShowsItsFiles(t *testing.T) {
 		t.Fatal("no tutorial file was found")
 	}
 }
+
+// The demo's setup commands are written on four pages. They had drifted: one ran
+// `docker compose` before creating the .env it reads, and two never installed the
+// PyYAML the bootstrap needs. Each page's setup block must run the same four steps,
+// in this order.
+func TestEverySetupBlockRunsTheSameStepsInOrder(t *testing.T) {
+	steps := []string{"cp .env.example .env", "docker compose", "pip install pyyaml", "bootstrap.py"}
+	fence := regexp.MustCompile("(?s)```bash\n(.*?)```")
+	for _, page := range []string{"README.md", "docs/getting-started.md", "docs/demo.md", "demo/README.md"} {
+		var block string
+		for _, match := range fence.FindAllStringSubmatch(read(t, page), -1) {
+			if strings.Contains(match[1], "bootstrap.py") && strings.Contains(match[1], "docker compose") {
+				block = match[1]
+				break
+			}
+		}
+		if block == "" {
+			t.Errorf("%s has no setup block that runs the bootstrap", page)
+			continue
+		}
+		at := 0
+		for _, step := range steps {
+			found := strings.Index(block[at:], step)
+			if found < 0 {
+				t.Errorf("%s: the setup block lacks `%s`, or has it before an earlier step:\n%s", page, step, block)
+				break
+			}
+			at += found + len(step)
+		}
+	}
+}
