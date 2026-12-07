@@ -14,7 +14,7 @@
         <link rel="prev" href="../first-suite/">
       
       
-        <link rel="next" href="../demo-checklist/">
+        <link rel="next" href="../architecture/">
       
       
         
@@ -304,25 +304,6 @@
     
   
   Demo
-
-      </a>
-    </li>
-  
-
-      
-        
-  
-  
-  
-  
-    <li class="md-tabs__item">
-      <a href="../demo-checklist/" class="md-tabs__link">
-        
-  
-  
-    
-  
-  Demo on a new computer
 
       </a>
     </li>
@@ -765,6 +746,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#if-it-does-not-work-on-your-computer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        If it does not work on your computer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#teardown" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -800,33 +792,6 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../demo-checklist/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Demo on a new computer
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
     
     
     
@@ -841,10 +806,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
         
           
-          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
             
   
   
@@ -862,8 +827,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_7">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1460,10 +1425,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
         
           
-          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
             
   
   
@@ -1481,8 +1446,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -1840,6 +1805,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#if-it-does-not-work-on-your-computer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        If it does not work on your computer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#teardown" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1973,7 +1949,6 @@ session, so it works before the control plane has ever started.</p>
 way to confirm an edit reached the backend. A changed plugin is picked up on the
 suite's next run: the sidecar is recreated when its plugin files change.</p>
 </div>
-<p>On a computer that is not this one, <a href="../demo-checklist/">the checklist</a> lists what to check and the traps already met.</p>
 <h2 id="good-first-runs">Good first runs<a class="headerlink" href="#good-first-runs" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -2054,6 +2029,74 @@ network, and the failure surfaces inside the step rather than in settings.</p>
 <code>localhost:5000/&lt;path&gt;</code>, and the <code>dependencies.yaml</code> refs do too, so another
 port leaves the catalog pointing at a registry that is not there.</p>
 </div>
+<h2 id="if-it-does-not-work-on-your-computer">If it does not work on your computer<a class="headerlink" href="#if-it-does-not-work-on-your-computer" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>python: command not found</code></td>
+<td>macOS and recent Ubuntu have <code>python3</code> only</td>
+<td>use <code>python3</code> and <code>python3 -m pip</code></td>
+</tr>
+<tr>
+<td><code>ModuleNotFoundError: No module named 'yaml'</code>, or the bootstrap says PyYAML is missing</td>
+<td>PyYAML is not installed for that Python</td>
+<td><code>python -m pip install pyyaml</code>, or run the seed container: <code>cd demo &amp;&amp; docker compose --env-file ../.env --profile seed run --rm seed</code></td>
+</tr>
+<tr>
+<td><code>externally-managed-environment</code> from pip</td>
+<td>recent Debian, Ubuntu and Homebrew refuse to install into the system Python</td>
+<td><code>python3 -m venv .venv &amp;&amp; .venv/bin/pip install pyyaml</code>, then run <code>.venv/bin/python demo/bootstrap.py</code></td>
+</tr>
+<tr>
+<td><code>couldn't find env file</code> from <code>docker compose</code></td>
+<td><code>.env</code> does not exist yet</td>
+<td><code>cp .env.example .env</code> first</td>
+</tr>
+<tr>
+<td>the registry does not answer on <code>localhost:5000</code></td>
+<td>on a Mac, AirPlay Receiver holds port 5000</td>
+<td>System Settings &gt; General &gt; AirDrop &amp; Handoff &gt; turn AirPlay Receiver off. The examples pin <code>localhost:5000</code>, so the registry cannot move</td>
+</tr>
+<tr>
+<td>the registry container is slow or refused to start on Apple Silicon or ARM Linux</td>
+<td>the image is built per CPU; the default is amd64</td>
+<td>set <code>DEMO_ZOT_ARCH=arm64</code> in <code>.env</code> before <code>docker compose up</code></td>
+</tr>
+<tr>
+<td>the server runs but sees none of the demo's data, or fails to sign in</td>
+<td>a MongoDB that was already on the computer (a Windows service, Homebrew) holds <code>localhost:27017</code> and wins over the demo's container</td>
+<td>set <code>DEMO_MONGO_PORT=27018</code> and <code>MONGO_URI=mongodb://localhost:27018</code> in <code>.env</code>, together</td>
+</tr>
+<tr>
+<td>on Linux, <code>configuration.yaml</code> or <code>.env</code> is owned by root after the seed container</td>
+<td>the container runs as root</td>
+<td>set <code>DEMO_UID</code> and <code>DEMO_GID</code> to <code>id -u</code> and <code>id -g</code> in <code>.env</code> before running it</td>
+</tr>
+<tr>
+<td>a step fails with <code>unable to verify the first certificate</code> inside a container</td>
+<td>an antivirus that scans HTTPS replaces certificates, and containers do not trust its CA</td>
+<td>turn the HTTPS scanning off for the run</td>
+</tr>
+<tr>
+<td>a script in a suite fails with <code>\r: command not found</code> or a stray <code>^M</code></td>
+<td>the files were checked out with Windows line endings</td>
+<td>the repository's <code>.gitattributes</code> makes a fresh clone LF; for an old checkout, <code>git add --renormalize .</code> and check out again</td>
+</tr>
+<tr>
+<td>the UI answers but the server does not</td>
+<td>another program answered on port 8090 first</td>
+<td>stop it, and wait for <code>babelsuite server listening</code> in the server's own log</td>
+</tr>
+</tbody>
+</table>
+<p>CI follows these commands on Linux only. To check another computer, clone the repository fresh (no copied <code>.env</code>, <code>configuration.yaml</code> or <code>node_modules</code>), run the <a href="#setup">setup</a> as written, and launch <code>gateway-check</code>: it ends <strong>Healthy</strong>. <a href="../troubleshooting/">Troubleshooting</a> has the rest.</p>
 <h2 id="teardown">Teardown<a class="headerlink" href="#teardown" title="Permanent link">&para;</a></h2>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nb">cd</span><span class="w"> </span>demo
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>docker<span class="w"> </span>compose<span class="w"> </span>--env-file<span class="w"> </span>../.env<span class="w"> </span>down<span class="w">      </span><span class="c1"># keep the registry and database contents</span>
@@ -2119,13 +2162,13 @@ are labelled, and the <a href="../environments/">Environments</a> page reaps the
         
         
           
-          <a href="../demo-checklist/" class="md-footer__link md-footer__link--next" aria-label="Next: Demo on a new computer">
+          <a href="../architecture/" class="md-footer__link md-footer__link--next" aria-label="Next: Architecture">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Demo on a new computer
+                Architecture
               </div>
             </div>
             <div class="md-footer__button md-icon">
