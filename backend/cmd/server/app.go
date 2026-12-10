@@ -32,8 +32,8 @@ func loadConfig() (app.Config, error) {
 
 		DBDriver:    os.Getenv("DB_DRIVER"),
 		PostgresURL: strings.TrimSpace(os.Getenv("POSTGRES_URL")),
-		MongoURI: envOr("MONGO_URI", "mongodb://localhost:27017"),
-		MongoDB:  envOr("MONGO_DB", "babelsuite"),
+		MongoURI:    envOr("MONGO_URI", "mongodb://localhost:27017"),
+		MongoDB:     envOr("MONGO_DB", "babelsuite"),
 
 		PlatformSettingsFile: platformSettingsPath(envOr("PLATFORM_SETTINGS_FILE", "configuration.yaml")),
 		ProfilesFile:         resolveWorkspacePath(envOr("PROFILES_FILE", "babelsuite-profiles.yaml")),
@@ -43,7 +43,12 @@ func loadConfig() (app.Config, error) {
 		APIBaseURL:          apiBaseURL,
 		PasswordAuthEnabled: boolEnv("AUTH_PASSWORD_LOGIN_ENABLED", true),
 		SignUpEnabled:       signUpEnabled(),
-		OIDC:                oidc,
+		AuthRateLimits: auth.RateLimits{
+			SignIn: intEnv("AUTH_SIGNIN_LIMIT_PER_MINUTE", 0),
+			SignUp: intEnv("AUTH_SIGNUP_LIMIT_PER_MINUTE", 0),
+			Reset:  intEnv("AUTH_RESET_LIMIT_PER_MINUTE", 0),
+		},
+		OIDC: oidc,
 
 		MockSharedSecret:  strings.TrimSpace(os.Getenv("MOCK_SHARED_SECRET")),
 		AgentSharedSecret: strings.TrimSpace(os.Getenv("AGENT_SHARED_SECRET")),

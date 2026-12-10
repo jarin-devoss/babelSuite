@@ -52,6 +52,9 @@ The backend loads `.env` automatically on startup. A `#` after a space, or at th
 | `ADMIN_PASSWORD` | *(empty)* | Password for that account. Empty: [one is generated](auth.md#setup), printed once, and must be changed |
 | `AUTH_PASSWORD_LOGIN_ENABLED` | `true` | Allow sign-in with email and password |
 | `AUTH_SIGNUP_ENABLED` | `false` | Allow new accounts to be created via the sign-up page. Anyone who can reach the server can then create one |
+| `AUTH_SIGNIN_LIMIT_PER_MINUTE` | `10` | Sign-ins, token refreshes and password changes one address may make in a minute |
+| `AUTH_SIGNUP_LIMIT_PER_MINUTE` | `5` | New accounts one address may create in a minute |
+| `AUTH_RESET_LIMIT_PER_MINUTE` | `5` | Forgot-password and reset-password requests one address may make in a minute |
 | `MOCK_SHARED_SECRET` | *(empty)* | The token a suite's gateway presents to the mock engine, which requires it on every mock call. When empty it is derived from `JWT_SECRET`, so it differs for every deployment and survives a restart. Set it to choose the value, or to keep gateways valid across a `JWT_SECRET` rotation |
 | `AGENT_SHARED_SECRET` | *(empty)* | Shared secret used to authenticate remote agent workers |
 | `BABELSUITE_SECRET_DIR` | `/run/secrets` | The one directory whose files a settings reference `${file:...}` may name |

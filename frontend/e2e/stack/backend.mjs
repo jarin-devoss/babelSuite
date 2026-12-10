@@ -238,6 +238,11 @@ const serverEnv = {
   PUBLIC_API_URL: session.apiUrl,
   AUTH_PASSWORD_LOGIN_ENABLED: 'true',
   AUTH_SIGNUP_ENABLED: 'true',
+  // Every test comes from this one address, so the per-address limits are raised
+  // here and nowhere else.
+  AUTH_SIGNIN_LIMIT_PER_MINUTE: '200',
+  AUTH_SIGNUP_LIMIT_PER_MINUTE: '100',
+  AUTH_RESET_LIMIT_PER_MINUTE: '100',
   REDIS_ADDR: '',
 }
 

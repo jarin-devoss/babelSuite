@@ -174,9 +174,10 @@ func NewHandler(st store.Store, jwt *JWTService, config Config) *Handler {
 func (h *Handler) Register(mux *http.ServeMux) {
 	// A session that must change its password reaches these and nothing else.
 	session := RequireSession(h.jwt, VerifyOptions{AllowPasswordChange: true})
-	signInLimit := newIPRateLimiter(10, time.Minute).middleware()
-	signUpLimit := newIPRateLimiter(5, time.Minute).middleware()
-	resetLimit := newIPRateLimiter(5, time.Minute).middleware()
+	limits := h.config.RateLimits.withDefaults()
+	signInLimit := newIPRateLimiter(limits.SignIn, time.Minute).middleware()
+	signUpLimit := newIPRateLimiter(limits.SignUp, time.Minute).middleware()
+	resetLimit := newIPRateLimiter(limits.Reset, time.Minute).middleware()
 	mux.HandleFunc("GET /api/v1/auth/config", h.getAuthConfig)
 	mux.Handle("POST /api/v1/auth/sign-up", signUpLimit(http.HandlerFunc(h.signUp)))
 	mux.Handle("POST /api/v1/auth/sign-in", signInLimit(http.HandlerFunc(h.signIn)))

@@ -101,6 +101,7 @@ func New(ctx context.Context, cfg Config) (*App, error) {
 			return auth.SMTPConfig{Host: smtp.Host, Port: smtp.Port, Username: smtp.Username, Password: platform.ResolveSecret(smtp.Password), From: smtp.From}
 		},
 		TrustedProxyCIDRs: cfg.TrustedProxies,
+		RateLimits:        cfg.AuthRateLimits,
 	})
 
 	suiteService := suites.NewService()
