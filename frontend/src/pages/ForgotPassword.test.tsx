@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import ForgotPassword from './ForgotPassword'
+import { ApiError } from '../lib/api'
 
 const { mockForgotPassword } = vi.hoisted(() => ({
   mockForgotPassword: vi.fn(),
@@ -68,7 +69,23 @@ describe('ForgotPassword', () => {
     resolve!({ status: 'ok' })
   })
 
-  it('shows confirmation even on non-503 error (enumeration prevention)', async () => {
+  it.each([
+    [403, 'CSRF token missing.'],
+    [429, 'Too many requests. Please try again later.'],
+    [503, 'Password reset via email is not configured for this environment.'],
+  ])('says so when the request is refused with %i, instead of promising a mail', async (status, message) => {
+    mockForgotPassword.mockRejectedValue(new ApiError(message, status))
+    const user = userEvent.setup()
+    renderForgotPassword()
+
+    await user.type(screen.getByLabelText('Email Address'), 'alice@example.com')
+    await user.click(screen.getByRole('button', { name: 'Send Reset Link' }))
+
+    expect(await screen.findByText(message)).toBeInTheDocument()
+    expect(screen.queryByText(/you will receive a reset link/i)).not.toBeInTheDocument()
+  })
+
+  it('shows confirmation even on other errors (enumeration prevention)', async () => {
     mockForgotPassword.mockRejectedValue(new Error('Not found'))
     const user = userEvent.setup()
     renderForgotPassword()

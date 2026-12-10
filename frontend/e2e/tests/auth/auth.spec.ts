@@ -172,6 +172,8 @@ test.describe('Reset password page', () => {
     await page.getByLabel('New Password').fill(`${newUser('r').password}`)
     await page.getByRole('button', { name: 'Reset Password' }).click()
     await expect(page.locator('.auth-message--error')).toBeVisible()
+    // Refused for the token, not because a first visit has no CSRF cookie yet.
+    await expect(page.locator('.auth-message--error')).not.toContainText('CSRF')
     expect(await storedSession(page)).toBeNull()
   })
 })

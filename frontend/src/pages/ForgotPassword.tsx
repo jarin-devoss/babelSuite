@@ -19,7 +19,9 @@ export default function ForgotPassword() {
       await forgotPassword(email)
       setSubmitted(true)
     } catch (reason) {
-      if (reason instanceof ApiError && reason.status === 503) {
+      // Only refusals that happen before the address is looked at are shown, so
+      // the form cannot be used to find out which addresses have an account.
+      if (reason instanceof ApiError && [403, 429, 503].includes(reason.status)) {
         setError(reason.message)
       } else {
         setSubmitted(true)

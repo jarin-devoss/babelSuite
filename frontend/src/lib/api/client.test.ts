@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest'
-import { encodeQueryString, buildApiPath, getSession, saveSession, clearSession } from './client'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { encodeQueryString, buildApiPath, getSession, saveSession, clearSession, request } from './client'
 import type { AuthResponse } from './types'
 
 const fakeSession: AuthResponse = {
@@ -84,5 +84,54 @@ describe('session management', () => {
     saveSession(fakeSession)
     clearSession()
     expect(getSession()).toBeNull()
+  })
+})
+
+describe('request: the CSRF cookie of a first visit', () => {
+  const calls: Array<{ url: string; token: string | null }> = []
+
+  beforeEach(() => {
+    calls.length = 0
+    clearSession()
+    document.cookie = 'csrf_token=; Max-Age=0; path=/'
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push({ url, token: new Headers(init?.headers).get('X-CSRF-Token') })
+      if (url.endsWith('/api/v1/auth/config')) {
+        document.cookie = 'csrf_token=abc; path=/'
+      }
+      return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } })
+    }))
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    document.cookie = 'csrf_token=; Max-Age=0; path=/'
+  })
+
+  it('reads first when a write has no cookie, and sends the token it got', async () => {
+    await request('/api/v1/auth/forgot-password', { method: 'POST', body: '{}' })
+
+    expect(calls.map((call) => call.url.replace(/^.*\/api/, '/api'))).toEqual([
+      '/api/v1/auth/config',
+      '/api/v1/auth/forgot-password',
+    ])
+    expect(calls[1].token).toBe('abc')
+  })
+
+  it('does not read first when the cookie is there', async () => {
+    document.cookie = 'csrf_token=already; path=/'
+
+    await request('/api/v1/auth/forgot-password', { method: 'POST', body: '{}' })
+
+    expect(calls).toHaveLength(1)
+    expect(calls[0].token).toBe('already')
+  })
+
+  it('does not read first for a signed-in write', async () => {
+    saveSession(fakeSession)
+
+    await request('/api/v1/executions', { method: 'POST', body: '{}' })
+
+    expect(calls).toHaveLength(1)
   })
 })

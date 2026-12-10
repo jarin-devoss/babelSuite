@@ -108,6 +108,10 @@ export async function request<T>(path: string, init: RequestInit = {}) {
   }
 
   const runRequest = async () => {
+    if (method !== httpMethodGet && method !== 'HEAD') {
+      await ensureCSRFToken(headers)
+    }
+
     const response = await fetch(`${API_BASE}${path}`, {
       ...init,
       method,
@@ -185,6 +189,21 @@ function buildRequestHeaders(init: RequestInit, sessionToken: string | undefined
   }
 
   return headers
+}
+
+// The server hands out the CSRF cookie on a read and refuses a write without it.
+// A visitor whose first request is a write, such as one who opens a reset link
+// from a mail, has no cookie yet, so one read fetches it first. A request with a
+// bearer token needs none.
+async function ensureCSRFToken(headers: Headers) {
+  if (headers.has('Authorization') || headers.has('X-CSRF-Token')) {
+    return
+  }
+  await fetch(`${API_BASE}/api/v1/auth/config`).catch(() => undefined)
+  const token = readCSRFCookie()
+  if (token) {
+    headers.set('X-CSRF-Token', token)
+  }
 }
 
 function readCSRFCookie(): string {
