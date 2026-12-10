@@ -2183,6 +2183,21 @@ Vite proxy and stay same-origin.</p>
 <td>Allow new accounts to be created via the sign-up page. Anyone who can reach the server can then create one</td>
 </tr>
 <tr>
+<td><code>AUTH_SIGNIN_LIMIT_PER_MINUTE</code></td>
+<td><code>10</code></td>
+<td>Sign-ins, token refreshes and password changes one address may make in a minute</td>
+</tr>
+<tr>
+<td><code>AUTH_SIGNUP_LIMIT_PER_MINUTE</code></td>
+<td><code>5</code></td>
+<td>New accounts one address may create in a minute</td>
+</tr>
+<tr>
+<td><code>AUTH_RESET_LIMIT_PER_MINUTE</code></td>
+<td><code>5</code></td>
+<td>Forgot-password and reset-password requests one address may make in a minute</td>
+</tr>
+<tr>
 <td><code>MOCK_SHARED_SECRET</code></td>
 <td><em>(empty)</em></td>
 <td>The token a suite's gateway presents to the mock engine, which requires it on every mock call. When empty it is derived from <code>JWT_SECRET</code>, so it differs for every deployment and survives a restart. Set it to choose the value, or to keep gateways valid across a <code>JWT_SECRET</code> rotation</td>
