@@ -13,7 +13,7 @@ export default defineConfig({
   fullyParallel: false,
   forbidOnly: CI,
   retries: CI ? 1 : 0,
-  failOnFlakyTests: !!process.env.E2E_NIGHTLY,
+  failOnFlakyTests: !!process.env.E2E_FULL_RUN,
   workers: 1,
   timeout: 60_000,
   expect: { timeout: 15_000 },

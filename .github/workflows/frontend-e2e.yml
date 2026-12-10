@@ -2,7 +2,7 @@ name: Frontend E2E
 
 # Drives the real UI against a real control plane, Docker and registry.
 #   - pull requests: the @smoke subset
-#   - nightly and on demand: the whole suite, and a flaky pass counts as a failure
+#   - once a week and on demand: the whole suite, and a flaky pass counts as a failure
 on:
   pull_request:
     branches:
@@ -15,7 +15,7 @@ on:
       - "demo/docker-compose.yml"
       - ".github/workflows/frontend-e2e.yml"
   schedule:
-    - cron: "17 3 * * *"
+    - cron: "17 3 * * 1"   # Mondays, 03:17 UTC
   workflow_dispatch:
 
 concurrency:
@@ -97,12 +97,12 @@ jobs:
           CI: "true"
         run: npx playwright test --grep @smoke
 
-      - name: Run the full suite (nightly or on demand)
+      - name: Run the full suite (weekly or on demand)
         if: github.event_name != 'pull_request'
         working-directory: frontend
         env:
           CI: "true"
-          E2E_NIGHTLY: "1"
+          E2E_FULL_RUN: "1"
         run: npx playwright test
 
       - name: What Docker still holds (leak triage)

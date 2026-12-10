@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run every example suite against a running backend and check how each one ends.
 
-Run it nightly, or by hand after a change to the runtime or to an example:
+Run it weekly, or by hand after a change to the runtime or to an example:
 
     ADMIN_EMAIL=... ADMIN_PASSWORD=... python scripts/sweep-examples.py
     python scripts/sweep-examples.py --suite payment-suite --suite electronics-lab

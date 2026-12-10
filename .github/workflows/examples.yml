@@ -5,7 +5,7 @@ name: Examples
 #   - pull requests that can change what an example does: the four quick ones, which
 #     between them cover a REST mock, a gRPC mock, a SOAP mock and a suite with no
 #     containers
-#   - nightly and on demand: every example, then each flagship service with its rule
+#   - once a week and on demand: every example, then each flagship service with its rule
 #     broken, which must fail
 # A suite that ends wrong is run once more. A pass on the second try is reported as
 # flaky, in the job summary, never hidden.
@@ -24,7 +24,7 @@ on:
       - "backend/internal/apisix/**"
       - ".github/workflows/examples.yml"
   schedule:
-    - cron: "43 3 * * *"
+    - cron: "43 3 * * 1"   # Mondays, 03:43 UTC
   workflow_dispatch:
     inputs:
       break:
@@ -87,7 +87,7 @@ jobs:
           --suite gateway-check --suite plugin-span-demo
           --suite returns-control-plane --suite soap-claims-hub
 
-      - name: Run every example (nightly or on demand)
+      - name: Run every example (weekly or on demand)
         if: github.event_name != 'pull_request'
         env:
           ADMIN_EMAIL: admin@babelsuite.test
