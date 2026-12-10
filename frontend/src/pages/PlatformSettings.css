@@ -566,9 +566,7 @@ textarea.bs-field {
 }
 
 .row-menu__dropdown {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
+  position: fixed; /* placed by RowMenu, so a table cell cannot clip it */
   z-index: 100;
   min-width: 148px;
   background: #ffffff;
