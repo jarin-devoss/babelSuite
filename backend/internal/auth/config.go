@@ -17,6 +17,27 @@ type Config struct {
 
 	// TrustedProxyCIDRs lists CIDR ranges whose X-Forwarded-Proto headers are trusted.
 	TrustedProxyCIDRs []string
+
+	// RateLimits says how many requests a minute one address may make.
+	RateLimits RateLimits
+}
+
+// RateLimits are requests per minute from one address. A value of zero or less
+// means the default.
+type RateLimits struct {
+	SignIn int // sign-in, token refresh, password change: 10
+	SignUp int // account creation: 5
+	Reset  int // forgot-password and reset-password: 5
+}
+
+func (r RateLimits) withDefaults() RateLimits {
+	pick := func(value, fallback int) int {
+		if value > 0 {
+			return value
+		}
+		return fallback
+	}
+	return RateLimits{SignIn: pick(r.SignIn, 10), SignUp: pick(r.SignUp, 5), Reset: pick(r.Reset, 5)}
 }
 
 type SMTPConfig struct {

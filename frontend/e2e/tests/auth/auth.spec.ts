@@ -7,8 +7,8 @@ import { createUser, newUser, type NewUser } from '../../support/users'
 
 const WRONG = 'Incorrect email or password.'
 
-// Sign-up allows five attempts a minute per address, so the tests that need an
-// existing account share one throw-away user instead of creating their own.
+// The tests that need an existing account share one throw-away user instead of
+// each creating their own.
 let shared: NewUser | undefined
 async function sharedUser(api: import('../../api/client').Api): Promise<NewUser> {
   if (!shared) {

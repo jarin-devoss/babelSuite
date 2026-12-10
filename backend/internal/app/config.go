@@ -45,6 +45,10 @@ type Config struct {
 	PasswordAuthEnabled bool
 	SignUpEnabled       bool
 
+	// AuthRateLimits are the per-address limits of the sign-in, sign-up and reset
+	// routes. The zero value keeps the defaults.
+	AuthRateLimits auth.RateLimits
+
 	// OIDC is single sign-on, read from the OIDC_* variables. The zero value is off.
 	OIDC auth.OIDCConfig
 
