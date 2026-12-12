@@ -261,6 +261,11 @@ func (s *Service) CreateExecution(ctx context.Context, request CreateRequest) (*
 		})
 	}
 
+	// In the store before the launch is answered: a control plane that dies a
+	// moment later then leaves a run that can be ended as interrupted, not one
+	// nobody has heard of.
+	s.persistExecution(executionID)
+
 	s.boots.Add(1)
 	go func() {
 		defer s.boots.Done()
