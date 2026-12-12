@@ -224,7 +224,7 @@ func (k *Kubernetes) runPod(ctx context.Context, client kubernetes.Interface, st
 func (k *Kubernetes) buildPod(podName string, step StepSpec, img string, withArtifacts bool) *corev1.Pod {
 	falseVal := false
 
-	env := make([]corev1.EnvVar, 0, len(step.Env)+4)
+	env := make([]corev1.EnvVar, 0, len(step.Env))
 	for key, val := range step.Env {
 		env = append(env, corev1.EnvVar{Name: key, Value: val})
 	}

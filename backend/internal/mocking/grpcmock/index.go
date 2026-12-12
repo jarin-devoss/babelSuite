@@ -199,7 +199,7 @@ func ProtoSources(suite *suites.Definition) map[string]string {
 // importable lets one proto import another by the name the author wrote: relative
 // to the suite, to api/proto, or by file name alone.
 func importable(sources map[string]string) map[string]string {
-	out := make(map[string]string, len(sources)*2)
+	out := make(map[string]string, len(sources))
 	for filePath, content := range sources {
 		out[filePath] = content
 		for _, alias := range []string{path.Base(filePath), strings.TrimPrefix(filePath, "api/proto/"), strings.TrimPrefix(filePath, "api/")} {

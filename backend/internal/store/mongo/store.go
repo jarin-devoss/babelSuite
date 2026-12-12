@@ -124,7 +124,8 @@ func (s *Store) GetUserByEmail(ctx context.Context, email string) (*domain.User,
 		return nil, store.ErrNotFound
 	}
 	var user domain.User
-	err := s.users.FindOne(ctx, bson.M{"email": email}).Decode(&user)
+	// $eq: the value is compared, never read as a query operator.
+	err := s.users.FindOne(ctx, bson.M{"email": bson.M{"$eq": email}}).Decode(&user)
 	return &user, wrap(err)
 }
 
