@@ -13,6 +13,7 @@ vi.mock('react-router-dom', async (importOriginal) => {
 })
 
 const mockChange = vi.fn()
+const mockCurrent = vi.fn()
 const mockSave = vi.fn()
 const mockSession = vi.fn()
 
@@ -21,6 +22,7 @@ vi.mock('../lib/api', async (importOriginal) => {
   return {
     ...actual,
     changePassword: (...args: Parameters<typeof actual.changePassword>) => mockChange(...args),
+    currentSession: () => mockCurrent(),
     saveSession: (...args: unknown[]) => mockSave(...args),
     getSession: () => mockSession(),
   }
@@ -41,11 +43,12 @@ describe('ChangePassword', () => {
   })
 
   it('saves the new session and goes home', async () => {
-    mockChange.mockResolvedValue({ token: 'fresh' })
+    mockChange.mockResolvedValue(undefined)
+    mockCurrent.mockResolvedValue({ user: { userId: 'u1' } })
     await submit()
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true }))
     expect(mockChange).toHaveBeenCalledWith('generated-one', 'A-better-passw0rd')
-    expect(mockSave).toHaveBeenCalledWith({ token: 'fresh' })
+    expect(mockSave).toHaveBeenCalledWith({ user: { userId: 'u1' } })
   })
 
   it('shows why a password was refused', async () => {

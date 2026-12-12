@@ -4,7 +4,7 @@ import { FaEye, FaEyeSlash } from 'react-icons/fa6'
 import { Link, useNavigate } from 'react-router-dom'
 import AuthField from '../components/AuthField'
 import AuthLayout from '../components/AuthLayout'
-import { ApiError, changePassword, getSession, saveSession, signOut } from '../lib/api'
+import { ApiError, changePassword, currentSession, getSession, saveSession, signOut } from '../lib/api'
 
 export default function ChangePassword() {
   const navigate = useNavigate()
@@ -20,7 +20,8 @@ export default function ChangePassword() {
     setError('')
     setLoading(true)
     try {
-      saveSession(await changePassword(current, next))
+      await changePassword(current, next)
+      saveSession(await currentSession())
       navigate('/', { replace: true })
     } catch (reason) {
       setError(reason instanceof ApiError ? reason.message : 'Something went wrong. Please try again.')

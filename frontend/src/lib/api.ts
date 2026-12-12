@@ -678,11 +678,18 @@ export async function resetPassword(token: string, password: string) {
   })
 }
 
+// The server answers a change with the new session's cookies. What the page
+// remembers of it comes from asking who is signed in now.
 export async function changePassword(currentPassword: string, newPassword: string) {
-  return request<AuthResponse>('/api/v1/auth/change-password', {
+  await request<AuthResponse>('/api/v1/auth/change-password', {
     method: 'POST',
     body: JSON.stringify({ currentPassword, newPassword }),
   })
+}
+
+/** The session the browser's cookie stands for. */
+export async function currentSession() {
+  return request<AuthResponse>('/api/v1/auth/me')
 }
 
 export async function getPlatformSettings() {
