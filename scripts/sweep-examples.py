@@ -14,12 +14,14 @@ What it asserts:
 
   * every example ends Healthy under its default profile, except the two profiles
     that exist to fail (electronics-lab under broken.yaml, kafka-consumer-health
-    under lagging.yaml), which must end Failed;
+    under lagging.yaml), which must end Failed, each for its own reason;
   * no step is skipped, so nothing hides behind a failure;
   * every report a Healthy run declares was collected, so none is promised and
     never delivered;
   * with --break, patching the one line each flagship service names makes its suite
     end Failed (a test that still passes with the service broken tests nothing).
+
+For a run that ends wrong it prints what the failed steps logged.
 """
 
 import argparse
@@ -42,6 +44,13 @@ TERMINAL = {"healthy", "failed", "cancelled", "error"}
 EXPECTED = {
     "electronics-lab": [("local.yaml", "Healthy"), ("strict.yaml", "Healthy"), ("broken.yaml", "Failed")],
     "kafka-consumer-health": [("local.yaml", "Healthy"), ("lagging.yaml", "Failed")],
+}
+
+# A profile that exists to fail must fail for its own reason: this step, saying
+# this. Failing any other way means its check never got to judge anything.
+EXPECTED_FAILURES = {
+    ("electronics-lab", "broken.yaml"): ("rc-filter-step-response", "spice.rise_time"),
+    ("kafka-consumer-health", "lagging.yaml"): ("order-workers-lag-check", "lag=990 max=500"),
 }
 
 # The one line each flagship service names as the rule its suite protects. The
@@ -113,11 +122,11 @@ def run(suite, profile, timeout):
     """Launches a run and waits for it.
 
     Returns (status, the steps that were skipped, the exports that never arrived,
-    the execution id).
+    the execution id, the steps that failed).
     """
     status, reply = call("POST", "/api/v1/executions", {"suiteId": suite, "profile": profile})
     if status not in (200, 201, 202):
-        return "launch failed: %s %s" % (status, reply), [], [], ""
+        return "launch failed: %s %s" % (status, reply), [], [], "", []
     execution_id = reply.get("id") or reply.get("executionId")
     deadline = time.time() + timeout
     record = reply
@@ -127,13 +136,38 @@ def run(suite, profile, timeout):
             break
         time.sleep(3)
     else:
-        return "timed out", [], [], execution_id
+        return "timed out", [], [], execution_id, failed_steps(record)
     skipped = sorted({event.get("id", "")[:-len("-skipped")] for event in record.get("events", []) if str(event.get("id", "")).endswith("-skipped")})
     # an export kept only on failure is not expected of a run that went well
     uncollected = ["%s %s (%s)" % (a.get("stepName"), a.get("path"), a.get("status"))
                    for a in record.get("artifacts") or []
                    if a.get("on") != "failure" and a.get("status") != "collected"]
-    return record.get("status", "?"), skipped, uncollected, execution_id
+    return record.get("status", "?"), skipped, uncollected, execution_id, failed_steps(record)
+
+
+def failed_steps(record):
+    events = record.get("events", []) if isinstance(record, dict) else []
+    return sorted({event.get("source", "") for event in events if event.get("status") == "failed" and event.get("source")})
+
+
+def log_lines(execution_id, step=None):
+    """The text of a run's log, or of one step's part of it."""
+    status, reply = call("GET", "/api/v1/executions/%s/logs/snapshot" % execution_id)
+    if status != 200 or not isinstance(reply, dict):
+        return ["(the log could not be read: %s %s)" % (status, reply)]
+    return [line.get("text", "") for line in reply.get("lines") or []
+            if line.get("kind") != "metric" and (step is None or line.get("source") == step)]
+
+
+def explain(execution_id, steps, limit=15):
+    """Prints what the failed steps logged, so the job log says why."""
+    if not execution_id:
+        return
+    for step in steps or [None]:
+        print("      %s of %s:" % ("step " + step if step else "the log", execution_id))
+        for text in (log_lines(execution_id, step) or log_lines(execution_id))[-limit:]:
+            print("        " + text[:400])
+    sys.stdout.flush()
 
 
 def break_one(suite, timeout):
@@ -149,7 +183,7 @@ def break_one(suite, timeout):
     try:
         path.write_bytes(broken.encode("utf-8"))
         push(suite)
-        status, _, _, _ = run(suite, "local.yaml", timeout)
+        status = run(suite, "local.yaml", timeout)[0]
     finally:
         path.write_bytes(original.encode("utf-8"))
         push(suite)
@@ -178,17 +212,24 @@ def main():
     for suite in suites:
         push(suite)
         for profile, want in EXPECTED.get(suite, [("local.yaml", "Healthy")]):
-            ended, skipped, uncollected, execution_id = run(suite, profile, args.timeout)
+            ended, skipped, uncollected, execution_id, failed = run(suite, profile, args.timeout)
             if args.retry and ended != want:
                 print("%-26s %-14s %-9s %-9s %s   <-- wrong; running it once more" % (suite, profile, ended, want, execution_id), flush=True)
+                explain(execution_id, failed)
                 again = run(suite, profile, args.timeout)
                 if again[0] == want:
                     flaky.append("%s under %s ended %s (%s), then %s on a second run (%s)" % (suite, profile, ended, execution_id, again[0], again[3]))
-                ended, skipped, uncollected, execution_id = again
+                ended, skipped, uncollected, execution_id, failed = again
             verdict = "" if ended == want else "   <-- WRONG"
             print("%-26s %-14s %-9s %-9s %s%s" % (suite, profile, ended, want, execution_id, verdict))
             if ended != want:
                 problems.append("%s under %s ended %s, want %s" % (suite, profile, ended, want))
+                explain(execution_id, failed)
+            elif (suite, profile) in EXPECTED_FAILURES:
+                step, reason = EXPECTED_FAILURES[(suite, profile)]
+                if step not in failed or not any(reason in text for text in log_lines(execution_id, step)):
+                    problems.append("%s under %s failed, but not because %s said %r" % (suite, profile, step, reason))
+                    explain(execution_id, failed)
             unexpected = [s for s in skipped if s not in EXPECTED_SKIPS.get(suite, set())]
             if want == "Healthy" and unexpected:
                 problems.append("%s under %s skipped %s: a step is hiding behind another" % (suite, profile, ", ".join(unexpected)))
