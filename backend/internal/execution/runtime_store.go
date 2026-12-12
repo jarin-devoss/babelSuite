@@ -76,6 +76,12 @@ func (s *Service) restorePersistedExecutions() {
 		for _, line := range item.Logs {
 			s.logs.Append(item.Record.ID, line)
 		}
+		// It is already in the store. Without this the first save after a restart
+		// wrote every old run and its log again, ahead of any new one.
+		if s.saved == nil {
+			s.saved = make(map[string]saveMark, len(persisted))
+		}
+		s.saved[item.Record.ID] = markOf(state, len(s.executionLogLinesLocked(item.Record.ID)))
 	}
 	s.mu.Unlock()
 
@@ -118,7 +124,28 @@ func (s *Service) persistExecutionStore() {
 	if store == nil || len(persisted) == 0 {
 		return
 	}
+	s.save(store, persisted, marks)
+}
 
+// persistExecution writes one execution now, without waiting for the next batch.
+func (s *Service) persistExecution(executionID string) {
+	s.mu.Lock()
+	store := s.runtimeStore
+	state := s.executions[executionID]
+	if store == nil || state == nil {
+		s.mu.Unlock()
+		return
+	}
+	logs := s.executionLogLinesLocked(executionID)
+	mark := markOf(state, len(logs))
+	persisted := []PersistedExecution{{Record: state.record, Total: state.total, Completed: state.completed, Logs: logs}}
+	s.mu.Unlock()
+
+	s.save(store, persisted, map[string]saveMark{executionID: mark})
+}
+
+// save writes executions to the store and remembers what was written.
+func (s *Service) save(store RuntimeStore, persisted []PersistedExecution, marks map[string]saveMark) {
 	saveCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	if err := store.SaveExecutionRuntime(saveCtx, persisted); err != nil {
