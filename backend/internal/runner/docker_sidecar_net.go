@@ -10,7 +10,8 @@ import (
 	"time"
 
 	"github.com/containerd/errdefs"
-	"github.com/docker/docker/api/types/network"
+	"github.com/moby/moby/api/types/network"
+	"github.com/moby/moby/client"
 
 )
 
@@ -68,7 +69,7 @@ func AttachSidecarToExecution(ctx context.Context, suiteID, profile, executionID
 	// default bridge. The published host port lives on the gateway endpoint, so
 	// a network that took it could move the address every client of the sidecar
 	// was given.
-	err := cli.NetworkConnect(ctx, netName, sidecar, &network.EndpointSettings{GwPriority: -1, Aliases: aliases})
+	_, err := cli.NetworkConnect(ctx, netName, client.NetworkConnectOptions{Container: sidecar, EndpointConfig: &network.EndpointSettings{GwPriority: -1, Aliases: aliases}})
 	if err == nil || errdefs.IsConflict(err) || strings.Contains(strings.ToLower(err.Error()), "already exists") {
 		return nil
 	}
@@ -102,13 +103,14 @@ func SidecarAddressOnExecutionNetwork(ctx context.Context, suiteID, profile, exe
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	sidecar := SidecarContainerName(suiteID, profile)
-	info, err := cli.ContainerInspect(ctx, sidecar)
+	inspected, err := cli.ContainerInspect(ctx, sidecar, client.ContainerInspectOptions{})
 	if err != nil {
 		return "", fmt.Errorf("inspect %s: %w", sidecar, err)
 	}
+	info := inspected.Container
 	if info.NetworkSettings != nil {
-		if endpoint, found := info.NetworkSettings.Networks[executionNetworkName(executionID)]; found && endpoint.IPAddress != "" {
-			return endpoint.IPAddress, nil
+		if endpoint, found := info.NetworkSettings.Networks[executionNetworkName(executionID)]; found && endpoint != nil && endpoint.IPAddress.IsValid() {
+			return endpoint.IPAddress.String(), nil
 		}
 	}
 	return "", fmt.Errorf("%s has no address on the run's network", sidecar)
@@ -122,12 +124,12 @@ func sidecarAttached(ctx context.Context, step StepSpec) bool {
 	}
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
-	info, err := cli.NetworkInspect(ctx, executionNetworkName(step.ExecutionID), network.InspectOptions{})
+	info, err := cli.NetworkInspect(ctx, executionNetworkName(step.ExecutionID), client.NetworkInspectOptions{})
 	if err != nil {
 		return false
 	}
 	sidecar := SidecarContainerName(step.SuiteID, step.Profile)
-	for _, endpoint := range info.Containers {
+	for _, endpoint := range info.Network.Containers {
 		if endpoint.Name == sidecar {
 			return true
 		}
@@ -149,16 +151,17 @@ func ContainerIPOnExecutionNetwork(ctx context.Context, executionID, nodeID stri
 	defer cancel()
 
 	name := fmt.Sprintf("babel-%s-%s", sanitizeID(executionID), sanitizeID(nodeID))
-	info, err := cli.ContainerInspect(ctx, name)
+	inspected, err := cli.ContainerInspect(ctx, name, client.ContainerInspectOptions{})
 	if err != nil {
 		return "", fmt.Errorf("inspect %s: %w", name, err)
 	}
+	info := inspected.Container
 	if info.State == nil || !info.State.Running {
 		return "", fmt.Errorf("container %s is not running", name)
 	}
 	if info.NetworkSettings != nil {
-		if endpoint, found := info.NetworkSettings.Networks[executionNetworkName(executionID)]; found && endpoint.IPAddress != "" {
-			return endpoint.IPAddress, nil
+		if endpoint, found := info.NetworkSettings.Networks[executionNetworkName(executionID)]; found && endpoint != nil && endpoint.IPAddress.IsValid() {
+			return endpoint.IPAddress.String(), nil
 		}
 	}
 	return "", fmt.Errorf("container %s has no address on the execution network", name)
