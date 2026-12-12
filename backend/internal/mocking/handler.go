@@ -157,6 +157,12 @@ func writeResult(w http.ResponseWriter, result *Result) {
 	if result.StateScope != "" {
 		w.Header().Set(HeaderStateScope, result.StateScope)
 	}
+	// What a mock answers is whatever its suite wrote, markup included. These two
+	// keep a browser that is sent to one from running it as a page of this server: the
+	// type is taken as given, and the document gets an opaque origin with no scripts.
+	// A client that is not a browser does not look at either.
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Content-Security-Policy", "sandbox")
 	w.WriteHeader(result.Status)
 	_, _ = w.Write(result.Body)
 }
