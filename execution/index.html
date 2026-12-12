@@ -2041,7 +2041,7 @@
 <p><img alt="Live execution: logs streaming from a booting payment suite, with the topology panel grouping steps into waves and counters for healthy, running, failed, skipped and pending steps" src="../images/live-execution.png" /></p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>SSE connections pass the session token as a query parameter (<code>?token=...</code>) because the browser <code>EventSource</code> API does not support custom request headers.</p>
+<p>The web app reads these streams with <code>fetch</code>, which sends the session cookie. A client that can send neither a header nor a cookie can pass the session token as a query parameter (<code>?token=...</code>).</p>
 </div>
 <h3 id="topology-graph">Topology Graph<a class="headerlink" href="#topology-graph" title="Permanent link">&para;</a></h3>
 <p>The <strong>Graph</strong> button draws the same dependency graph the engine executes. Clicking a node filters the logs to that step; <code>Ctrl</code>/<code>⌘</code> + scroll zooms, and dragging or the arrow keys pan a graph wider than the screen.</p>

@@ -1973,7 +1973,7 @@
 <li>The backend verifies the state cookie and exchanges the authorization code for tokens using the PKCE verifier.</li>
 <li>The backend reads identity claims (<code>email</code>, <code>name</code>, and optionally <code>groups</code>) from the ID token.</li>
 <li>If the user belongs to a group listed in <code>OIDC_ADMIN_GROUPS</code>, the session is issued with admin privileges.</li>
-<li>The backend issues a local JWT and redirects the browser to <code>OIDC_FRONTEND_CALLBACK_URL</code> with the token.</li>
+<li>The backend issues a local JWT and redirects the browser to <code>OIDC_FRONTEND_CALLBACK_URL</code> with a one-time <code>code</code>. The page trades the code at <code>GET /api/v1/auth/oidc/exchange</code>, and the answer sets the session cookie.</li>
 </ol>
 <h3 id="example-configuration">Example Configuration<a class="headerlink" href="#example-configuration" title="Permanent link">&para;</a></h3>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">OIDC_ENABLED</span><span class="o">=</span><span class="nb">true</span>
@@ -2039,7 +2039,7 @@
 <tr>
 <td><code>OIDC_FRONTEND_CALLBACK_URL</code></td>
 <td>—</td>
-<td>Frontend route that receives the token after login</td>
+<td>Frontend route that receives the one-time sign-in code after login</td>
 </tr>
 <tr>
 <td><code>OIDC_SCOPES</code></td>
@@ -2084,12 +2084,16 @@
 </div>
 <hr />
 <h2 id="session-model">Session Model<a class="headerlink" href="#session-model" title="Permanent link">&para;</a></h2>
-<p>After successful login (either mode), the backend issues a signed JWT. All subsequent requests present this token in the <code>Authorization: Bearer</code> header.</p>
+<p>After successful login (either mode), the backend issues a signed JWT, and a session has two forms:</p>
+<ul>
+<li><strong>A browser</strong> keeps it in an <code>HttpOnly</code>, <code>SameSite=Strict</code> cookie (<code>babelsuite_session</code>), so no script on the page can read it. The web app asks for this form with the <code>X-BabelSuite-Session: cookie</code> header, and the answer then leaves the token out of its body. A write made this way also carries the CSRF token (see <a href="../operations/">Operations</a>). The refresh token is a second cookie, sent only to <code>/api/v1/auth/refresh</code>. <code>POST /api/v1/auth/sign-out</code> revokes the session and clears both cookies.</li>
+<li><strong>Everything else</strong> (the command line, the MCP client, a script) gets the token in the body of the sign-in answer and presents it in the <code>Authorization: Bearer</code> header. The cookie is set for those clients too, and they can ignore it.</li>
+</ul>
 <p>Protected route middleware:</p>
 <ul>
 <li>Verifies the JWT signature and expiry</li>
 <li>Populates request context with the caller's identity and role</li>
-<li>Accepts the token as a query parameter (<code>?token=...</code>) for SSE streaming endpoints, where headers cannot be set by the browser</li>
+<li>Takes the token from the <code>Authorization</code> header, then the session cookie. SSE streaming endpoints also accept a <code>?token=...</code> query parameter for clients that can set neither</li>
 </ul>
 <hr />
 <h2 id="api-endpoints">API Endpoints<a class="headerlink" href="#api-endpoints" title="Permanent link">&para;</a></h2>
@@ -2177,7 +2181,7 @@
 </tr>
 <tr>
 <td><code>/auth/callback</code></td>
-<td>Receives the token from the OIDC backend redirect</td>
+<td>Receives the one-time code from the OIDC backend redirect and trades it for a session</td>
 </tr>
 </tbody>
 </table>
