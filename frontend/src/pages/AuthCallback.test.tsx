@@ -3,9 +3,9 @@ import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import AuthCallback from './AuthCallback'
 
-const { mockNavigate, mockResolveSessionFromToken, mockSaveSession } = vi.hoisted(() => ({
+const { mockNavigate, mockExchangeSsoCode, mockSaveSession } = vi.hoisted(() => ({
   mockNavigate: vi.fn(),
-  mockResolveSessionFromToken: vi.fn(),
+  mockExchangeSsoCode: vi.fn(),
   mockSaveSession: vi.fn(),
 }))
 
@@ -18,7 +18,7 @@ vi.mock('../lib/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../lib/api')>()
   return {
     ...actual,
-    resolveSessionFromToken: mockResolveSessionFromToken,
+    exchangeSsoCode: mockExchangeSsoCode,
     saveSession: mockSaveSession,
   }
 })
@@ -40,13 +40,13 @@ function renderCallback(search = '') {
 describe('AuthCallback', () => {
   beforeEach(() => {
     mockNavigate.mockReset()
-    mockResolveSessionFromToken.mockReset()
+    mockExchangeSsoCode.mockReset()
     mockSaveSession.mockReset()
   })
 
   it('shows completing SSO message initially', () => {
-    mockResolveSessionFromToken.mockReturnValue(new Promise(() => {}))
-    renderCallback('?token=abc')
+    mockExchangeSsoCode.mockReturnValue(new Promise(() => {}))
+    renderCallback('?code=abc')
     expect(screen.getByText(/completing single sign-on/i)).toBeInTheDocument()
   })
 
@@ -57,38 +57,37 @@ describe('AuthCallback', () => {
     })
   })
 
-  it('shows error when no token in params', async () => {
+  it('shows error when no code in params', async () => {
     renderCallback('?foo=bar')
     await waitFor(() => {
-      expect(screen.getByText(/did not include a session token/i)).toBeInTheDocument()
+      expect(screen.getByText(/did not include a sign-in code/i)).toBeInTheDocument()
     })
   })
 
-  it('navigates to / on successful token exchange', async () => {
-    mockResolveSessionFromToken.mockResolvedValue({
-      token: 'jwt',
+  it('navigates to / on successful code exchange', async () => {
+    mockExchangeSsoCode.mockResolvedValue({
       user: { userId: 'u1', workspaceId: 'w1', isAdmin: false },
     })
-    renderCallback('?token=valid-token')
+    renderCallback('?code=valid-code')
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true })
     })
+    expect(mockExchangeSsoCode).toHaveBeenCalledWith('valid-code')
   })
 
   it('navigates to return_url when provided', async () => {
-    mockResolveSessionFromToken.mockResolvedValue({
-      token: 'jwt',
+    mockExchangeSsoCode.mockResolvedValue({
       user: { userId: 'u1', workspaceId: 'w1', isAdmin: false },
     })
-    renderCallback('?token=t&return_url=%2Fcatalog')
+    renderCallback('?code=t&return_url=%2Fcatalog')
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith('/catalog', { replace: true })
     })
   })
 
-  it('shows error when resolveSessionFromToken throws', async () => {
-    mockResolveSessionFromToken.mockRejectedValue(new Error('network failure'))
-    renderCallback('?token=bad')
+  it('shows error when the code exchange throws', async () => {
+    mockExchangeSsoCode.mockRejectedValue(new Error('network failure'))
+    renderCallback('?code=bad')
     await waitFor(() => {
       expect(screen.getByText(/could not finish signing you in/i)).toBeInTheDocument()
     })

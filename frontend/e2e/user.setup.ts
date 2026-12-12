@@ -28,7 +28,8 @@ setup('create and sign in a non-admin user', async ({ page, request }) => {
   await signIn.signIn(credentials.email, credentials.password)
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
   await page.context().storageState({ path: USER_STATE })
-  const token = await page.evaluate(() => (JSON.parse(window.localStorage.getItem('babelsuite.session') ?? '{}') as { token?: string }).token ?? '')
-  expect(token, 'the session should hold a token').not.toBe('')
+  // The token is an HttpOnly cookie, which the page cannot read; the browser context can.
+  const token = (await page.context().cookies()).find((cookie) => cookie.name === 'babelsuite_session')?.value ?? ''
+  expect(token, 'the session should be a cookie holding a token').not.toBe('')
   writeFileSync(USER_TOKEN_FILE, token)
 })

@@ -47,6 +47,8 @@ export function buildApiPath(path: string, params: QueryParams = {}) {
   return `${path}${path.includes('?') ? '&' : '?'}${query}`
 }
 
+// What the page remembers of a session is who is signed in, never the token: the
+// token lives in an HttpOnly cookie the browser sends and no script can read.
 export function getSession(): AuthResponse | null {
   const raw = window.localStorage.getItem(SESSION_KEY)
   if (!raw) {
@@ -54,7 +56,14 @@ export function getSession(): AuthResponse | null {
   }
 
   try {
-    return JSON.parse(raw) as AuthResponse
+    const stored = JSON.parse(raw) as AuthResponse & { token?: unknown }
+    // A session kept by an older version held its token here. That token is not
+    // sent any more, so the session is over: drop it, and the token with it.
+    if (stored.token !== undefined) {
+      window.localStorage.removeItem(SESSION_KEY)
+      return null
+    }
+    return stored
   } catch {
     window.localStorage.removeItem(SESSION_KEY)
     return null
@@ -63,7 +72,14 @@ export function getSession(): AuthResponse | null {
 
 export function saveSession(session: AuthResponse) {
   clearRequestCache()
-  window.localStorage.setItem(SESSION_KEY, JSON.stringify(session))
+  const remembered: AuthResponse = {
+    user: session.user,
+    workspace: session.workspace,
+    expiresAt: session.expiresAt,
+    passwordChangeRequired: session.passwordChangeRequired,
+    weakAdminPassword: session.weakAdminPassword,
+  }
+  window.localStorage.setItem(SESSION_KEY, JSON.stringify(remembered))
   window.dispatchEvent(new Event(SESSION_CHANGED_EVENT))
 }
 
@@ -73,8 +89,17 @@ export function clearSession() {
   window.dispatchEvent(new Event(SESSION_CHANGED_EVENT))
 }
 
+// Ends the session on the server, which is what clears the cookie, and then here.
+export async function signOut() {
+  const headers = buildRequestHeaders({ method: 'POST' })
+  await ensureCSRFToken(headers)
+  await fetch(`${API_BASE}/api/v1/auth/sign-out`, { method: 'POST', headers, credentials: 'same-origin' }).catch(() => undefined)
+  clearSession()
+}
+
 export function handleUnauthenticated() {
-  const alreadyOnAuth = window.location.pathname.startsWith('/sign-')
+  // The sign-in pages and the single sign-on callback explain a refusal themselves.
+  const alreadyOnAuth = window.location.pathname.startsWith('/sign-') || window.location.pathname.startsWith('/auth/')
   if (!alreadyOnAuth) {
     clearSession()
     const returnTo = encodeURIComponent(window.location.pathname + window.location.search)
@@ -90,9 +115,8 @@ export function buildStreamUrl(path: string, params: QueryParams = {}) {
 }
 
 export async function request<T>(path: string, init: RequestInit = {}) {
-  const session = getSession()
   const method = (init.method ?? 'GET').toUpperCase()
-  const headers = buildRequestHeaders(init, session?.token)
+  const headers = buildRequestHeaders(init)
   const cacheKey = method === httpMethodGet ? buildGetCacheKey(path, headers) : ''
 
   if (method === httpMethodGet) {
@@ -116,6 +140,7 @@ export async function request<T>(path: string, init: RequestInit = {}) {
       ...init,
       method,
       headers,
+      credentials: 'same-origin',
     })
 
     const text = await response.text()
@@ -172,12 +197,11 @@ function appendQueryParams(searchParams: URLSearchParams, params: QueryParams) {
   }
 }
 
-function buildRequestHeaders(init: RequestInit, sessionToken: string | undefined) {
+function buildRequestHeaders(init: RequestInit) {
   const headers = new Headers(init.headers)
 
-  if (sessionToken && !headers.has('Authorization')) {
-    headers.set('Authorization', `Bearer ${sessionToken}`)
-  }
+  // Asks the server to keep the session's tokens in cookies and out of its answers.
+  headers.set('X-BabelSuite-Session', 'cookie')
 
   if (init.body != null && shouldUseJsonContentType(init.body) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
@@ -199,14 +223,14 @@ async function ensureCSRFToken(headers: Headers) {
   if (headers.has('Authorization') || headers.has('X-CSRF-Token')) {
     return
   }
-  await fetch(`${API_BASE}/api/v1/auth/config`).catch(() => undefined)
+  await fetch(`${API_BASE}/api/v1/auth/config`, { credentials: 'same-origin' }).catch(() => undefined)
   const token = readCSRFCookie()
   if (token) {
     headers.set('X-CSRF-Token', token)
   }
 }
 
-function readCSRFCookie(): string {
+export function readCSRFCookie(): string {
   const match = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]*)/)
   return match ? decodeURIComponent(match[1]) : ''
 }

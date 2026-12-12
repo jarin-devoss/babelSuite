@@ -3,7 +3,6 @@ export type StreamConnectionState = 'connecting' | 'live' | 'reconnecting' | 'cl
 interface ReplayableEventStreamOptions<T> {
   initialCursor?: number
   createUrl: (cursor: number) => URL
-  getToken: () => string | undefined
   onEvent: (event: T) => void
   onStateChange?: (state: StreamConnectionState) => void
   getEventId?: (event: T) => number | undefined
@@ -49,13 +48,12 @@ export function openReplayableEventStream<T>(options: ReplayableEventStreamOptio
       Accept: 'text/event-stream',
       'Cache-Control': 'no-cache',
     }
-    const token = options.getToken()
-    if (token) headers['Authorization'] = `Bearer ${token}`
     if (cursor > 0) headers['Last-Event-ID'] = String(cursor)
 
     try {
       const response = await fetch(url.toString(), {
         headers,
+        credentials: 'same-origin',
         signal: abortController.signal,
       })
 

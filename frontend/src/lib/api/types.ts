@@ -16,7 +16,8 @@ export interface Workspace {
 }
 
 export interface AuthResponse {
-  token: string
+  /** Only for a client that did not ask for a cookie session; the browser never holds it. */
+  token?: string
   user: User
   workspace: Workspace
   expiresAt: string

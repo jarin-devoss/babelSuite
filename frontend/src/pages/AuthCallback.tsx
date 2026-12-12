@@ -1,7 +1,7 @@
 import { startTransition, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import AuthLayout from '../components/AuthLayout'
-import { ApiError, resolveSessionFromToken, saveSession } from '../lib/api'
+import { ApiError, exchangeSsoCode, saveSession } from '../lib/api'
 import { authEventCounter, setUserContext } from '../lib/telemetry'
 
 export default function AuthCallback() {
@@ -22,17 +22,17 @@ export default function AuthCallback() {
         return
       }
 
-      const token = params.get('token')?.trim() ?? ''
+      const code = params.get('code')?.trim() ?? ''
       const returnUrl = sanitizeReturnUrl(params.get('return_url'))
-      if (!token) {
+      if (!code) {
         if (!cancelled) {
-          setError('The sign-in callback did not include a session token.')
+          setError('The sign-in callback did not include a sign-in code.')
         }
         return
       }
 
       try {
-        const session = await resolveSessionFromToken(token)
+        const session = await exchangeSsoCode(code)
         if (cancelled) {
           return
         }

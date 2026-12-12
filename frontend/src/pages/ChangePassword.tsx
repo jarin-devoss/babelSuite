@@ -4,7 +4,7 @@ import { FaEye, FaEyeSlash } from 'react-icons/fa6'
 import { Link, useNavigate } from 'react-router-dom'
 import AuthField from '../components/AuthField'
 import AuthLayout from '../components/AuthLayout'
-import { ApiError, changePassword, clearSession, getSession, saveSession } from '../lib/api'
+import { ApiError, changePassword, getSession, saveSession, signOut } from '../lib/api'
 
 export default function ChangePassword() {
   const navigate = useNavigate()
@@ -47,7 +47,7 @@ export default function ChangePassword() {
         ? 'This account still has the password the server generated. Replace it to continue.'
         : 'Admin passwords need at least 12 characters, with upper and lower case and a number.'}
       footer={required
-        ? <Link to='/sign-in' onClick={() => clearSession()}>Sign out</Link>
+        ? <Link to='/sign-in' onClick={() => void signOut()}>Sign out</Link>
         : <Link to='/'>Back</Link>}
     >
       {error && <div className='auth-message auth-message--error'>{error}</div>}

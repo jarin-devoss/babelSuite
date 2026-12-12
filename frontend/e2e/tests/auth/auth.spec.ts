@@ -21,7 +21,7 @@ async function sharedUser(api: import('../../api/client').Api): Promise<NewUser>
 async function storedSession(page: Page) {
   return page.evaluate(() => {
     const raw = window.localStorage.getItem('babelsuite.session')
-    return raw ? (JSON.parse(raw) as { token: string; user: { email: string; isAdmin: boolean } }) : null
+    return raw ? (JSON.parse(raw) as { user: { email: string; isAdmin: boolean } }) : null
   })
 }
 
@@ -37,6 +37,37 @@ test.describe('Sign in and out', () => {
     const stored = await storedSession(page)
     expect(stored?.user.email).toBe(admin.email)
     expect(stored?.user.isAdmin).toBe(true)
+  })
+
+  test('the session token is a cookie no script can read, and is not kept in the page', async ({ page }) => {
+    const admin = readSession()
+    const signIn = new SignInPage(page)
+    await signIn.goto()
+    await signIn.signIn(admin.email, admin.password)
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+
+    const cookie = (await page.context().cookies()).find((c) => c.name === 'babelsuite_session')
+    expect(cookie?.httpOnly, 'the session cookie must be HttpOnly').toBe(true)
+    expect(cookie?.sameSite).toBe('Strict')
+    const visibleToScripts = await page.evaluate(() => ({
+      cookies: document.cookie,
+      storage: JSON.stringify({ ...window.localStorage, ...window.sessionStorage }),
+    }))
+    expect(visibleToScripts.cookies).not.toContain('babelsuite_session')
+    expect(visibleToScripts.storage).not.toContain(cookie?.value ?? 'no-cookie')
+  })
+
+  test('signing out ends the session on the server too, not only in the page', async ({ page }) => {
+    const admin = readSession()
+    const signIn = new SignInPage(page)
+    await signIn.goto()
+    await signIn.signIn(admin.email, admin.password)
+    await page.getByRole('button', { name: 'Sign out' }).click()
+    await expect(page).toHaveURL(/sign-in/)
+
+    expect((await page.context().cookies()).find((c) => c.name === 'babelsuite_session')).toBeUndefined()
+    const me = await page.request.get('/api/v1/auth/me')
+    expect(me.status()).toBe(401)
   })
 
   test('a wrong password shows the exact error and stores no session', async ({ page, api }) => {
@@ -179,9 +210,16 @@ test.describe('Reset password page', () => {
 })
 
 test.describe('Identity provider callback', () => {
-  test('a callback with no session token explains the problem instead of a blank page', async ({ page }) => {
+  test('a callback with no sign-in code explains the problem instead of a blank page', async ({ page }) => {
     await page.goto('/auth/callback')
-    await expect(page.getByText('The sign-in callback did not include a session token.')).toBeVisible()
+    await expect(page.getByText('The sign-in callback did not include a sign-in code.')).toBeVisible()
     expect(await storedSession(page)).toBeNull()
+  })
+
+  test('a callback with a code the server does not know is refused and stores no session', async ({ page }) => {
+    await page.goto('/auth/callback#code=not-a-real-code')
+    await expect(page.getByText('Code is invalid or has expired.')).toBeVisible()
+    expect(await storedSession(page)).toBeNull()
+    expect((await page.context().cookies()).find((c) => c.name === 'babelsuite_session')).toBeUndefined()
   })
 })

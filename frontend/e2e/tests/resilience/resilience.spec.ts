@@ -31,14 +31,14 @@ test.describe('Error states', () => {
 test.describe('Session expiry', () => {
   test('an invalid token sends the user to sign-in and keeps the page to come back to', async ({ page }) => {
     await page.goto('/')
-    await page.evaluate(() => {
-      const raw = window.localStorage.getItem('babelsuite.session')
-      if (raw) {
-        const session = JSON.parse(raw) as { token: string }
-        session.token = 'not-a-valid-token'
-        window.localStorage.setItem('babelsuite.session', JSON.stringify(session))
-      }
-    })
+    // The token is a cookie, so a bad one is a cookie with another value.
+    await page.context().addCookies([{
+      name: 'babelsuite_session',
+      value: 'not-a-valid-token',
+      url: page.url(),
+      httpOnly: true,
+      sameSite: 'Strict',
+    }])
     await page.goto('/catalog')
     await expect(page).toHaveURL(/\/sign-in\?returnTo=%2Fcatalog/)
   })
