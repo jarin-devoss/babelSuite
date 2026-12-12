@@ -119,7 +119,7 @@ The live execution page subscribes to both streams so the UI updates without pol
 ![Live execution: logs streaming from a booting payment suite, with the topology panel grouping steps into waves and counters for healthy, running, failed, skipped and pending steps](images/live-execution.png)
 
 !!! note
-    SSE connections pass the session token as a query parameter (`?token=...`) because the browser `EventSource` API does not support custom request headers.
+    The web app reads these streams with `fetch`, which sends the session cookie. A client that can send neither a header nor a cookie can pass the session token as a query parameter (`?token=...`).
 
 ### Topology Graph
 

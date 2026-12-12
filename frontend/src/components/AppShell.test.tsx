@@ -4,9 +4,10 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import AppShell from './AppShell'
 
-const { mockNavigate, mockGetSession } = vi.hoisted(() => ({
+const { mockNavigate, mockGetSession, mockSignOut } = vi.hoisted(() => ({
   mockNavigate: vi.fn(),
   mockGetSession: vi.fn(),
+  mockSignOut: vi.fn(),
 }))
 
 vi.mock('react-router-dom', async (importOriginal) => {
@@ -16,12 +17,11 @@ vi.mock('react-router-dom', async (importOriginal) => {
 
 vi.mock('../lib/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../lib/api')>()
-  return { ...actual, getSession: mockGetSession, clearSession: vi.fn() }
+  return { ...actual, getSession: mockGetSession, signOut: mockSignOut }
 })
 
 function renderShell(isAdmin = false) {
   mockGetSession.mockReturnValue({
-    token: 'tok',
     user: { userId: 'u1', workspaceId: 'w1', isAdmin },
   })
   return render(
@@ -36,6 +36,8 @@ function renderShell(isAdmin = false) {
 describe('AppShell', () => {
   beforeEach(() => {
     mockNavigate.mockReset()
+    mockSignOut.mockReset()
+    mockSignOut.mockResolvedValue(undefined)
     localStorage.clear()
   })
 
@@ -73,5 +75,15 @@ describe('AppShell', () => {
   it('shows sign out button', () => {
     renderShell()
     expect(screen.getByRole('button', { name: /sign out/i })).toBeInTheDocument()
+  })
+
+  it('signs out on the server before it leaves for the sign-in page', async () => {
+    const user = userEvent.setup()
+    renderShell()
+
+    await user.click(screen.getByRole('button', { name: /sign out/i }))
+
+    expect(mockSignOut).toHaveBeenCalledTimes(1)
+    await vi.waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/sign-in'))
   })
 })

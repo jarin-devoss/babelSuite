@@ -12,7 +12,7 @@ import { BatchSpanProcessor } from '@opentelemetry/sdk-trace-base'
 import { WebTracerProvider } from '@opentelemetry/sdk-trace-web'
 import { MeterProvider, PeriodicExportingMetricReader } from '@opentelemetry/sdk-metrics'
 import { ATTR_SERVICE_NAME, ATTR_SERVICE_VERSION } from '@opentelemetry/semantic-conventions'
-import { getSession } from './api/client'
+import { readCSRFCookie } from './api/client'
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? 'http://localhost:8090').replace(/\/$/, '')
 
@@ -44,7 +44,8 @@ class UserContextProcessor implements SpanProcessor {
 }
 
 // ── Session-aware exporters ───────────────────────────────────────────────────
-// Read the session token on every export so auth stays current across login/logout.
+// The session is a cookie the browser sends. A write to the server must also carry
+// the CSRF token, read fresh on every export.
 
 type WithHeaders = { headers: Record<string, string> }
 
@@ -55,11 +56,11 @@ class SessionAwareTraceExporter extends OTLPTraceExporter {
   ) {
     const h = (this as unknown as WithHeaders).headers
     if (!h) { super.export(spans, resultCallback); return }
-    const token = getSession()?.token
-    if (token) {
-      h['Authorization'] = `Bearer ${token}`
+    const csrf = readCSRFCookie()
+    if (csrf) {
+      h['X-CSRF-Token'] = csrf
     } else {
-      delete h['Authorization']
+      delete h['X-CSRF-Token']
     }
     super.export(spans, resultCallback)
   }
@@ -72,11 +73,11 @@ class SessionAwareMetricExporter extends OTLPMetricExporter {
   ) {
     const h = (this as unknown as WithHeaders).headers
     if (!h) { super.export(metrics, resultCallback); return }
-    const token = getSession()?.token
-    if (token) {
-      h['Authorization'] = `Bearer ${token}`
+    const csrf = readCSRFCookie()
+    if (csrf) {
+      h['X-CSRF-Token'] = csrf
     } else {
-      delete h['Authorization']
+      delete h['X-CSRF-Token']
     }
     super.export(metrics, resultCallback)
   }

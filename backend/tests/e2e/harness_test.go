@@ -16,6 +16,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -178,10 +179,26 @@ func (c *client) withToken(token string) *client {
 	return &clone
 }
 
+// noAuth is a client that presents no session. It keeps the CSRF cookie a write
+// needs, but not the session cookie a sign-in set, which a browser would send.
 func (c *client) noAuth() *client {
 	clone := *c
 	clone.token = ""
+	clone.http = &http.Client{Timeout: c.http.Timeout, Jar: withoutSessionCookies{c.http.Jar}}
 	return &clone
+}
+
+// withoutSessionCookies is a cookie jar that never hands back the session cookies.
+type withoutSessionCookies struct{ http.CookieJar }
+
+func (j withoutSessionCookies) Cookies(u *url.URL) []*http.Cookie {
+	var kept []*http.Cookie
+	for _, cookie := range j.CookieJar.Cookies(u) {
+		if !strings.HasPrefix(cookie.Name, "babelsuite_") {
+			kept = append(kept, cookie)
+		}
+	}
+	return kept
 }
 
 func (c *client) do(method, path string, body any) (*http.Response, error) {

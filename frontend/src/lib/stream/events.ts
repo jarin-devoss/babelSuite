@@ -1,4 +1,4 @@
-import { buildStreamUrl, getSession } from '../api/client'
+import { buildStreamUrl } from '../api/client'
 import type {
   ExecutionLogStreamRecord,
   ExecutionStreamEvent,
@@ -15,15 +15,12 @@ interface ReplayableStreamHandlers<T> {
   onStateChange?: (state: StreamConnectionState) => void
 }
 
-const getToken = () => getSession()?.token
-
 export function openSandboxEventStream(handlers: ReplayableStreamHandlers<SandboxStreamEvent>) {
   return openReplayableEventStream({
     initialCursor: handlers.since ?? 0,
     createUrl: (cursor) => buildStreamUrl('/api/v1/sandboxes/events', {
       since: cursor > 0 ? cursor : undefined,
     }),
-    getToken,
     onEvent: handlers.onEvent,
     onStateChange: handlers.onStateChange,
     getEventId: (event) => event.id,
@@ -39,7 +36,6 @@ export function openExecutionEventStream(
     createUrl: (cursor) => buildStreamUrl(`/api/v1/executions/${encodeURIComponent(executionId)}/events`, {
       since: cursor > 0 ? cursor : undefined,
     }),
-    getToken,
     onEvent: handlers.onEvent,
     onStateChange: handlers.onStateChange,
     getEventId: (event) => event.id,
@@ -55,7 +51,6 @@ export function openExecutionLogStream(
     createUrl: (cursor) => buildStreamUrl(`/api/v1/executions/${encodeURIComponent(executionId)}/logs`, {
       since: cursor > 0 ? cursor : undefined,
     }),
-    getToken,
     onEvent: handlers.onEvent,
     onStateChange: handlers.onStateChange,
     getEventId: (event) => event.id,

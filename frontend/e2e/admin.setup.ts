@@ -14,7 +14,8 @@ setup('sign in as the admin', async ({ page }) => {
   await page.context().storageState({ path: ADMIN_STATE })
 
   // Later specs and the teardown reuse this token instead of signing in again.
-  const token = await page.evaluate(() => (JSON.parse(window.localStorage.getItem('babelsuite.session') ?? '{}') as { token?: string }).token ?? '')
-  expect(token, 'the session should hold a token').not.toBe('')
+  // The token is an HttpOnly cookie, which the page cannot read; the browser context can.
+  const token = (await page.context().cookies()).find((cookie) => cookie.name === 'babelsuite_session')?.value ?? ''
+  expect(token, 'the session should be a cookie holding a token').not.toBe('')
   writeFileSync(ADMIN_TOKEN_FILE, token)
 })

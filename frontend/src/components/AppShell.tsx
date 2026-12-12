@@ -14,7 +14,7 @@ import {
   FaRightFromBracket,
 } from 'react-icons/fa6'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { clearSession } from '../lib/api'
+import { signOut } from '../lib/api'
 import { useSession } from '../hooks/useSession'
 import './AppShell.css'
 
@@ -109,8 +109,7 @@ export default function AppShell({ section, sectionTo, title, description, actio
               type='button'
               className='app-shell__signout'
               onClick={() => {
-                clearSession()
-                navigate('/sign-in')
+                void signOut().then(() => navigate('/sign-in'))
               }}
             >
               <FaRightFromBracket />

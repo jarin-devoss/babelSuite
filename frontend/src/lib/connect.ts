@@ -3,7 +3,7 @@ import { createClient } from '@connectrpc/connect'
 import { createConnectTransport } from '@connectrpc/connect-web'
 import { context, propagation } from '@opentelemetry/api'
 import { AgentControlService, AgentRegistryService } from '../types/proto/agent/v1/agent_pb'
-import { getSession, handleUnauthenticated } from './api/client'
+import { handleUnauthenticated, readCSRFCookie } from './api/client'
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? 'http://localhost:8090').replace(/\/$/, '')
 
@@ -18,10 +18,12 @@ const otelInterceptor: Interceptor = (next) => (req) => {
   return next(req)
 }
 
+// The session is in a cookie the browser sends; what a write must add is the CSRF
+// token the server asks for in place of a bearer token.
 const authInterceptor: Interceptor = (next) => (req) => {
-  const session = getSession()
-  if (session?.token) {
-    req.header.set('Authorization', `Bearer ${session.token}`)
+  const csrf = readCSRFCookie()
+  if (csrf && !req.header.has('X-CSRF-Token')) {
+    req.header.set('X-CSRF-Token', csrf)
   }
   return next(req)
 }

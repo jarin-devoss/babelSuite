@@ -1,7 +1,7 @@
 import { buildApiPath, request } from './api/client'
 import type { AuthResponse } from './api/types'
 
-export { ApiError, clearSession, getSession, saveSession, SESSION_CHANGED_EVENT } from './api/client'
+export { ApiError, clearSession, getSession, saveSession, signOut, SESSION_CHANGED_EVENT } from './api/client'
 export type { AuthResponse, User, Workspace } from './api/types'
 
 export interface APISIXSidecarConfig {
@@ -658,12 +658,10 @@ export async function getAuthConfig() {
   return request<AuthConfig>('/api/v1/auth/config')
 }
 
-export async function resolveSessionFromToken(token: string) {
-  return request<AuthResponse>('/api/v1/auth/me', {
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-  })
+// Trades the one-time code single sign-on sends the browser back with for a
+// session. The server answers with the session's cookies.
+export async function exchangeSsoCode(code: string) {
+  return request<AuthResponse>(`/api/v1/auth/oidc/exchange?code=${encodeURIComponent(code)}`)
 }
 
 export async function forgotPassword(email: string) {
@@ -680,11 +678,18 @@ export async function resetPassword(token: string, password: string) {
   })
 }
 
+// The server answers a change with the new session's cookies. What the page
+// remembers of it comes from asking who is signed in now.
 export async function changePassword(currentPassword: string, newPassword: string) {
-  return request<AuthResponse>('/api/v1/auth/change-password', {
+  await request<AuthResponse>('/api/v1/auth/change-password', {
     method: 'POST',
     body: JSON.stringify({ currentPassword, newPassword }),
   })
+}
+
+/** The session the browser's cookie stands for. */
+export async function currentSession() {
+  return request<AuthResponse>('/api/v1/auth/me')
 }
 
 export async function getPlatformSettings() {
