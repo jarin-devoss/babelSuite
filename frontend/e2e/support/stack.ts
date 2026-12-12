@@ -9,6 +9,22 @@ const FLAG = join(AUTH_DIR, 'restart.flag')
 const PID_FILE = join(AUTH_DIR, 'server.pid')
 const BIN = resolve(here, '..', '.stack', process.platform === 'win32' ? 'babelsuite-server.exe' : 'babelsuite-server')
 
+/** Waits until the server answers at all: a standby does, and is never ready. */
+async function alive(url: string, timeoutMs: number): Promise<void> {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    try {
+      if ((await fetch(`${url}/healthz`)).ok) {
+        return
+      }
+    } catch {
+      // not up yet
+    }
+    await new Promise((r) => setTimeout(r, 500))
+  }
+  throw new Error(`${url} did not answer within ${timeoutMs} ms`)
+}
+
 async function ready(url: string, timeoutMs: number): Promise<void> {
   const deadline = Date.now() + timeoutMs
   while (Date.now() < deadline) {
@@ -43,7 +59,10 @@ export async function restartControlPlane(): Promise<void> {
   await ready(session.apiUrl, 90_000)
 }
 
-/** Starts a second control plane on another port against the same database. */
+/**
+ * Starts a second control plane on another port against the same database. It
+ * does not get the lease while the first runs, so it stands by.
+ */
 export async function startSecondControlPlane(port = 8091): Promise<{ url: string; stop: () => void }> {
   const session = readSession()
   if (!existsSync(BIN)) {
@@ -68,6 +87,6 @@ export async function startSecondControlPlane(port = 8091): Promise<{ url: strin
     },
   })
   const url = `http://127.0.0.1:${port}`
-  await ready(url, 90_000)
+  await alive(url, 90_000)
   return { url, stop: () => void child.kill() }
 }
