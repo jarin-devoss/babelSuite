@@ -12,10 +12,9 @@ import (
 	"github.com/babelsuite/babelsuite/internal/agent"
 	"github.com/babelsuite/babelsuite/internal/apisix"
 	"github.com/containerd/errdefs"
-	"github.com/docker/docker/api/types/container"
-	"github.com/docker/docker/api/types/image"
-	"github.com/docker/docker/api/types/network"
-	"github.com/docker/docker/client"
+	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/api/types/network"
+	"github.com/moby/moby/client"
 )
 
 func mockGatewayName(executionID string) string {
@@ -44,11 +43,11 @@ func StartMockGateway(ctx context.Context, executionID string, gateway agent.Moc
 	unlock := lockSidecarStart(name)
 	defer unlock()
 
-	if info, err := cli.ContainerInspect(ctx, name); err == nil {
-		if info.State != nil && info.State.Running {
+	if inspected, err := cli.ContainerInspect(ctx, name, client.ContainerInspectOptions{}); err == nil {
+		if info := inspected.Container; info.State != nil && info.State.Running {
 			return nil
 		}
-		cli.ContainerRemove(ctx, name, container.RemoveOptions{Force: true}) //nolint:errcheck
+		cli.ContainerRemove(ctx, name, client.ContainerRemoveOptions{Force: true}) //nolint:errcheck
 	}
 
 	gatewayImage := gateway.Image
@@ -102,21 +101,21 @@ func StartMockGateway(ctx context.Context, executionID string, gateway agent.Moc
 	}
 
 	createAndStart := func() error {
-		created, err := cli.ContainerCreate(ctx, config, host, nil, nil, name)
+		created, err := cli.ContainerCreate(ctx, client.ContainerCreateOptions{Config: config, HostConfig: host, Name: name})
 		if errdefs.IsNotFound(err) {
-			pull, pullErr := cli.ImagePull(ctx, gatewayImage, image.PullOptions{})
+			pull, pullErr := cli.ImagePull(ctx, gatewayImage, client.ImagePullOptions{})
 			if pullErr != nil {
 				return fmt.Errorf("pull %s: %w", gatewayImage, pullErr)
 			}
 			io.Copy(io.Discard, pull) //nolint:errcheck
 			pull.Close()
-			created, err = cli.ContainerCreate(ctx, config, host, nil, nil, name)
+			created, err = cli.ContainerCreate(ctx, client.ContainerCreateOptions{Config: config, HostConfig: host, Name: name})
 		}
 		if err != nil {
 			return fmt.Errorf("create the mock gateway: %w", err)
 		}
-		if err := cli.ContainerStart(ctx, created.ID, container.StartOptions{}); err != nil {
-			cli.ContainerRemove(context.Background(), created.ID, container.RemoveOptions{Force: true}) //nolint:errcheck
+		if _, err := cli.ContainerStart(ctx, created.ID, client.ContainerStartOptions{}); err != nil {
+			cli.ContainerRemove(context.Background(), created.ID, client.ContainerRemoveOptions{Force: true}) //nolint:errcheck
 			return fmt.Errorf("start the mock gateway: %w", err)
 		}
 		return nil
@@ -139,16 +138,19 @@ func StartMockGateway(ctx context.Context, executionID string, gateway agent.Moc
 	}
 
 	// The default network stays its route out, to the control plane.
-	if err := cli.NetworkConnect(ctx, executionNetworkName(executionID), name, &network.EndpointSettings{
-		GwPriority: -1,
-		Aliases:    append([]string{GatewayAlias}, gateway.Aliases...),
+	if _, err := cli.NetworkConnect(ctx, executionNetworkName(executionID), client.NetworkConnectOptions{
+		Container: name,
+		EndpointConfig: &network.EndpointSettings{
+			GwPriority: -1,
+			Aliases:    append([]string{GatewayAlias}, gateway.Aliases...),
+		},
 	}); err != nil {
-		cli.ContainerRemove(context.Background(), name, container.RemoveOptions{Force: true}) //nolint:errcheck
+		cli.ContainerRemove(context.Background(), name, client.ContainerRemoveOptions{Force: true}) //nolint:errcheck
 		return fmt.Errorf("join the mock gateway to the run's network: %w", err)
 	}
 
 	if err := waitForHealthyGateway(ctx, cli, name, sidecarStartupWait); err != nil {
-		cli.ContainerRemove(context.Background(), name, container.RemoveOptions{Force: true}) //nolint:errcheck
+		cli.ContainerRemove(context.Background(), name, client.ContainerRemoveOptions{Force: true}) //nolint:errcheck
 		return err
 	}
 	return nil
@@ -157,10 +159,11 @@ func StartMockGateway(ctx context.Context, executionID string, gateway agent.Moc
 func waitForHealthyGateway(ctx context.Context, cli *client.Client, name string, within time.Duration) error {
 	deadline := time.Now().Add(within)
 	for {
-		info, err := cli.ContainerInspect(ctx, name)
+		inspected, err := cli.ContainerInspect(ctx, name, client.ContainerInspectOptions{})
 		if err != nil {
 			return fmt.Errorf("inspect the mock gateway: %w", err)
 		}
+		info := inspected.Container
 		if info.State != nil {
 			if !info.State.Running {
 				return fmt.Errorf("the mock gateway stopped during startup (code %d)%s", info.State.ExitCode, sidecarLogTail(cli, name))
