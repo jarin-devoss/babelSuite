@@ -54,7 +54,7 @@ Set `OIDC_ENABLED=true` and the variables below (all listed in [Configuration](c
 4. The backend verifies the state cookie and exchanges the authorization code for tokens using the PKCE verifier.
 5. The backend reads identity claims (`email`, `name`, and optionally `groups`) from the ID token.
 6. If the user belongs to a group listed in `OIDC_ADMIN_GROUPS`, the session is issued with admin privileges.
-7. The backend issues a local JWT and redirects the browser to `OIDC_FRONTEND_CALLBACK_URL` with the token.
+7. The backend issues a local JWT and redirects the browser to `OIDC_FRONTEND_CALLBACK_URL` with a one-time `code`. The page trades the code at `GET /api/v1/auth/oidc/exchange`, and the answer sets the session cookie.
 
 ### Example Configuration
 
@@ -86,7 +86,7 @@ OIDC_ADMIN_GROUPS=platform-admins,devops
 | `OIDC_CLIENT_ID` | — | Client ID registered with the provider |
 | `OIDC_CLIENT_SECRET` | — | Client secret registered with the provider |
 | `OIDC_REDIRECT_URL` | — | Backend callback URL — must match the provider |
-| `OIDC_FRONTEND_CALLBACK_URL` | — | Frontend route that receives the token after login |
+| `OIDC_FRONTEND_CALLBACK_URL` | — | Frontend route that receives the one-time sign-in code after login |
 | `OIDC_SCOPES` | `openid,profile,email,groups` | Comma-separated scopes to request |
 | `OIDC_PKCE_ENABLED` | `true` | Use PKCE (recommended) |
 | `OIDC_EMAIL_CLAIM` | `email` | Token claim for the user's email |
@@ -102,13 +102,16 @@ OIDC_ADMIN_GROUPS=platform-admins,devops
 
 ## Session Model
 
-After successful login (either mode), the backend issues a signed JWT. All subsequent requests present this token in the `Authorization: Bearer` header.
+After successful login (either mode), the backend issues a signed JWT, and a session has two forms:
+
+- **A browser** keeps it in an `HttpOnly`, `SameSite=Strict` cookie (`babelsuite_session`), so no script on the page can read it. The web app asks for this form with the `X-BabelSuite-Session: cookie` header, and the answer then leaves the token out of its body. A write made this way also carries the CSRF token (see [Operations](operations.md)). The refresh token is a second cookie, sent only to `/api/v1/auth/refresh`. `POST /api/v1/auth/sign-out` revokes the session and clears both cookies.
+- **Everything else** (the command line, the MCP client, a script) gets the token in the body of the sign-in answer and presents it in the `Authorization: Bearer` header. The cookie is set for those clients too, and they can ignore it.
 
 Protected route middleware:
 
 - Verifies the JWT signature and expiry
 - Populates request context with the caller's identity and role
-- Accepts the token as a query parameter (`?token=...`) for SSE streaming endpoints, where headers cannot be set by the browser
+- Takes the token from the `Authorization` header, then the session cookie. SSE streaming endpoints also accept a `?token=...` query parameter for clients that can set neither
 
 ---
 
@@ -134,7 +137,7 @@ Protected route middleware:
 | `/sign-in` | Login page — shows local form and/or SSO button based on config |
 | `/sign-up` | Registration page (visible when `AUTH_SIGNUP_ENABLED=true`) |
 | `/change-password` | Change your password. A session that still has a generated one is sent here |
-| `/auth/callback` | Receives the token from the OIDC backend redirect |
+| `/auth/callback` | Receives the one-time code from the OIDC backend redirect and trades it for a session |
 
 ---
 
