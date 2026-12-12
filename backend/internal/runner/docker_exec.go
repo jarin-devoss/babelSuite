@@ -431,7 +431,7 @@ func runInDocker(ctx context.Context, step StepSpec, emit func(logstream.Line)) 
 		}
 	}
 
-	env := make([]string, 0, len(step.Env)+3)
+	env := make([]string, 0, len(step.Env))
 	for k, v := range step.Env {
 		env = append(env, k+"="+v)
 	}

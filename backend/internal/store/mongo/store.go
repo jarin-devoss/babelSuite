@@ -119,12 +119,18 @@ func (s *Store) GetUserByID(ctx context.Context, id string) (*domain.User, error
 	return &user, wrap(err)
 }
 
+type emailFilter struct {
+	Email string `bson:"email"`
+}
+
 func (s *Store) GetUserByEmail(ctx context.Context, email string) (*domain.User, error) {
 	if _, err := mail.ParseAddress(email); err != nil {
 		return nil, store.ErrNotFound
 	}
 	var user domain.User
-	err := s.users.FindOne(ctx, bson.M{"email": email}).Decode(&user)
+	// A struct filter: the value is a string field, so it can only be compared,
+	// never read as a query operator.
+	err := s.users.FindOne(ctx, emailFilter{Email: email}).Decode(&user)
 	return &user, wrap(err)
 }
 

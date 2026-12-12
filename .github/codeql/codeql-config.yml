@@ -1,0 +1,6 @@
+# Alerts are about the product. The tests, examples and docs are not shipped.
+paths-ignore:
+  - docs
+  - examples
+  - e2e
+  - frontend/e2e

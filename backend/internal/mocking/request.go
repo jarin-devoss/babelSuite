@@ -238,11 +238,12 @@ func splitPath(path string) []string {
 }
 
 func parseStatusCode(value string, fallback int) int {
-	status, err := strconv.Atoi(strings.TrimSpace(value))
-	if err != nil || status <= 0 {
+	// 16 bits hold every HTTP and gRPC status, so a later conversion cannot wrap.
+	status, err := strconv.ParseUint(strings.TrimSpace(value), 10, 16)
+	if err != nil || status == 0 {
 		return fallback
 	}
-	return status
+	return int(status)
 }
 
 func inferredMediaType(body string) string {

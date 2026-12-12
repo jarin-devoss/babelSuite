@@ -937,7 +937,8 @@ func (h *Handler) forgotPassword(w http.ResponseWriter, r *http.Request) {
 
 	frontendURL := strings.TrimRight(h.config.FrontendURL, "/")
 	resetLink := fmt.Sprintf("%s/reset-password?token=%s", frontendURL, raw)
-	go sendPasswordResetEmail(smtp, req.Email, resetLink)
+	// The address on the account, not the one typed into the form.
+	go sendPasswordResetEmail(smtp, user.Email, resetLink)
 
 	writeJSON(w, http.StatusOK, ok)
 }
