@@ -22,9 +22,6 @@ concurrency:
 permissions:
   contents: read
 
-env:
-  GO_VERSION: "stable"
-
 jobs:
   tidy:
     name: Verify go.mod
@@ -33,7 +30,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: ${{ env.GO_VERSION }}
+          go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
       - name: Check go.mod tidy
         working-directory: backend
@@ -68,7 +65,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: ${{ env.GO_VERSION }}
+          go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
       - name: govulncheck
         working-directory: backend
@@ -81,7 +78,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: ${{ env.GO_VERSION }}
+          go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
       - name: Build all binaries
         working-directory: backend
@@ -94,7 +91,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: ${{ env.GO_VERSION }}
+          go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
       - name: Docker version
         run: docker version
@@ -118,7 +115,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: ${{ env.GO_VERSION }}
+          go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
       # The traffic cannon and the security scanner run inside a real APISIX
       # sidecar. These tests start one; the Kafka and schema-registry plugin
