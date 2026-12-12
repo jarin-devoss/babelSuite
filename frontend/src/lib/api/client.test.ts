@@ -88,6 +88,20 @@ describe('session management', () => {
     expect(getSession()?.token).toBeUndefined()
   })
 
+  it('keeps the limits a session carries, and only them', () => {
+    saveSession({ ...fakeSession, passwordChangeRequired: true })
+    expect(getSession()?.passwordChangeRequired).toBe(true)
+    expect(getSession()?.weakAdminPassword).toBeUndefined()
+
+    saveSession({ ...fakeSession, weakAdminPassword: true })
+    expect(getSession()?.weakAdminPassword).toBe(true)
+    expect(getSession()?.passwordChangeRequired).toBeUndefined()
+
+    saveSession(fakeSession)
+    expect(getSession()?.passwordChangeRequired).toBeUndefined()
+    expect(getSession()?.weakAdminPassword).toBeUndefined()
+  })
+
   it('drops a session an older version kept with its token', () => {
     window.localStorage.setItem('babelsuite.session', JSON.stringify(fakeSession))
 

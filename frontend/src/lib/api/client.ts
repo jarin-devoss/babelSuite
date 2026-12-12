@@ -18,6 +18,16 @@ const API_BASE = (import.meta.env.VITE_API_URL ?? 'http://localhost:8090').repla
 const SESSION_KEY = 'babelsuite.session'
 export const SESSION_CHANGED_EVENT = 'babelsuite:session-changed'
 const GET_CACHE_TTL_MS = 5000
+const CHANGE_REQUIRED = 'change-required'
+const WEAK_ADMIN = 'weak-admin'
+
+/** What the page keeps of a session between visits: who it is, and what it may not do yet. */
+interface StoredSession {
+  user: AuthResponse['user']
+  workspace: AuthResponse['workspace']
+  expiresAt: string
+  restrictions?: string[]
+}
 
 const inflightGetRequests = new Map<string, Promise<unknown>>()
 const cachedGetResponses = new Map<string, { expiresAt: number; value: unknown }>()
@@ -56,14 +66,21 @@ export function getSession(): AuthResponse | null {
   }
 
   try {
-    const stored = JSON.parse(raw) as AuthResponse & { token?: unknown }
+    const stored = JSON.parse(raw) as StoredSession & { token?: unknown }
     // A session kept by an older version held its token here. That token is not
     // sent any more, so the session is over: drop it, and the token with it.
-    if (stored.token !== undefined) {
+    if (stored.token !== undefined || !stored.user) {
       window.localStorage.removeItem(SESSION_KEY)
       return null
     }
-    return stored
+    const restrictions = stored.restrictions ?? []
+    return {
+      user: stored.user,
+      workspace: stored.workspace,
+      expiresAt: stored.expiresAt,
+      passwordChangeRequired: restrictions.includes(CHANGE_REQUIRED) || undefined,
+      weakAdminPassword: restrictions.includes(WEAK_ADMIN) || undefined,
+    }
   } catch {
     window.localStorage.removeItem(SESSION_KEY)
     return null
@@ -72,12 +89,15 @@ export function getSession(): AuthResponse | null {
 
 export function saveSession(session: AuthResponse) {
   clearRequestCache()
-  const remembered: AuthResponse = {
+  // The two limits a session can carry are flags, kept as a list of names.
+  const restrictions: string[] = []
+  if (session.passwordChangeRequired) restrictions.push(CHANGE_REQUIRED)
+  if (session.weakAdminPassword) restrictions.push(WEAK_ADMIN)
+  const remembered: StoredSession = {
     user: session.user,
     workspace: session.workspace,
     expiresAt: session.expiresAt,
-    passwordChangeRequired: session.passwordChangeRequired,
-    weakAdminPassword: session.weakAdminPassword,
+    restrictions,
   }
   window.localStorage.setItem(SESSION_KEY, JSON.stringify(remembered))
   window.dispatchEvent(new Event(SESSION_CHANGED_EVENT))
