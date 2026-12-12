@@ -24,6 +24,10 @@ jobs:
   lint:
     name: Lint
     runs-on: ubuntu-latest
+    # The action comments its results on the pull request, which needs this.
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
       - uses: bufbuild/buf-action@v1
@@ -32,4 +36,7 @@ jobs:
           lint: true
           format: true
           breaking: true
+          # Dependabot pull requests get a read-only token whatever the job asks for,
+          # so the comment would fail the job there; the annotations still show the findings.
+          pr_comment: ${{ github.actor != 'dependabot[bot]' }}
           breaking_against: "https://github.com/${{ github.repository }}.git#branch=main,subdir=proto"
