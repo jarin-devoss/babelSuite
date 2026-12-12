@@ -52,11 +52,19 @@ func readSecretReference(value string) (secret string, ok bool, err error) {
 		}
 		return secret, true, nil
 	}
-	resolved, err := secretFilePath(name)
+	directory, relative, err := secretFilePath(name)
 	if err != nil {
 		return "", true, err
 	}
-	data, err := os.ReadFile(resolved)
+	// The file is opened through a handle on the directory, which refuses any
+	// path or link that leads out of it as the file is opened. Checking first and
+	// reading after would leave a gap in which a link could be swapped.
+	root, err := os.OpenRoot(directory)
+	if err != nil {
+		return "", true, fmt.Errorf("the secrets directory cannot be opened: %w", err)
+	}
+	defer root.Close()
+	data, err := root.ReadFile(relative)
 	if err != nil {
 		return "", true, fmt.Errorf("the file %s cannot be read: %w", name, err)
 	}
@@ -64,30 +72,28 @@ func readSecretReference(value string) (secret string, ok bool, err error) {
 	return strings.TrimRight(string(data), "\r\n"), true, nil
 }
 
-// secretFilePath is the file name refers to, if it lies in the secrets
-// directory. Links are followed first, so none leads out of it. A path outside
-// is refused before the file system is asked about it.
-func secretFilePath(name string) (string, error) {
+// secretFilePath splits name into the secrets directory (with its own links
+// resolved) and the path of the file below it. A name outside the directory is
+// refused before the file system is asked about it; links below the directory
+// are dealt with when the file is opened.
+func secretFilePath(name string) (directory, relative string, err error) {
 	dir := strings.TrimSpace(os.Getenv(secretDirVariable))
 	if dir == "" {
 		dir = defaultSecretDir
 	}
 	outside := fmt.Errorf("only files under %s can be referred to, not %s", dir, name)
 	if !within(filepath.Clean(name), filepath.Clean(dir)) {
-		return "", outside
+		return "", "", outside
 	}
-	resolved, err := filepath.EvalSymlinks(name)
+	relative, err = filepath.Rel(filepath.Clean(dir), filepath.Clean(name))
 	if err != nil {
-		return "", fmt.Errorf("the file %s cannot be read: %w", name, err)
+		return "", "", outside
 	}
-	root, err := filepath.EvalSymlinks(dir)
+	directory, err = filepath.EvalSymlinks(dir)
 	if err != nil {
-		return "", errors.Join(outside, err)
+		return "", "", errors.Join(outside, err)
 	}
-	if !within(resolved, root) {
-		return "", outside
-	}
-	return resolved, nil
+	return directory, relative, nil
 }
 
 // within reports whether path lies below dir.

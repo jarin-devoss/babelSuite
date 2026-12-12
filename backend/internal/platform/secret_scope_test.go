@@ -67,3 +67,40 @@ func TestAReferenceDoesNotFollowALinkOutOfTheDirectory(t *testing.T) {
 		t.Fatalf("read through the link: %q", got)
 	}
 }
+
+// An error about a broken reference is shown to an admin and written to the log,
+// so it may name the variable or the file, and never the secret that is held
+// in the places next to it.
+func TestABrokenReferenceNeverPutsASecretInItsError(t *testing.T) {
+	const secret = "known-secret-value-4f9c"
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "key"), []byte(secret), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(dir, "folder"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("BABELSUITE_SECRET_DIR", dir)
+	t.Setenv("BABELSUITE_SECRET_HELD", secret)
+	t.Setenv("JWT_SECRET", secret)
+	slash := filepath.ToSlash
+
+	for _, reference := range []string{
+		"${env:BABELSUITE_SECRET_NOT_SET}",
+		"${env:JWT_SECRET}",
+		"${env:BABELSUITE_SECRET_DIR}",
+		"${file:" + slash(dir) + "/missing}",
+		"${file:" + slash(dir) + "/folder}",
+		"${file:" + slash(dir) + "/../key}",
+		"${file:/etc/passwd}",
+	} {
+		got, ok, err := readSecretReference(reference)
+		if !ok || err == nil {
+			t.Errorf("%s: want an error, got %q, %v", reference, got, err)
+			continue
+		}
+		if strings.Contains(err.Error(), secret) || strings.Contains(got, secret) {
+			t.Errorf("%s: the secret is in the answer: %q %v", reference, got, err)
+		}
+	}
+}
