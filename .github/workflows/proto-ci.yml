@@ -32,4 +32,7 @@ jobs:
           lint: true
           format: true
           breaking: true
+          # Dependabot pull requests get a read-only token, so the comment the action
+          # would post fails the job; the annotations still show the findings.
+          pr_comment: ${{ github.actor != 'dependabot[bot]' }}
           breaking_against: "https://github.com/${{ github.repository }}.git#branch=main,subdir=proto"

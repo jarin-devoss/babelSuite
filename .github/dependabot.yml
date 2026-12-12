@@ -1,6 +1,12 @@
 # One grouped pull request per ecosystem, once a week, so updates are reviewed
 # together instead of arriving one by one. A new release waits a week before it is
 # offered. Security updates are not held back by any of this.
+#
+# A group takes minor and patch releases only. A major release changes behaviour
+# and arrives as a pull request of its own, so one that breaks the build cannot
+# hold back the rest. Packages that must move together, or whose new release
+# needs a change in this repository, have a group of their own for the same
+# reason.
 version: 2
 updates:
   - package-ecosystem: gomod
@@ -12,8 +18,13 @@ updates:
       default-days: 7
     open-pull-requests-limit: 3
     groups:
+      # The CUE formatter changes between releases and the examples' .cue files
+      # are checked against it, so a CUE update needs those files rewritten.
+      cue:
+        patterns: ["cuelang.org/*"]
       go:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
 
   - package-ecosystem: npm
     directory: /frontend
@@ -24,8 +35,12 @@ updates:
       default-days: 7
     open-pull-requests-limit: 3
     groups:
+      # The OpenTelemetry packages pin each other's versions, so they move together.
+      opentelemetry:
+        patterns: ["@opentelemetry/*"]
       npm:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
 
   - package-ecosystem: pip
     directory: /docs
@@ -38,6 +53,7 @@ updates:
     groups:
       docs:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
 
   - package-ecosystem: github-actions
     directory: /
@@ -50,3 +66,4 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+        update-types: ["minor", "patch"]
