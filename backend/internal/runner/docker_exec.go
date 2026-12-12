@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/netip"
 	"os"
 	"path/filepath"
 	"strings"
@@ -23,13 +24,10 @@ import (
 	"github.com/babelsuite/babelsuite/internal/apisix"
 	"github.com/babelsuite/babelsuite/internal/logstream"
 	"github.com/containerd/errdefs"
-	"github.com/docker/docker/api/types/container"
-	"github.com/docker/docker/api/types/filters"
-	"github.com/docker/docker/api/types/image"
-	"github.com/docker/docker/api/types/network"
-	"github.com/docker/docker/client"
-	"github.com/docker/docker/pkg/stdcopy"
-	"github.com/docker/go-connections/nat"
+	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/api/types/network"
+	"github.com/moby/moby/client"
+	"github.com/moby/moby/api/pkg/stdcopy"
 )
 
 const (
@@ -80,7 +78,7 @@ func SetupExecutionNetwork(executionID string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	name := executionNetworkName(executionID)
-	if _, err := cli.NetworkCreate(ctx, name, network.CreateOptions{Driver: "bridge", Labels: managedLabels(executionID, nil)}); err != nil {
+	if _, err := cli.NetworkCreate(ctx, name, client.NetworkCreateOptions{Driver: "bridge", Labels: managedLabels(executionID, nil)}); err != nil {
 		// A name collision means a previous run left this network behind; the
 		// containers can still join it, so carry on.
 		if errdefs.IsConflict(err) {
@@ -108,24 +106,24 @@ func RemoveExecutionNetwork(executionID string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	containers, err := cli.ContainerList(ctx, container.ListOptions{
+	containers, err := cli.ContainerList(ctx, client.ContainerListOptions{
 		All:     true,
-		Filters: filters.NewArgs(filters.Arg("label", "babelsuite.execution="+executionID)),
+		Filters: make(client.Filters).Add("label", "babelsuite.execution="+executionID),
 	})
 	if err == nil {
-		for _, c := range containers {
-			cli.ContainerRemove(ctx, c.ID, container.RemoveOptions{Force: true}) //nolint:errcheck
+		for _, c := range containers.Items {
+			cli.ContainerRemove(ctx, c.ID, client.ContainerRemoveOptions{Force: true}) //nolint:errcheck
 		}
 	}
 
 	netName := executionNetworkName(executionID)
-	if info, err := cli.NetworkInspect(ctx, netName, network.InspectOptions{}); err == nil {
-		for containerID := range info.Containers {
-			cli.NetworkDisconnect(ctx, netName, containerID, true) //nolint:errcheck
+	if info, err := cli.NetworkInspect(ctx, netName, client.NetworkInspectOptions{}); err == nil {
+		for containerID := range info.Network.Containers {
+			cli.NetworkDisconnect(ctx, netName, client.NetworkDisconnectOptions{Container: containerID, Force: true}) //nolint:errcheck
 		}
 	}
 
-	cli.NetworkRemove(ctx, netName) //nolint:errcheck
+	cli.NetworkRemove(ctx, netName, client.NetworkRemoveOptions{}) //nolint:errcheck
 	// The files of the run's mock gateway, when this host ran one.
 	os.RemoveAll(mockGatewayDir(executionID)) //nolint:errcheck
 }
@@ -139,13 +137,13 @@ var (
 
 func sharedDockerClient() (*client.Client, bool) {
 	dockerClientOnce.Do(func() {
-		cli, err := client.NewClientWithOpts(client.FromEnv, client.WithAPIVersionNegotiation())
+		cli, err := client.New(client.FromEnv)
 		if err != nil {
 			return
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 		defer cancel()
-		if _, err := cli.Ping(ctx); err != nil {
+		if _, err := cli.Ping(ctx, client.PingOptions{}); err != nil {
 			cli.Close()
 			return
 		}
@@ -168,13 +166,13 @@ func pingDocker(ctx context.Context) bool {
 	dockerClientMu.Unlock()
 
 	if cli == nil {
-		newCli, err := client.NewClientWithOpts(client.FromEnv, client.WithAPIVersionNegotiation())
+		newCli, err := client.New(client.FromEnv)
 		if err != nil {
 			return false
 		}
 		pingCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 		defer cancel()
-		if _, err := newCli.Ping(pingCtx); err != nil {
+		if _, err := newCli.Ping(pingCtx, client.PingOptions{}); err != nil {
 			newCli.Close()
 			return false
 		}
@@ -187,7 +185,7 @@ func pingDocker(ctx context.Context) bool {
 
 	pingCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
-	_, err := cli.Ping(pingCtx)
+	_, err := cli.Ping(pingCtx, client.PingOptions{})
 	if err != nil {
 		dockerClientMu.Lock()
 		dockerAvailable = false
@@ -201,7 +199,7 @@ func pingDocker(ctx context.Context) bool {
 }
 
 func streamContainerLogs(ctx context.Context, cli *client.Client, containerID string, step StepSpec, emit func(logstream.Line)) {
-	logStream, err := cli.ContainerLogs(ctx, containerID, container.LogsOptions{
+	logStream, err := cli.ContainerLogs(ctx, containerID, client.ContainerLogsOptions{
 		ShowStdout: true,
 		ShowStderr: true,
 		Follow:     true,
@@ -530,12 +528,15 @@ func runInDocker(ctx context.Context, step StepSpec, emit func(logstream.Line)) 
 	}
 
 	if len(step.PublishPorts) > 0 {
-		cfg.ExposedPorts = nat.PortSet{}
-		hostCfg.PortBindings = nat.PortMap{}
+		cfg.ExposedPorts = network.PortSet{}
+		hostCfg.PortBindings = network.PortMap{}
 		for _, p := range step.PublishPorts {
-			port := nat.Port(p)
+			port, err := network.ParsePort(p)
+			if err != nil {
+				return fmt.Errorf("step %q: publish port %q: %w", step.Node.Name, p, err)
+			}
 			cfg.ExposedPorts[port] = struct{}{}
-			hostCfg.PortBindings[port] = []nat.PortBinding{{HostIP: "127.0.0.1", HostPort: ""}}
+			hostCfg.PortBindings[port] = []network.PortBinding{{HostIP: netip.MustParseAddr("127.0.0.1"), HostPort: ""}}
 		}
 	}
 
@@ -559,16 +560,17 @@ func runInDocker(ctx context.Context, step StepSpec, emit func(logstream.Line)) 
 		},
 	}
 
-	created, err := cli.ContainerCreate(ctx, cfg, hostCfg, netCfg, nil, containerName)
+	createOpts := client.ContainerCreateOptions{Config: cfg, HostConfig: hostCfg, NetworkingConfig: netCfg, Name: containerName}
+	created, err := cli.ContainerCreate(ctx, createOpts)
 	if errdefs.IsNotFound(err) {
 		emit(line(step, "info", fmt.Sprintf("[%s] Pulling image %s.", step.Node.Name, img)))
-		pullOut, pullErr := cli.ImagePull(ctx, img, image.PullOptions{})
+		pullOut, pullErr := cli.ImagePull(ctx, img, client.ImagePullOptions{})
 		if pullErr != nil {
 			return fmt.Errorf("image pull failed for %s: %w", img, pullErr)
 		}
 		io.Copy(io.Discard, pullOut) //nolint:errcheck
 		pullOut.Close()
-		created, err = cli.ContainerCreate(ctx, cfg, hostCfg, netCfg, nil, containerName)
+		created, err = cli.ContainerCreate(ctx, createOpts)
 	}
 	if err != nil {
 		return fmt.Errorf("container create failed: %w", err)
@@ -580,11 +582,11 @@ func runInDocker(ctx context.Context, step StepSpec, emit func(logstream.Line)) 
 		defer func() {
 			rmCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 			defer cancel()
-			cli.ContainerRemove(rmCtx, created.ID, container.RemoveOptions{Force: true})
+			cli.ContainerRemove(rmCtx, created.ID, client.ContainerRemoveOptions{Force: true})
 		}()
 	}
 
-	if err := cli.ContainerStart(ctx, created.ID, container.StartOptions{}); err != nil {
+	if _, err := cli.ContainerStart(ctx, created.ID, client.ContainerStartOptions{}); err != nil {
 		// A detached service has no removal defer, because the goroutine that
 		// owns its lifetime is only started once it is running. A failed start
 		// therefore has no owner at all, and the container is left in "created"
@@ -593,7 +595,7 @@ func runInDocker(ctx context.Context, step StepSpec, emit func(logstream.Line)) 
 		if isDetachedService(step) {
 			rmCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 			defer cancel()
-			cli.ContainerRemove(rmCtx, created.ID, container.RemoveOptions{Force: true}) //nolint:errcheck
+			cli.ContainerRemove(rmCtx, created.ID, client.ContainerRemoveOptions{Force: true}) //nolint:errcheck
 		}
 		return fmt.Errorf("container start failed: %w", err)
 	}
@@ -604,20 +606,20 @@ func runInDocker(ctx context.Context, step StepSpec, emit func(logstream.Line)) 
 	if isDetachedService(step) {
 		go streamContainerLogs(context.Background(), cli, created.ID, step, emit)
 		go func() {
-			waitCh, _ := cli.ContainerWait(context.Background(), created.ID, container.WaitConditionNotRunning)
+			wait := cli.ContainerWait(context.Background(), created.ID, client.ContainerWaitOptions{Condition: container.WaitConditionNotRunning})
 			select {
 			case <-ctx.Done():
-			case <-waitCh:
+			case <-wait.Result:
 			}
 			stopCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 			defer cancel()
-			cli.ContainerStop(stopCtx, created.ID, container.StopOptions{})
-			cli.ContainerRemove(context.Background(), created.ID, container.RemoveOptions{Force: true})
+			cli.ContainerStop(stopCtx, created.ID, client.ContainerStopOptions{})
+			cli.ContainerRemove(context.Background(), created.ID, client.ContainerRemoveOptions{Force: true})
 		}()
 		// Brief window to detect an immediate crash.
-		crashCh, _ := cli.ContainerWait(ctx, created.ID, container.WaitConditionNotRunning)
+		crash := cli.ContainerWait(ctx, created.ID, client.ContainerWaitOptions{Condition: container.WaitConditionNotRunning})
 		select {
-		case result := <-crashCh:
+		case result := <-crash.Result:
 			return fmt.Errorf("service exited immediately with code %d", result.StatusCode)
 		case <-time.After(500 * time.Millisecond):
 		}
@@ -626,7 +628,7 @@ func runInDocker(ctx context.Context, step StepSpec, emit func(logstream.Line)) 
 
 	var logWg sync.WaitGroup
 	defer logWg.Wait()
-	logStream, err := cli.ContainerLogs(ctx, created.ID, container.LogsOptions{
+	logStream, err := cli.ContainerLogs(ctx, created.ID, client.ContainerLogsOptions{
 		ShowStdout: true,
 		ShowStderr: true,
 		Follow:     true,
@@ -652,13 +654,14 @@ func runInDocker(ctx context.Context, step StepSpec, emit func(logstream.Line)) 
 		}()
 	}
 
-	waitCh, errCh := cli.ContainerWait(ctx, created.ID, container.WaitConditionNotRunning)
+	waited := cli.ContainerWait(ctx, created.ID, client.ContainerWaitOptions{Condition: container.WaitConditionNotRunning})
+	waitCh, errCh := waited.Result, waited.Error
 	var containerRunErr error
 	select {
 	case <-ctx.Done():
 		stopCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		cli.ContainerStop(stopCtx, created.ID, container.StopOptions{})
+		cli.ContainerStop(stopCtx, created.ID, client.ContainerStopOptions{})
 		return context.Canceled
 	case err := <-errCh:
 		if err != nil {
@@ -760,7 +763,8 @@ func EnsureSuiteSidecar(suiteConfig apisix.SuiteConfig, profile, sidecarImage, c
 
 	ctx2s, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	info, err := cli.ContainerInspect(ctx2s, containerName)
+	inspected, err := cli.ContainerInspect(ctx2s, containerName, client.ContainerInspectOptions{})
+	info := inspected.Container
 	if err == nil && info.State != nil && info.State.Running &&
 		info.Config != nil && info.Config.Labels[sidecarConfigHashLabel] == configHash {
 		return nil
@@ -782,9 +786,13 @@ func EnsureSuiteSidecar(suiteConfig apisix.SuiteConfig, profile, sidecarImage, c
 		return err
 	}
 
-	exposedPorts := nat.PortSet{"9080/tcp": struct{}{}}
+	exposedPorts := network.PortSet{network.MustParsePort("9080/tcp"): struct{}{}}
 	for _, endpoint := range streamEndpoints {
-		exposedPorts[nat.Port(fmt.Sprintf("%d/%s", endpoint.Port, endpoint.Transport))] = struct{}{}
+		streamPort, err := network.ParsePort(fmt.Sprintf("%d/%s", endpoint.Port, endpoint.Transport))
+		if err != nil {
+			return fmt.Errorf("the %s mock %s has no valid port: %w", endpoint.Transport, endpoint.Operation, err)
+		}
+		exposedPorts[streamPort] = struct{}{}
 	}
 
 	containerCfg := &container.Config{
@@ -848,7 +856,7 @@ func EnsureSuiteSidecar(suiteConfig apisix.SuiteConfig, profile, sidecarImage, c
 	// its name is free. When there is none, nothing is removed: a container that
 	// appears now was started by someone else a moment ago and is not ours to kill.
 	if exists {
-		cli.ContainerRemove(ctx30s, containerName, container.RemoveOptions{Force: true}) //nolint:errcheck
+		cli.ContainerRemove(ctx30s, containerName, client.ContainerRemoveOptions{Force: true}) //nolint:errcheck
 	}
 
 	createAndStart := func() (string, error) {
@@ -857,8 +865,9 @@ func EnsureSuiteSidecar(suiteConfig apisix.SuiteConfig, profile, sidecarImage, c
 			return "", fmt.Errorf("choose a host port for the sidecar: %w", err)
 		}
 		hostPort = port
-		hostCfg.PortBindings = nat.PortMap{
-			"9080/tcp": []nat.PortBinding{{HostIP: "127.0.0.1", HostPort: hostPort}},
+		loopback := netip.MustParseAddr("127.0.0.1")
+		hostCfg.PortBindings = network.PortMap{
+			network.MustParsePort("9080/tcp"): []network.PortBinding{{HostIP: loopback, HostPort: hostPort}},
 		}
 		// Each TCP and UDP mock is published on a host port chosen the same way,
 		// for the same reason.
@@ -867,7 +876,11 @@ func EnsureSuiteSidecar(suiteConfig apisix.SuiteConfig, profile, sidecarImage, c
 			if err != nil {
 				return "", fmt.Errorf("choose a host port for the %s mock %s: %w", endpoint.Transport, endpoint.Operation, err)
 			}
-			hostCfg.PortBindings[nat.Port(fmt.Sprintf("%d/%s", endpoint.Port, endpoint.Transport))] = []nat.PortBinding{{HostIP: "127.0.0.1", HostPort: streamPort}}
+			published, err := network.ParsePort(fmt.Sprintf("%d/%s", endpoint.Port, endpoint.Transport))
+			if err != nil {
+				return "", fmt.Errorf("the %s mock %s has no valid port: %w", endpoint.Transport, endpoint.Operation, err)
+			}
+			hostCfg.PortBindings[published] = []network.PortBinding{{HostIP: loopback, HostPort: streamPort}}
 		}
 		// Creating and starting get a deadline each, and a fresh one after a pull. The
 		// image is not on a computer that has never run a suite, and pulling it
@@ -876,21 +889,21 @@ func EnsureSuiteSidecar(suiteConfig apisix.SuiteConfig, profile, sidecarImage, c
 		// computer failed with "context deadline exceeded" while the image kept
 		// arriving, and the second launch worked.
 		createCtx, cancelCreate := context.WithTimeout(context.Background(), 30*time.Second)
-		created, err := cli.ContainerCreate(createCtx, containerCfg, hostCfg, nil, nil, containerName)
+		created, err := cli.ContainerCreate(createCtx, client.ContainerCreateOptions{Config: containerCfg, HostConfig: hostCfg, Name: containerName})
 		cancelCreate()
 		if errdefs.IsNotFound(err) {
 			// A pull has no short deadline, so first check, within seconds, that the
 			// Docker engine answers at all: a stuck engine would otherwise keep the
 			// launch waiting for the whole pull limit.
 			pingCtx, cancelPing := context.WithTimeout(context.Background(), 5*time.Second)
-			_, pingErr := cli.Ping(pingCtx)
+			_, pingErr := cli.Ping(pingCtx, client.PingOptions{})
 			cancelPing()
 			if pingErr != nil {
 				return "", fmt.Errorf("the Docker engine does not answer, so the gateway image %s cannot be pulled: %w", sidecarImage, pingErr)
 			}
 			slog.Info("pulling the gateway image: the first launch on a computer takes a while", "image", sidecarImage)
 			pullCtx, cancelPull := context.WithTimeout(context.Background(), sidecarPullTimeout)
-			pullOut, pullErr := cli.ImagePull(pullCtx, sidecarImage, image.PullOptions{})
+			pullOut, pullErr := cli.ImagePull(pullCtx, sidecarImage, client.ImagePullOptions{})
 			if pullErr != nil {
 				cancelPull()
 				return "", fmt.Errorf("pull apisix image: %w", pullErr)
@@ -910,7 +923,7 @@ func EnsureSuiteSidecar(suiteConfig apisix.SuiteConfig, profile, sidecarImage, c
 				return "", fmt.Errorf("pull apisix image %s: the pull ended but the image is not there: %w", sidecarImage, inspectErr)
 			}
 			createCtx, cancelCreate = context.WithTimeout(context.Background(), 30*time.Second)
-			created, err = cli.ContainerCreate(createCtx, containerCfg, hostCfg, nil, nil, containerName)
+			created, err = cli.ContainerCreate(createCtx, client.ContainerCreateOptions{Config: containerCfg, HostConfig: hostCfg, Name: containerName})
 			cancelCreate()
 		}
 		if err != nil {
@@ -918,8 +931,8 @@ func EnsureSuiteSidecar(suiteConfig apisix.SuiteConfig, profile, sidecarImage, c
 		}
 		startCtx, cancelStart := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancelStart()
-		if err := cli.ContainerStart(startCtx, created.ID, container.StartOptions{}); err != nil {
-			cli.ContainerRemove(context.Background(), created.ID, container.RemoveOptions{Force: true}) //nolint:errcheck
+		if _, err := cli.ContainerStart(startCtx, created.ID, client.ContainerStartOptions{}); err != nil {
+			cli.ContainerRemove(context.Background(), created.ID, client.ContainerRemoveOptions{Force: true}) //nolint:errcheck
 			return "", fmt.Errorf("start sidecar container: %w", err)
 		}
 		return created.ID, nil
@@ -964,9 +977,9 @@ func EnsureSuiteSidecar(suiteConfig apisix.SuiteConfig, profile, sidecarImage, c
 	created := struct{ ID string }{ID: containerID}
 
 	// Brief window to catch immediate crash (bad config, wrong image, etc.).
-	crashCh, _ := cli.ContainerWait(ctx30s, created.ID, container.WaitConditionNotRunning)
+	crash := cli.ContainerWait(ctx30s, created.ID, client.ContainerWaitOptions{Condition: container.WaitConditionNotRunning})
 	select {
-	case result := <-crashCh:
+	case result := <-crash.Result:
 		return fmt.Errorf("apisix sidecar crashed on startup (code %d)", result.StatusCode)
 	case <-time.After(1500 * time.Millisecond):
 	}
@@ -1012,12 +1025,13 @@ func isNameConflict(err error) bool {
 func runningSidecarWithHash(cli *client.Client, containerName, configHash string) string {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	info, err := cli.ContainerInspect(ctx, containerName)
+	inspected, err := cli.ContainerInspect(ctx, containerName, client.ContainerInspectOptions{})
+	info := inspected.Container
 	if err != nil || info.State == nil || !info.State.Running || info.Config == nil ||
 		info.Config.Labels[sidecarConfigHashLabel] != configHash || info.NetworkSettings == nil {
 		return ""
 	}
-	bindings := info.NetworkSettings.Ports["9080/tcp"]
+	bindings := info.NetworkSettings.Ports[network.MustParsePort("9080/tcp")]
 	if len(bindings) == 0 || bindings[0].HostPort == "" {
 		return ""
 	}
@@ -1126,8 +1140,9 @@ func waitForSidecar(cli *client.Client, containerName, base string, within time.
 		last = err
 
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-		info, inspectErr := cli.ContainerInspect(ctx, containerName)
+		inspected, inspectErr := cli.ContainerInspect(ctx, containerName, client.ContainerInspectOptions{})
 		cancel()
+		info := inspected.Container
 		if inspectErr == nil && info.State != nil && !info.State.Running {
 			return fmt.Errorf("apisix sidecar stopped during startup (code %d)%s", info.State.ExitCode, sidecarLogTail(cli, containerName))
 		}
@@ -1143,7 +1158,7 @@ func waitForSidecar(cli *client.Client, containerName, base string, within time.
 func sidecarLogTail(cli *client.Client, containerName string) string {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	reader, err := cli.ContainerLogs(ctx, containerName, container.LogsOptions{ShowStdout: true, ShowStderr: true, Tail: "15"})
+	reader, err := cli.ContainerLogs(ctx, containerName, client.ContainerLogsOptions{ShowStdout: true, ShowStderr: true, Tail: "15"})
 	if err != nil {
 		return ""
 	}
@@ -1268,11 +1283,16 @@ func SuiteSidecarHostPort(suiteID, profile, containerPort string) string {
 	containerName := SidecarContainerName(suiteID, profile)
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	info, err := cli.ContainerInspect(ctx, containerName)
+	inspected, err := cli.ContainerInspect(ctx, containerName, client.ContainerInspectOptions{})
+	info := inspected.Container
 	if err != nil || info.NetworkSettings == nil {
 		return ""
 	}
-	bindings := info.NetworkSettings.Ports[nat.Port(containerPort)]
+	port, err := network.ParsePort(containerPort)
+	if err != nil {
+		return ""
+	}
+	bindings := info.NetworkSettings.Ports[port]
 	if len(bindings) == 0 || bindings[0].HostPort == "" {
 		return ""
 	}
@@ -1292,11 +1312,16 @@ func ContainerHostPort(executionID, nodeID, containerPort string) string {
 	containerName := fmt.Sprintf("babel-%s-%s", sanitizeID(executionID), sanitizeID(nodeID))
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancel()
-	info, err := cli.ContainerInspect(ctx, containerName)
+	inspected, err := cli.ContainerInspect(ctx, containerName, client.ContainerInspectOptions{})
+	info := inspected.Container
+	if err != nil || info.NetworkSettings == nil {
+		return ""
+	}
+	port, err := network.ParsePort(containerPort)
 	if err != nil {
 		return ""
 	}
-	bindings := info.NetworkSettings.Ports[nat.Port(containerPort)]
+	bindings := info.NetworkSettings.Ports[port]
 	if len(bindings) == 0 || bindings[0].HostPort == "" {
 		return ""
 	}

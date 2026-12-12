@@ -6,9 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/docker/docker/api/types/container"
-	"github.com/docker/docker/api/types/filters"
-	"github.com/docker/docker/api/types/network"
+	"github.com/moby/moby/client"
 )
 
 // DockerInventory lists the executions this host's Docker holds, by the
@@ -20,19 +18,19 @@ func DockerInventory(ctx context.Context) ([]ExecutionInventory, error) {
 	if !ok {
 		return nil, errors.New("docker is not available on this host")
 	}
-	managed := filters.NewArgs(filters.Arg("label", labelManaged+"=true"))
+	managed := make(client.Filters).Add("label", labelManaged+"=true")
 
-	containers, err := cli.ContainerList(ctx, container.ListOptions{All: true, Filters: managed})
+	containers, err := cli.ContainerList(ctx, client.ContainerListOptions{All: true, Filters: managed})
 	if err != nil {
 		return nil, err
 	}
-	networks, err := cli.NetworkList(ctx, network.ListOptions{Filters: managed})
+	networks, err := cli.NetworkList(ctx, client.NetworkListOptions{Filters: managed})
 	if err != nil {
 		return nil, err
 	}
 
 	groups := inventoryGroups{}
-	for _, c := range containers {
+	for _, c := range containers.Items {
 		runID := c.Labels[labelRunID]
 		if runID == "" {
 			continue
@@ -45,10 +43,10 @@ func DockerInventory(ctx context.Context) ([]ExecutionInventory, error) {
 		}
 		run := groups.run(runID, c.Labels[labelSuite], c.Labels[labelProfile])
 		run.Containers = append(run.Containers, InventoryItem{
-			ID: c.ID, Name: name, Kind: "container", Image: c.Image, State: c.State, StartedAt: started,
+			ID: c.ID, Name: name, Kind: "container", Image: c.Image, State: string(c.State), StartedAt: started,
 		})
 	}
-	for _, n := range networks {
+	for _, n := range networks.Items {
 		runID := n.Labels[labelRunID]
 		if runID == "" {
 			continue
