@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"regexp"
@@ -291,7 +292,7 @@ func (h *Handler) signUp(w http.ResponseWriter, r *http.Request) {
 	}
 
 	success = true
-	writeJSON(w, http.StatusCreated, authResponse{
+	h.writeSession(w, r, http.StatusCreated, authResponse{
 		Token:            token,
 		User:             user,
 		Workspace:        workspace,
@@ -373,7 +374,7 @@ func (h *Handler) signIn(w http.ResponseWriter, r *http.Request) {
 	}
 
 	success = true
-	writeJSON(w, http.StatusOK, authResponse{
+	h.writeSession(w, r, http.StatusOK, authResponse{
 		SessionFlags:     flags,
 		Token:            token,
 		User:             user,
@@ -493,7 +494,7 @@ func (h *Handler) oidcTokenExchange(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "Could not load your workspace.")
 		return
 	}
-	writeJSON(w, http.StatusOK, authResponse{
+	h.writeSession(w, r, http.StatusOK, authResponse{
 		Token:            entry.token,
 		User:             user,
 		Workspace:        workspace,
@@ -617,7 +618,7 @@ func (h *Handler) changePassword(w http.ResponseWriter, r *http.Request) {
 		h.jwt.Revoke(bearer)
 	}
 
-	writeJSON(w, http.StatusOK, authResponse{
+	h.writeSession(w, r, http.StatusOK, authResponse{
 		Token:            token,
 		User:             user,
 		Workspace:        workspace,
@@ -628,10 +629,13 @@ func (h *Handler) changePassword(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) signOut(w http.ResponseWriter, r *http.Request) {
-	bearer := strings.TrimSpace(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))
-	if bearer != "" {
-		h.jwt.Revoke(bearer)
+	if token, present := tokenFromRequest(r, false); present {
+		h.jwt.Revoke(token)
 	}
+	if refresh := cookieValue(r, RefreshCookieName); refresh != "" {
+		h.jwt.Revoke(refresh)
+	}
+	h.clearSessionCookies(w, r)
 	writeJSON(w, http.StatusOK, map[string]string{"status": "signed out"})
 }
 
@@ -828,11 +832,15 @@ func statusToRedirect(status int) int {
 
 func (h *Handler) refreshToken(w http.ResponseWriter, r *http.Request) {
 	var req refreshRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	// A browser's refresh token is in a cookie and its request has no body.
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && !errors.Is(err, io.EOF) {
 		writeError(w, http.StatusBadRequest, "Invalid request body.")
 		return
 	}
 	req.RefreshToken = strings.TrimSpace(req.RefreshToken)
+	if req.RefreshToken == "" {
+		req.RefreshToken = cookieValue(r, RefreshCookieName)
+	}
 	if req.RefreshToken == "" {
 		writeError(w, http.StatusBadRequest, "Refresh token is required.")
 		return
@@ -885,7 +893,7 @@ func (h *Handler) refreshToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeJSON(w, http.StatusOK, authResponse{
+	h.writeSession(w, r, http.StatusOK, authResponse{
 		SessionFlags:     flags,
 		Token:            token,
 		User:             user,

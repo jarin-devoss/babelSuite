@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
 )
 
 const (
@@ -74,6 +75,7 @@ func (j *JWTService) Sign(userID, workspaceID string, isAdmin bool, groups []str
 			ExpiresAt: jwt.NewNumericDate(expiresAt),
 			IssuedAt:  jwt.NewNumericDate(time.Now().UTC()),
 			Issuer:    tokenIssuer,
+			ID:        uuid.NewString(),
 			Audience:  jwt.ClaimStrings{tokenAudience},
 		},
 	}
@@ -99,6 +101,7 @@ func (j *JWTService) SignRefresh(userID, workspaceID string, isAdmin bool, provi
 			ExpiresAt: jwt.NewNumericDate(expiresAt),
 			IssuedAt:  jwt.NewNumericDate(time.Now().UTC()),
 			Issuer:    tokenIssuer,
+			ID:        uuid.NewString(),
 			Audience:  jwt.ClaimStrings{refreshTokenAudience},
 		},
 	}

@@ -121,6 +121,12 @@ func tokenFromRequest(r *http.Request, allowQueryToken bool) (string, bool) {
 		}
 	}
 
+	// A browser's session is in a cookie. It comes after the header, so a client
+	// that sends a bearer token is judged by that token alone.
+	if token := cookieValue(r, SessionCookieName); token != "" {
+		return token, true
+	}
+
 	if !allowQueryToken {
 		return "", false
 	}
