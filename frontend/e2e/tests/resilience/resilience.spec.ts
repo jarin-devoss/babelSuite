@@ -2,7 +2,6 @@ import { execFileSync } from 'node:child_process'
 import { Api } from '../../api/client'
 import { test, expect } from '../../fixtures'
 import { restartControlPlane, startSecondControlPlane } from '../../support/stack'
-import { readSession } from '../../support/session'
 
 test.describe('Error states', () => {
   // A request the server answers with 500 must show the page's own message,
@@ -97,17 +96,26 @@ test.describe('Restarts', () => {
     }
   })
 
-  test('@docker a second control plane on the same database sees the same runs', async ({ api }) => {
-    // A second control plane lists the runs saved before it started.
+  test('@docker a second control plane on the same database stands by, and says who runs', async ({ api }) => {
+    // Two control planes on one store would each drive its runs. Only the one that
+    // holds the lease serves; the other answers that it is a standby.
     const runId = await api.launch('ui-pass')
     await api.waitForRun(runId)
 
     const second = await startSecondControlPlane()
     try {
-      const session = readSession()
-      const other = await Api.signIn(session.email, session.password, second.url)
-      expect(await other.status('GET', `/api/v1/executions/${runId}`)).toBe(200)
-      await other.dispose()
+      expect((await fetch(`${second.url}/healthz`)).status).toBe(200)
+
+      const readiness = await fetch(`${second.url}/readyz`)
+      expect(readiness.status).toBe(503)
+      const body = (await readiness.json()) as { status: string; leader?: string }
+      expect(body.status).toBe('standby')
+      expect(body.leader, 'it names the control plane that runs').toBeTruthy()
+
+      expect((await fetch(`${second.url}/api/v1/executions`)).status).toBe(503)
+
+      // The one that runs still serves the run.
+      expect((await api.run(runId)).status).toBe('Healthy')
     } finally {
       second.stop()
     }
