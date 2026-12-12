@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -29,10 +29,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1765,9 +1765,9 @@
 <h2 id="declare-what-not-how">Declare What, Not How<a class="headerlink" href="#declare-what-not-how" title="Permanent link">&para;</a></h2>
 <p>A <code>suite.star</code> file describes a topology graph, not a script. You name nodes and their dependencies:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">db</span>      <span class="o">=</span> <span class="n">pg</span><span class="p">()</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">migrate</span> <span class="o">=</span> <span class="n">task</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">file</span><span class="o">=</span><span class="s2">&quot;migrate.py&quot;</span><span class="p">,</span> <span class="n">image</span><span class="o">=</span><span class="s2">&quot;python:3.12&quot;</span><span class="p">,</span> <span class="n">after</span><span class="o">=</span><span class="p">[</span><span class="n">db</span><span class="p">])</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">api</span>     <span class="o">=</span> <span class="n">service</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">image</span><span class="o">=</span><span class="s2">&quot;payments-api:latest&quot;</span><span class="p">,</span> <span class="n">after</span><span class="o">=</span><span class="p">[</span><span class="n">db</span><span class="p">,</span> <span class="n">migrate</span><span class="p">])</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">smoke</span>   <span class="o">=</span> <span class="n">test</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">file</span><span class="o">=</span><span class="s2">&quot;smoke_test.go&quot;</span><span class="p">,</span> <span class="n">image</span><span class="o">=</span><span class="s2">&quot;golang:1.24&quot;</span><span class="p">,</span> <span class="n">after</span><span class="o">=</span><span class="p">[</span><span class="n">api</span><span class="p">])</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">migrate</span> <span class="o">=</span> <span class="n">task</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">file</span><span class="o">=</span><span class="s2">"migrate.py"</span><span class="p">,</span> <span class="n">image</span><span class="o">=</span><span class="s2">"python:3.12"</span><span class="p">,</span> <span class="n">after</span><span class="o">=</span><span class="p">[</span><span class="n">db</span><span class="p">])</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">api</span>     <span class="o">=</span> <span class="n">service</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">image</span><span class="o">=</span><span class="s2">"payments-api:latest"</span><span class="p">,</span> <span class="n">after</span><span class="o">=</span><span class="p">[</span><span class="n">db</span><span class="p">,</span> <span class="n">migrate</span><span class="p">])</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">smoke</span>   <span class="o">=</span> <span class="n">test</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">file</span><span class="o">=</span><span class="s2">"smoke_test.go"</span><span class="p">,</span> <span class="n">image</span><span class="o">=</span><span class="s2">"golang:1.24"</span><span class="p">,</span> <span class="n">after</span><span class="o">=</span><span class="p">[</span><span class="n">api</span><span class="p">])</span>
 </span></code></pre></div>
 <p>BabelSuite resolves the graph, determines the execution order, and runs each node when its dependencies are satisfied. There are no shell conditionals, no <code>sleep</code> loops, no manual port assignments. The runtime handles the rest.</p>
 <h2 id="zero-extra-containers-for-built-in-checks">Zero Extra Containers for Built-In Checks<a class="headerlink" href="#zero-extra-containers-for-built-in-checks" title="Permanent link">&para;</a></h2>
@@ -1801,8 +1801,8 @@
 <p>Every major CI, testing, and mocking tool eventually grows the same plugin problem — and it always looks the same: the file that describes what you need is separate from the step that makes it available.</p>
 <p><strong>Jenkins</strong> pipelines reference plugins that live on the controller, not in the repository. <strong>pytest</strong> plugins are declared in <code>pyproject.toml</code> but still require a separate <code>pip install</code>. <strong>WireMock</strong> extensions are JARs that have to be on the classpath before the server starts. In all three cases, the config says what you need and something else is responsible for making it available. That gap is where "works on my machine" lives.</p>
 <p>BabelSuite closes it:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">load</span><span class="p">(</span><span class="s2">&quot;@babelsuite/kafka&quot;</span><span class="p">,</span>    <span class="s2">&quot;kafka&quot;</span><span class="p">,</span> <span class="s2">&quot;create_topic&quot;</span><span class="p">)</span>
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">load</span><span class="p">(</span><span class="s2">&quot;@babelsuite/postgres&quot;</span><span class="p">,</span> <span class="s2">&quot;pg&quot;</span><span class="p">,</span>    <span class="s2">&quot;connect&quot;</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">load</span><span class="p">(</span><span class="s2">"@babelsuite/kafka"</span><span class="p">,</span>    <span class="s2">"kafka"</span><span class="p">,</span> <span class="s2">"create_topic"</span><span class="p">)</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">load</span><span class="p">(</span><span class="s2">"@babelsuite/postgres"</span><span class="p">,</span> <span class="s2">"pg"</span><span class="p">,</span>    <span class="s2">"connect"</span><span class="p">)</span>
 </span></code></pre></div>
 <p>The declaration is the installation. The workspace loader resolves the import, pulls the OCI artifact, and makes the symbols available as part of running the suite — not before it. No separate step, no per-machine state to drift.</p>
 <p>Writing a module is equally straightforward — it is Starlark code that returns topology nodes, packaged as an OCI artifact. There is no plugin SDK to implement, no host version to target, no binary to compile. If you can write a suite, you can write a module. The same simplicity that makes modules easy to use makes them easy to build.</p>
@@ -1901,10 +1901,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.instant", "navigation.tracking", "navigation.footer", "content.code.copy", "search.highlight", "search.suggest", "toc.follow"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.instant", "navigation.tracking", "navigation.footer", "content.code.copy", "search.highlight", "search.suggest", "toc.follow"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>
