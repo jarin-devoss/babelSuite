@@ -30,8 +30,13 @@ func (s *Store) Dispatch(action Action) {
 	s.mu.Lock()
 	action.apply(&s.state)
 	s.state.UpdatedAt = time.Now().UTC()
-	snapshot := buildOverview(s.state)
 	subscribers := cloneSubscribers(s.subs)
+	// The overview copies every execution, so it is only built for someone to
+	// read: a restart dispatches once per saved run, before anyone listens.
+	var snapshot Overview
+	if len(subscribers) > 0 {
+		snapshot = buildOverview(s.state)
+	}
 	s.mu.Unlock()
 
 	for _, subscriber := range subscribers {

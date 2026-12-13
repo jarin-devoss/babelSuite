@@ -83,10 +83,24 @@ func (s *Service) restorePersistedExecutions() {
 		}
 		s.saved[item.Record.ID] = markOf(state, len(s.executionLogLinesLocked(item.Record.ID)))
 	}
+	restored := append([]string(nil), s.order...)
 	s.mu.Unlock()
+
+	// Oldest first, and before any of them is ended below: the observers keep
+	// the order they first hear of runs in.
+	s.announceRestored(restored)
 
 	// A run that was unfinished when its control plane stopped is over.
 	s.interruptOrphans(time.Now())
+}
+
+// announceRestored tells the observers of saved executions. They hear of a run
+// when it changes, and loading it is not a change, so without this the Runs
+// page lists nothing after a restart.
+func (s *Service) announceRestored(executionIDs []string) {
+	for _, executionID := range executionIDs {
+		s.syncObservers(executionID)
+	}
 }
 
 func (s *Service) persistExecutionRuntime() {

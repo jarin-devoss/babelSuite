@@ -40,8 +40,8 @@ func (s *Service) restoreActiveExecutions() {
 		return
 	}
 
+	var restored []string
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	for _, item := range persisted {
 		if item.Record.ID == "" {
 			continue
@@ -69,7 +69,11 @@ func (s *Service) restoreActiveExecutions() {
 		for _, line := range item.Logs {
 			s.logs.Append(item.Record.ID, line)
 		}
+		restored = append(restored, item.Record.ID)
 	}
+	s.mu.Unlock()
+
+	s.announceRestored(restored)
 }
 
 func (s *Service) persistExecutionCache() {

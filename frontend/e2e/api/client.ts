@@ -185,6 +185,12 @@ export class Api {
     return Array.isArray(body) ? body : (body.executions ?? [])
   }
 
+  /** What the Runs page lists, which is not the same list as runs(). */
+  async overview(): Promise<RunSummary[]> {
+    const body = await this.get<{ executions?: RunSummary[] }>('/api/v1/executions/overview')
+    return body.executions ?? []
+  }
+
   /** Polls until the run reaches a terminal status; returns the record. */
   async waitForRun(id: string, timeoutMs = 180_000): Promise<RunRecord> {
     const deadline = Date.now() + timeoutMs

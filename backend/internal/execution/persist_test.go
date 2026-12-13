@@ -3,6 +3,7 @@ package execution
 import (
 	"context"
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -242,5 +243,50 @@ func TestAnEarlierWriteCannotOverwriteTheFinish(t *testing.T) {
 
 	if got := store.stored("run-1"); got != "Healthy" {
 		t.Fatalf("stored as %q after both writes landed, want Healthy", got)
+	}
+}
+
+// firstHeard records the runs an observer was told of, in the order it first
+// heard of each.
+type firstHeard struct {
+	mu     sync.Mutex
+	ids    []string
+	status map[string]string
+}
+
+func (o *firstHeard) SyncExecution(snapshot Snapshot) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if o.status == nil {
+		o.status = map[string]string{}
+	}
+	if _, known := o.status[snapshot.ID]; !known {
+		o.ids = append(o.ids, snapshot.ID)
+	}
+	o.status[snapshot.ID] = snapshot.Status
+}
+
+// The Runs page lists what the observers were told. They hear of a run when it
+// changes, and loading one is not a change, so the page was empty after every
+// restart. Oldest first, a run the restart interrupted included, because the
+// page shows the last one heard of on top.
+func TestRestoredRunsReachTheObservers(t *testing.T) {
+	observer := &firstHeard{}
+	service := NewService(suites.NewWorkspaceService(), observer)
+	t.Cleanup(service.Close)
+	older := time.Now().Add(-2 * time.Hour).UTC()
+	newer := time.Now().Add(-time.Hour).UTC()
+	service.ConfigureRuntimeStore(&recordingStore{loaded: []PersistedExecution{
+		{Record: ExecutionRecord{ID: "run-cut-off", Status: "Booting", StartedAt: newer, UpdatedAt: newer}},
+		{Record: ExecutionRecord{ID: "run-done", Status: "Healthy", StartedAt: older, UpdatedAt: older}},
+	}})
+
+	observer.mu.Lock()
+	defer observer.mu.Unlock()
+	if got := strings.Join(observer.ids, ","); got != "run-done,run-cut-off" {
+		t.Fatalf("observers heard of %q, want run-done,run-cut-off", got)
+	}
+	if got := observer.status["run-cut-off"]; got != StatusInterrupted {
+		t.Fatalf("the cut-off run was left as %q, want %q", got, StatusInterrupted)
 	}
 }
