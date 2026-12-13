@@ -253,6 +253,10 @@ type Service struct {
 	// store, so an unchanged one is not written again. Guarded by mu.
 	saved map[string]saveMark
 
+	// saveMu is held from reading an execution to writing it, so writes land in
+	// the order their snapshots were taken. Taken before mu, never under it.
+	saveMu sync.Mutex
+
 	persistMu      sync.Mutex
 	persistPending bool
 	persistTimer   *time.Timer

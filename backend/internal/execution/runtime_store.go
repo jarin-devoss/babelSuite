@@ -95,6 +95,9 @@ func (s *Service) persistExecutionRuntime() {
 }
 
 func (s *Service) persistExecutionStore() {
+	s.saveMu.Lock()
+	defer s.saveMu.Unlock()
+
 	s.mu.Lock()
 	store := s.runtimeStore
 	persisted := make([]PersistedExecution, 0, len(s.executions))
@@ -129,6 +132,9 @@ func (s *Service) persistExecutionStore() {
 
 // persistExecution writes one execution now, without waiting for the next batch.
 func (s *Service) persistExecution(executionID string) {
+	s.saveMu.Lock()
+	defer s.saveMu.Unlock()
+
 	s.mu.Lock()
 	store := s.runtimeStore
 	state := s.executions[executionID]
