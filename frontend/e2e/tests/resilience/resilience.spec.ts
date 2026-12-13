@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { Api } from '../../api/client'
 import { test, expect } from '../../fixtures'
+import { HomePage } from '../../pages/HomePage'
 import { restartControlPlane, startSecondControlPlane } from '../../support/stack'
 
 test.describe('Error states', () => {
@@ -56,9 +57,10 @@ function leftovers(runId: string): string {
 test.describe('Restarts', () => {
   test.describe.configure({ mode: 'serial', timeout: 240_000 })
 
-  test('@docker a finished run is still there after the control plane restarts', async ({ api }) => {
+  test('@smoke @docker a finished run is still there after the control plane restarts', async ({ api, page }) => {
     // A restarted control plane lost the workspace of every saved run, so each
-    // was 404 for the signed-in user and the list was empty.
+    // was 404 for the signed-in user and the list was empty. Later the Runs page,
+    // which reads a list of its own, stayed empty while this one was right.
     const runId = await api.launch('ui-pass')
     await api.waitForRun(runId)
 
@@ -68,7 +70,12 @@ test.describe('Restarts', () => {
     const record = await again.run(runId)
     expect(record.status).toBe('Healthy')
     expect((await again.runs()).map((r) => r.id)).toContain(runId)
+    expect((await again.overview()).map((r) => r.id)).toContain(runId)
     await again.dispose()
+
+    const home = new HomePage(page)
+    await home.goto()
+    await expect(home.runRow(runId)).toBeVisible()
   })
 
   test('@docker a run that was running when the control plane was killed ends Interrupted, and its leftovers are removed', async ({ api }) => {
