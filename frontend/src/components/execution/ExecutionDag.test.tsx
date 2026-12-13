@@ -219,15 +219,10 @@ describe('ExecutionDag', () => {
     })
 
     it('advertises panning only once something is off-screen', () => {
-      const wide = renderDag(wideTopology())
-      setViewport(wide.scroll, 400, 300)
-      // At the fit scale the whole graph is visible, so a grab cursor would be
-      // a lie — there is nowhere to drag to.
-      expect(wide.scroll.className).not.toContain('dag-scroll--pannable')
-
-      zoomIn(3)
-      expect(wide.scroll.className).toContain('dag-scroll--pannable')
-      wide.unmount()
+      const long = renderDag(wideTopology())
+      setViewport(long.scroll, 400, 300)
+      expect(long.scroll.className).toContain('dag-scroll--pannable')
+      long.unmount()
 
       const small = renderDag([node('db', 0), node('migrate', 1, ['db'])])
       setViewport(small.scroll, 4000, 3000)
@@ -255,6 +250,81 @@ describe('ExecutionDag', () => {
       expect(zoomPercent()).not.toEqual(fit)
       fireEvent.keyDown(window, { key: '0' })
       expect(zoomPercent()).toEqual(fit)
+    })
+  })
+
+  describe('top to bottom', () => {
+    const position = (name: string) => {
+      const node = screen.getByText(name).closest('button')!
+      return { x: parseFloat(node.style.left), y: parseFloat(node.style.top) }
+    }
+
+    it('puts each wave below the one before it, its steps side by side', () => {
+      renderDag([node('db', 0), node('cache', 0), node('api', 1, ['db', 'cache'])])
+
+      expect(position('db').y).toBe(position('cache').y)
+      expect(position('db').x).toBeLessThan(position('cache').x)
+      expect(position('api').y).toBeGreaterThan(position('db').y)
+    })
+
+    it('opens a long graph at full size, to be scrolled down', () => {
+      const { scroll } = renderDag(wideTopology())
+      setViewport(scroll, 1280, 668)
+      expect(zoomPercent()).toBe(100)
+    })
+
+    it('wraps a wave too wide for the screen, so there is nothing to scroll to sideways', () => {
+      const { scroll } = renderDag(Array.from({ length: 12 }, (_, i) => node(`check-${i}`, 0)))
+      setViewport(scroll, 1280, 668)
+
+      expect(zoomPercent()).toBe(100)
+      expect(position('check-0').y).toBe(position('check-4').y)
+      expect(position('check-5').y).toBeGreaterThan(position('check-4').y)
+    })
+
+    it('keeps the steps of a suite together, with more room between suites than within one', () => {
+      const { scroll } = renderDag(['a/1', 'a/2', 'a/3', 'b/1', 'b/2', 'b/3'].map((id) => node(id, 0)))
+      setViewport(scroll, 1280, 668)
+
+      expect(position('b/1').y).toBeGreaterThan(position('a/1').y)
+      expect(position('b/3').y).toBe(position('b/1').y)
+
+      const together = renderDag([node('c/1', 0), node('c/2', 0), node('d/1', 0)])
+      expect(position('d/1').x - position('c/2').x).toBeGreaterThan(position('c/2').x - position('c/1').x)
+      together.unmount()
+    })
+
+    it('takes an arrow that crosses a row past its cards, not under them', () => {
+      renderDag([node('db', 0), node('migrate', 1, ['db']), node('report', 2, ['db', 'migrate'])])
+
+      // db and report are in line, with migrate between them.
+      const crossing = [...document.querySelectorAll('.dag-edge')]
+        .map((path) => path.getAttribute('d')!)
+        .find((d) => d.includes(' L '))!
+      const x = Number(crossing.split(' L ')[1].split(' ')[0])
+      expect(x < position('migrate').x || x > position('migrate').x + 180).toBe(true)
+    })
+
+    it('shows a mini-map only when there is more to see, and moves the view where it is pressed', () => {
+      const short = renderDag([node('db', 0)])
+      setViewport(short.scroll, 1280, 668)
+      expect(screen.queryByTestId('dag-minimap')).not.toBeInTheDocument()
+      short.unmount()
+
+      const { scroll } = renderDag(wideTopology())
+      setViewport(scroll, 1280, 668)
+      const map = screen.getByTestId('dag-minimap')
+
+      fireEvent.pointerDown(map, { button: 0, pointerId: 1, clientX: 5, clientY: 150 })
+      const pressed = scroll.scrollTop
+      expect(pressed).toBeGreaterThan(0)
+      fireEvent.pointerMove(map, { pointerId: 1, clientX: 5, clientY: 170 })
+      expect(scroll.scrollTop).toBeGreaterThan(pressed)
+
+      fireEvent.pointerUp(map, { pointerId: 1 })
+      const released = scroll.scrollTop
+      fireEvent.pointerMove(map, { pointerId: 1, clientX: 5, clientY: 20 })
+      expect(scroll.scrollTop).toBe(released)
     })
   })
 })

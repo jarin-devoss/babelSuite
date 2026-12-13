@@ -123,7 +123,7 @@ The live execution page subscribes to both streams so the UI updates without pol
 
 ### Topology Graph
 
-The **Graph** button draws the same dependency graph the engine executes. Clicking a node filters the logs to that step; `Ctrl`/`⌘` + scroll zooms, and dragging or the arrow keys pan a graph wider than the screen.
+The **Graph** button draws the same dependency graph the engine executes, read down the page: each wave is a row below the one it waits for. A wave too wide for the screen wraps onto further rows, with a suite's steps kept together, so there is only ever down to scroll. Clicking a node filters the logs to that step; `Ctrl`/`⌘` + scroll zooms, dragging or the arrow keys pan, and the mini-map in the corner jumps to any part of a long graph.
 
 ![The topology graph of a suite that imports others, each imported suite's nodes under its own name](images/topology-graph-composite.png)
 
