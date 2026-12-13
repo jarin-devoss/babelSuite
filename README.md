@@ -161,10 +161,11 @@ broker ────── orders_topic ┐                  │
 ```
 
 That graph is what the UI draws. Here it is for `composite-readiness`, which
-composes four other suites into about seventy nodes — click a node to filter the
-logs to that step, `Ctrl`/`⌘` + scroll to zoom, drag or use the arrow keys to pan:
+imports three other suites, 59 steps in all — click a node to filter the logs to
+that step, `Ctrl`/`⌘` + scroll to zoom, drag, use the arrow keys or the mini-map
+to move:
 
-![The topology graph of composite-readiness, around seventy nodes across four imported suites](docs/images/topology-graph-composite.png)
+![The top of the topology graph of composite-readiness, read downwards, with a mini-map of the whole graph in the corner](docs/images/topology-graph-composite.png)
 
 ---
 
