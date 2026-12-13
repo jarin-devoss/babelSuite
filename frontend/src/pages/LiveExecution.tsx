@@ -412,6 +412,7 @@ export default function LiveExecution() {
                         data-testid='exec-node'
                         data-node={node.id}
                         data-status={st ?? 'pending'}
+                        title={node.name}
                         className={`exec-node exec-node--${st}${selectedSource === node.id ? ' exec-node--selected' : ''}`}
                         onClick={() => {
                           setSelectedSource(node.id)
@@ -613,7 +614,7 @@ function LogLine({
       {isOutput && <span className='exec-log-line__badge exec-log-line__badge--stdout'>stdout</span>}
       {isUser && <span className={`exec-log-line__badge exec-log-line__badge--${line.level}`}>{line.level}</span>}
       {!isOutput && !isUser && <span className='exec-log-line__time'>{line.timestamp}</span>}
-      {showPrefix && <span className='exec-log-line__src'>[{line.source}]</span>}
+      {showPrefix && <span className='exec-log-line__src' title={line.source}>[{line.source}]</span>}
       <code className='exec-log-line__text'>{text}</code>
     </div>
   )

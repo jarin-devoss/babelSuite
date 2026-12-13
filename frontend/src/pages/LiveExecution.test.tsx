@@ -30,6 +30,16 @@ vi.mock('../hooks/useExecutionStream', () => ({
 
 vi.mock('../lib/telemetry', () => ({ recordUnhandledError: vi.fn() }))
 
+// The log draws only the lines in view, and jsdom has no view: draw them all.
+vi.mock('@tanstack/react-virtual', () => ({
+  useVirtualizer: ({ count }: { count: number }) => ({
+    getTotalSize: () => count * 24,
+    getVirtualItems: () => Array.from({ length: count }, (_, index) => ({ key: index, index, start: index * 24 })),
+    measureElement: () => {},
+    scrollToIndex: () => {},
+  }),
+}))
+
 const defaultStream = {
   execution: null,
   logs: [],
@@ -75,5 +85,34 @@ describe('LiveExecution', () => {
     })
     renderLiveExecution()
     expect(screen.getByText('Execution not found')).toBeInTheDocument()
+  })
+
+  it('gives the full step name on hover where the log and the step list cut it off', () => {
+    const name = 'payment-suite/pre-hook/legacy-ledger-db'
+    mockUseExecutionStream.mockReturnValue({
+      ...defaultStream,
+      loading: false,
+      execution: {
+        id: 'exec-1',
+        status: 'Healthy',
+        profile: 'local.yaml',
+        backend: 'Local Docker',
+        trigger: 'Manual',
+        startedAt: '2026-01-01T00:00:00Z',
+        events: [],
+        artifacts: [],
+        suite: {
+          id: 'composite',
+          title: 'Composite',
+          repository: 'localhost:5000/composite',
+          topology: [{ id: name, name, kind: 'service', level: 0, dependsOn: [] }],
+        },
+      },
+      logs: [{ source: name, text: 'ready', kind: 'system', level: 'info', timestamp: '' }],
+    })
+    renderLiveExecution()
+
+    expect(screen.getByText(`[${name}]`)).toHaveAttribute('title', name)
+    expect(screen.getByTestId('exec-node')).toHaveAttribute('title', name)
   })
 })
