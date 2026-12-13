@@ -27,6 +27,8 @@
   </a>
 </p>
 
+![Demo: the payment suite is inspected file by file in the catalog, run next to two earlier passed runs, then followed through its logs, exported reports and topology graph](docs/images/demo.gif)
+
 ---
 
 ## What It Does
