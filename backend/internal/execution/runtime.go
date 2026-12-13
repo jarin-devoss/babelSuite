@@ -551,6 +551,9 @@ func sidecarImageOf(settings *platform.PlatformSettings) (image, configMountPath
 }
 
 func (s *Service) failBootedExecution(executionID string, err error) {
+	// A finished run is stored at once, not with the next batch of writes.
+	defer s.persistExecution(executionID)
+
 	s.mu.Lock()
 	if item := s.executions[executionID]; item != nil {
 		item.record.Status = "Failed"

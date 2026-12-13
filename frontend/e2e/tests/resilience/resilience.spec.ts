@@ -30,13 +30,14 @@ test.describe('Error states', () => {
 })
 
 test.describe('Session expiry', () => {
-  test('an invalid token sends the user to sign-in and keeps the page to come back to', async ({ page }) => {
-    await page.goto('/')
-    // The token is a cookie, so a bad one is a cookie with another value.
+  test('an invalid token sends the user to sign-in and keeps the page to come back to', async ({ page, baseURL }) => {
+    // The token is a cookie, so a bad one is a cookie with another value. It is
+    // set before any page of the app is open: an open one polls, hears the token
+    // is bad and goes to sign-in on its own, to come back to the wrong page.
     await page.context().addCookies([{
       name: 'babelsuite_session',
       value: 'not-a-valid-token',
-      url: page.url(),
+      url: baseURL!,
       httpOnly: true,
       sameSite: 'Strict',
     }])
