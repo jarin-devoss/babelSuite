@@ -3,7 +3,7 @@ import { Api } from '../../api/client'
 import { test, expect } from '../../fixtures'
 import { SignInPage } from '../../pages/SignInPage'
 import { ADMIN_STATE, readSession } from '../../support/session'
-import { createUser, newUser, type NewUser } from '../../support/users'
+import { createUser, newUser, strongPassword, type NewUser } from '../../support/users'
 
 const WRONG = 'Incorrect email or password.'
 
@@ -124,6 +124,28 @@ test.describe('Sign in and out', () => {
       await page.goto('/sign-in')
       await expect(page).toHaveURL('/')
     })
+  })
+})
+
+test.describe('Change password', () => {
+  test('a signed-in user changes their password and can sign in with the new one', async ({ page, api }) => {
+    const user = newUser('change')
+    await createUser(api, user)
+    const replacement = strongPassword()
+
+    const signIn = new SignInPage(page)
+    await signIn.goto()
+    await signIn.signIn(user.email, user.password)
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+
+    await page.goto('/change-password')
+    await page.locator('input[autocomplete="current-password"]').fill(user.password)
+    await page.locator('input[autocomplete="new-password"]').fill(replacement)
+    await page.getByRole('button', { name: 'Change Password' }).click()
+    await expect(page).toHaveURL('/')
+
+    const again = await Api.signIn(user.email, replacement)
+    await again.dispose()
   })
 })
 
