@@ -2,6 +2,7 @@ package execution
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"testing"
 	"time"
@@ -83,5 +84,163 @@ func TestRestoredRunsAreNotWrittenAgain(t *testing.T) {
 
 	if ids := store.savedIDs(); len(ids) != 0 {
 		t.Fatalf("saved %v again, want nothing", ids)
+	}
+}
+
+// statusStore keeps the status each run was last written with. A write can be
+// held, to stand for a database that is slow to take it.
+type statusStore struct {
+	mu      sync.Mutex
+	status  map[string]string
+	hold    chan struct{} // when set, the next write waits for it
+	holding chan struct{} // closed once that write is waiting
+	onSave  func(status string)
+}
+
+func (s *statusStore) LoadExecutionRuntime(context.Context) ([]PersistedExecution, error) {
+	return nil, nil
+}
+
+func (s *statusStore) SaveExecutionRuntime(_ context.Context, executions []PersistedExecution) error {
+	s.mu.Lock()
+	hold := s.hold
+	s.hold = nil
+	s.mu.Unlock()
+	if hold != nil {
+		close(s.holding)
+		<-hold
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.status == nil {
+		s.status = map[string]string{}
+	}
+	for _, item := range executions {
+		s.status[item.Record.ID] = item.Record.Status
+		if s.onSave != nil {
+			s.onSave(item.Record.Status)
+		}
+	}
+	return nil
+}
+
+func (s *statusStore) stored(id string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.status[id]
+}
+
+// oneStepRun puts a run with a single unfinished step into the service.
+func oneStepRun(t *testing.T, service *Service, id string) {
+	t.Helper()
+	service.mu.Lock()
+	defer service.mu.Unlock()
+	service.executions[id] = &executionState{
+		record: ExecutionRecord{
+			ID:        id,
+			Status:    "Booting",
+			StartedAt: time.Now().UTC(),
+			Suite:     ExecutionSuite{ID: "payment-suite"},
+		},
+		total: 1,
+	}
+	service.order = append(service.order, id)
+	service.logs.Open(id)
+}
+
+// A control plane killed right after a run finished came back to it as running,
+// and ended it as interrupted: the finish waited for the next batch of writes.
+// It is in the store before anyone is told of it.
+func TestAFinishedRunIsStoredBeforeItIsAnnounced(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		end  func(service *Service, id string)
+		want string
+	}{
+		{"healthy", func(s *Service, id string) { s.markNodeHealthy(id, "smoke", "passed") }, "Healthy"},
+		{"failed", func(s *Service, id string) { s.markNodeFailed(id, "smoke", "broke", true) }, "Failed"},
+		{"boot failure", func(s *Service, id string) { s.failBootedExecution(id, errors.New("no network")) }, "Failed"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			service := NewService(suites.NewWorkspaceService(), nil)
+			t.Cleanup(service.Close)
+			store := &statusStore{}
+			service.ConfigureRuntimeStore(store)
+			oneStepRun(t, service, "run-1")
+
+			tc.end(service, "run-1")
+
+			if got := store.stored("run-1"); got != tc.want {
+				t.Fatalf("stored as %q when the finish returned, want %q", got, tc.want)
+			}
+		})
+	}
+
+	t.Run("before the page hears of it", func(t *testing.T) {
+		service := NewService(suites.NewWorkspaceService(), nil)
+		t.Cleanup(service.Close)
+		events := make(chan StreamEvent, 8)
+		toldFirst := false
+		store := &statusStore{onSave: func(status string) {
+			if status == "Healthy" && len(events) > 0 {
+				toldFirst = true
+			}
+		}}
+		service.ConfigureRuntimeStore(store)
+		oneStepRun(t, service, "run-1")
+		service.mu.Lock()
+		service.subs["run-1"] = map[chan StreamEvent]struct{}{events: {}}
+		service.mu.Unlock()
+
+		service.markNodeHealthy("run-1", "smoke", "passed")
+
+		store.mu.Lock()
+		defer store.mu.Unlock()
+		if got := store.status["run-1"]; got != "Healthy" {
+			t.Fatalf("stored as %q when the finish returned, want Healthy", got)
+		}
+		if toldFirst {
+			t.Fatal("the page was told the run is Healthy before it was stored")
+		}
+		if len(events) != 1 {
+			t.Fatalf("the page was sent %d events, want 1", len(events))
+		}
+	})
+}
+
+// A write that was already on its way when the run finished, and is slow to
+// land, must not put the old status back over the final one.
+func TestAnEarlierWriteCannotOverwriteTheFinish(t *testing.T) {
+	service := NewService(suites.NewWorkspaceService(), nil)
+	t.Cleanup(service.Close)
+	release := make(chan struct{})
+	store := &statusStore{hold: release, holding: make(chan struct{})}
+	service.ConfigureRuntimeStore(store)
+	oneStepRun(t, service, "run-1")
+
+	earlier := make(chan struct{})
+	go func() {
+		defer close(earlier)
+		service.persistExecutionStore()
+	}()
+	<-store.holding
+
+	finished := make(chan struct{})
+	go func() {
+		defer close(finished)
+		service.markNodeHealthy("run-1", "smoke", "passed")
+	}()
+	// Long enough for the finish to be written, if nothing makes it wait.
+	select {
+	case <-finished:
+	case <-time.After(200 * time.Millisecond):
+	}
+	close(release)
+	<-earlier
+	<-finished
+
+	if got := store.stored("run-1"); got != "Healthy" {
+		t.Fatalf("stored as %q after both writes landed, want Healthy", got)
 	}
 }

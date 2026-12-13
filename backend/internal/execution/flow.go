@@ -297,8 +297,13 @@ func (s *Service) markNodeTerminal(executionID, nodeID, status, message, level s
 	if cancelRunning {
 		s.queue.CancelRunningGroup(executionID)
 	}
-	s.publish(streamEvent, subscribers)
 	s.appendLog(executionID, event)
+	// The run's end is in the store before anyone is told of it. A batched write
+	// lost to a crash brought a finished run back as interrupted.
+	if finished || cancelRunning {
+		s.persistExecution(executionID)
+	}
+	s.publish(streamEvent, subscribers)
 	if shouldPersist {
 		s.schedulePersist()
 		s.syncObservers(executionID)
