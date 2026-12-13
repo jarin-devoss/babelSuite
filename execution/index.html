@@ -2044,7 +2044,7 @@
 <p>The web app reads these streams with <code>fetch</code>, which sends the session cookie. A client that can send neither a header nor a cookie can pass the session token as a query parameter (<code>?token=...</code>).</p>
 </div>
 <h3 id="topology-graph">Topology Graph<a class="headerlink" href="#topology-graph" title="Permanent link">&para;</a></h3>
-<p>The <strong>Graph</strong> button draws the same dependency graph the engine executes. Clicking a node filters the logs to that step; <code>Ctrl</code>/<code>⌘</code> + scroll zooms, and dragging or the arrow keys pan a graph wider than the screen.</p>
+<p>The <strong>Graph</strong> button draws the same dependency graph the engine executes, read down the page: each wave is a row below the one it waits for. A wave too wide for the screen wraps onto further rows, with a suite's steps kept together, so there is only ever down to scroll. Clicking a node filters the logs to that step; <code>Ctrl</code>/<code>⌘</code> + scroll zooms, dragging or the arrow keys pan, and the mini-map in the corner jumps to any part of a long graph.</p>
 <p><img alt="The topology graph of a suite that imports others, each imported suite's nodes under its own name" src="../images/topology-graph-composite.png" /></p>
 <h2 id="execution-overview">Execution Overview<a class="headerlink" href="#execution-overview" title="Permanent link">&para;</a></h2>
 <p>The engine maintains a rolling in-memory overview of recent and active executions:</p>
