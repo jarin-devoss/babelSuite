@@ -18,7 +18,7 @@ import (
 
 // latencyBuckets is a coarsened histogram keyed by bucketed milliseconds.
 // Bucket granularity: exact below 100 ms, 10 ms steps to 1 s,
-// 100 ms steps to 10 s, 1 s steps above — ~320 keys max regardless of volume.
+// 100 ms steps to 10 s, 1 s steps above, each rounded to the nearest step — ~320 keys max regardless of volume.
 type latencyBuckets struct {
 	m     map[int]int
 	count int
@@ -31,16 +31,18 @@ func bucketLatencyMs(ms int) int {
 	if ms < 0 {
 		ms = 0
 	}
-	if ms < 100 {
-		return ms
+	step := 1
+	switch {
+	case ms >= 10000:
+		step = 1000
+	case ms >= 1000:
+		step = 100
+	case ms >= 100:
+		step = 10
 	}
-	if ms < 1000 {
-		return (ms / 10) * 10
-	}
-	if ms < 10000 {
-		return (ms / 100) * 100
-	}
-	return (ms / 1000) * 1000
+	// To the nearest step, not down: a 199 ms request is a 200 ms request, and
+	// rounding down would report a percentile that is always on the low side.
+	return (ms + step/2) / step * step
 }
 
 func (b *latencyBuckets) addMs(ms int) {
