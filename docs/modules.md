@@ -42,6 +42,8 @@ The workspace loader resolves the `@babelsuite/kafka` path against your configur
 | `@babelsuite/redis` | [`examples/oci-modules/redis`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-modules/redis) | Available |
 | `@babelsuite/mongodb` | [`examples/oci-modules/mongodb`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-modules/mongodb) | Available |
 | `@babelsuite/playwright` | [`examples/oci-modules/playwright`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-modules/playwright) | Available |
+| `@babelsuite/mock-model` | [`examples/oci-modules/mock-model`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-modules/mock-model) | Available (registry only) |
+| `@babelsuite/agent-harness` | [`examples/oci-modules/agent-harness`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-modules/agent-harness) | Available (registry only) |
 
 ---
 
@@ -311,6 +313,185 @@ a11y_audit(
 ```
 
 `browser_test` returns one node per browser/device combination, so downstream `after=checkout_nodes` waits for the full matrix to finish.
+
+---
+
+## Mock Model Module
+
+**Import path:** `@babelsuite/mock-model`  
+**Source:** [`examples/oci-modules/mock-model`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-modules/mock-model)
+
+A fake model server for testing AI applications, agents and the AI plugins
+without a real model or an API key. A `mock.api` answers by what a request
+says, field by field. A model's request is a whole conversation, so this
+server answers by what the *conversation* says: the last user message, the
+system prompt, whether a tool result has just come back, which turn it is. It
+speaks three APIs, chosen by the request's path, streamed or not as the
+request asks:
+
+| Path | API |
+|------|-----|
+| `/v1/chat/completions` (any path ending so, Azure's included) | OpenAI chat completions |
+| `/v1/responses` | OpenAI Responses |
+| `/v1/messages` | Anthropic Messages (`/v1/messages/count_tokens` is answered too) |
+
+It also keeps a log of every request, which `expect_model_requests` reads, so
+a suite can check what the application under test actually sent to the model.
+
+### Package layout
+
+```
+mock-model/
+  module.star    # public entrypoint — re-exports all symbols
+  model.star     # the helpers, and the checks of rules and expectations
+  _server.star   # the Python programs the steps run (private to the module)
+  module.yaml    # OCI metadata
+```
+
+### Exported symbols
+
+| Symbol | Returns | Description |
+|--------|---------|-------------|
+| `mock_model(name, rules, port, fallback, after, image)` | node | Starts the server as a `service.run` named `name` (default `mock-model`) and returns a `<name>-ready` step that waits until it answers. Put that step in `after=` of whatever calls the model. With no rule matching, the server answers HTTP 404 naming the last user message, or `fallback` as text when it is set |
+| `mock_model_url(model, api, port)` | string | The endpoint for a client: `api` is `chat` (default), `responses` or `anthropic`. `model` is the step `mock_model` returned, or its name |
+| `expect_model_requests(model, expect, name, port, after, image)` | node | A test step that reads the request log and checks each expectation. Every expectation is a case in an exported JUnit report |
+
+**Rules.** The first rule whose conditions all hold gives the reply. Every
+condition is optional; text compares ignore case, and a list of strings needs
+all of them.
+
+| Condition | Holds when |
+|-----------|------------|
+| `contains` | the last user message contains the text |
+| `anywhere` | the system prompt or any message contains it |
+| `system` | the system prompt contains it |
+| `model`, `api` | the request names this model; it came in on this API (`chat`, `responses`, `anthropic`) |
+| `after_tool` | a tool result came back since the model last spoke (`True`), or a result of the named tool |
+| `turn` | this is the model's n-th reply in the conversation (`1` = no reply yet) |
+| `tool_offered` | the request offers the named tool |
+| `stream` | the request asks for a stream (`True`) or not |
+
+`times` limits how often a rule may answer. `reply` holds `text`, or `json`
+(any value, sent as its JSON text), and `tool_calls` (each a `name` and
+`arguments`, which may be a dict). `status` with `error` answers an HTTP error
+instead, `delay_ms` waits first, and `usage` (`input`, `output`) sets the
+token counts. Without `usage`, the counts are estimated at four characters to
+a token. A misspelled key fails the suite when it loads.
+
+**Expectations** take the same conditions, plus `count` (exactly), `min`,
+`max`, `rule` (the index of the rule that answered), `unmatched = True` (no
+rule answered), and `label` (the test case's name). An expectation with no
+`count`, `min` or `max` wants at least one matching request.
+
+The server also answers `GET /_requests` (the log), `POST /_reset` (clears the
+log and the `times` counts), `GET /_rules` and `GET /health`.
+
+### Example
+
+```python
+load("@babelsuite/runtime",    "test")
+load("@babelsuite/mock-model", "mock_model", "mock_model_url", "expect_model_requests")
+
+model = mock_model(name = "llm", rules = [
+    {"contains": "refund", "turn": 1,
+     "reply": {"tool_calls": [{"name": "issue_refund", "arguments": {"order_id": 1001}}]}},
+    {"after_tool": "issue_refund", "reply": {"text": "Your refund is on its way."}},
+])
+
+app_tests = test.run(
+    name  = "support-bot-tests",
+    image = "support-bot-tests:1.4.0",
+    env   = {"OPENAI_BASE_URL": "http://llm:8080/v1"},
+    after = [model],
+)
+
+sent = expect_model_requests(model = model, after = [app_tests], expect = [
+    {"label": "the bot offered the refund tool", "tool_offered": "issue_refund"},
+    {"label": "it sent the tool result back", "after_tool": "issue_refund", "count": 1},
+    {"label": "no request went unanswered", "unmatched": True, "count": 0},
+])
+```
+
+The `skill-eval` and `llm-judge` plugins can use it the same way, with
+`model_url = mock_model_url(model, api = "anthropic")` and the matching
+`provider`. See the
+[`ai-agent-loop`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/ai-agent-loop)
+example.
+
+---
+
+## Agent Harness Module
+
+**Import path:** `@babelsuite/agent-harness`  
+**Source:** [`examples/oci-modules/agent-harness`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-modules/agent-harness)
+
+Runs a real agent harness, Claude Code or the Codex CLI, on one prompt in a
+`test.run` step, with your skills installed the way that harness discovers
+them. Then it checks the transcript. `skill-eval` tests a skill as a tool
+description and a block of instructions. This module tests it inside the
+program that will actually load it.
+
+### Package layout
+
+```
+agent-harness/
+  module.star    # public entrypoint — re-exports all symbols
+  harness.star   # claude_code, codex, and how skills are installed
+  _check.star    # the transcript check the step runs (private to the module)
+  module.yaml    # OCI metadata
+```
+
+### Exported symbols
+
+| Symbol | Returns | Description |
+|--------|---------|-------------|
+| `claude_code(name, prompt, skills, expect_skills, forbid_skills, expect_text, forbid_text, max_turns, model, base_url, api_key, allowed_tools, extra_args, timeout_s, version, image, install, env, after)` | node | Runs `claude -p` with a stream-JSON transcript. Skills go to `~/.claude/skills/<name>/SKILL.md`. `allowed_tools` defaults to `Skill`, `Read`, `Glob`, `Grep`. `base_url` sets `ANTHROPIC_BASE_URL` |
+| `codex(name, prompt, skills, ..., base_url, api_key, wire_api, sandbox, extra_args, timeout_s, version, image, install, env, after)` | node | Runs `codex exec --json`. Skills go to `~/.codex/skills/<name>/SKILL.md`. Codex does not read `OPENAI_BASE_URL`, so `base_url` becomes a model provider of its own, speaking `wire_api` (`responses` by default, or `chat`) |
+
+A skill is a dict: `name` (lowercase letters, digits and hyphens),
+`description`, `instructions` (the body of `SKILL.md`), and `files`, a dict of
+extra files the skill refers to, by path inside its folder. The step checks:
+
+- that the harness finished;
+- that every skill in `expect_skills` was loaded and none in `forbid_skills`
+  was. A skill counts as loaded when the `Skill` tool was called with its
+  name, or when a tool or command touched `skills/<name>/`;
+- that the final answer contains every `expect_text` and none of
+  `forbid_text` (case is ignored);
+- that the run took at most `max_turns` turns.
+
+Each check is a case in an exported JUnit report. The transcript is exported
+too, and the step's log names the tools used, the turns and the tokens.
+
+The key comes from the step's environment: `ANTHROPIC_API_KEY`, or
+`OPENAI_API_KEY` for Codex, set as a profile secret for the step. `api_key=`
+passes a literal, which is meant for a fake model. The harness is installed
+from npm on every run (`version`, default `latest`; pin it for repeatable
+runs). Pass a prebuilt `image` with `install = False` to skip that.
+`timeout_s` (default `600`) stops a harness that cannot reach its model, which
+otherwise retries for a long time.
+
+### Example
+
+```python
+load("@babelsuite/agent-harness", "claude_code")
+
+refund = claude_code(
+    name          = "refund-skill",
+    prompt        = "Order 1001 arrived smashed. What happens now?",
+    skills        = [{
+        "name":         "refund-policy",
+        "description":  "How refunds work: when to refund and what to tell the customer.",
+        "instructions": "Refunds reach the original card within 5 business days.",
+    }],
+    expect_skills = ["refund-policy"],
+    expect_text   = ["5 business days"],
+)
+```
+
+Pointed at a `mock-model` server with `base_url` and rules that answer the
+harness, the same step runs with no key and no real model. The `harness`
+profile of `ai-agent-loop` does that.
 
 ---
 

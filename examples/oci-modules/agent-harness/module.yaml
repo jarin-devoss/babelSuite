@@ -1,0 +1,11 @@
+babelsuite: module/v1
+id: stdlib-agent-harness
+title: '@babelsuite/agent-harness'
+repository: localhost:5000/babelsuite/agent-harness
+provider: Stdlib
+version: 1.0.0
+entrypoint: module.star
+tags: [1.0.0, latest]
+description: Runs a real agent harness — Claude Code or the Codex CLI — on a prompt in a test step, with skills installed as SKILL.md files, and checks which skills it loaded and what it answered.
+pullCommand: load("@babelsuite/agent-harness", ...)
+forkCommand: babelctl fork localhost:5000/babelsuite/agent-harness:1.0.0 ./stdlib-agent-harness

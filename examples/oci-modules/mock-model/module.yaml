@@ -1,0 +1,11 @@
+babelsuite: module/v1
+id: stdlib-mock-model
+title: '@babelsuite/mock-model'
+repository: localhost:5000/babelsuite/mock-model
+provider: Stdlib
+version: 1.0.0
+entrypoint: module.star
+tags: [1.0.0, latest]
+description: A fake model server for AI tests — answers by what the conversation says, in the OpenAI chat, OpenAI Responses and Anthropic Messages formats, streamed or not, and keeps a log of every request for a check step to read.
+pullCommand: load("@babelsuite/mock-model", ...)
+forkCommand: babelctl fork localhost:5000/babelsuite/mock-model:1.0.0 ./stdlib-mock-model
