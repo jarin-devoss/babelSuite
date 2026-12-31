@@ -1,0 +1,5 @@
+name: Harness
+description: Everything in Local, plus Claude Code run headless against the fake model with a skill installed. Installs Claude Code from npm, so it needs network access to the npm registry.
+
+env:
+  RUN_HARNESS: "true"         # suite.star adds the Claude Code step

@@ -1,0 +1,3 @@
+name: Local
+description: The fake model and the eval steps. Pulls python:3.12-alpine; no API key, no real model.
+default: true
