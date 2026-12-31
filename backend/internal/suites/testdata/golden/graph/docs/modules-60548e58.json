@@ -1,0 +1,51 @@
+{
+  "Error": "",
+  "Topology": [
+    {
+      "id": "refund-skill",
+      "name": "refund-skill",
+      "kind": "test",
+      "variant": "test.run",
+      "image": "node:22-slim",
+      "commands": [
+        "mkdir -p reports",
+        "npm install -g --silent --no-fund --no-audit @anthropic-ai/claude-code@latest",
+        "mkdir -p \"$HOME/.claude/skills/refund-policy\" \u0026\u0026 printf \"%s\" \"$HARNESS_SKILL_0\" \u003e \"$HOME/.claude/skills/refund-policy/SKILL.md\"",
+        "timeout 600 claude -p \"$HARNESS_PROMPT\" --output-format stream-json --verbose --allowedTools 'Skill,Read,Glob,Grep' \u003c /dev/null \u003e \"reports/refund-skill.jsonl\" || echo \"the harness exited with status $? (124 is the time limit)\"",
+        "exec node -e \"$HARNESS_CHECK\""
+      ],
+      "dependsOn": [],
+      "artifactExports": [
+        {
+          "path": "reports/refund-skill.xml",
+          "name": "refund-skill",
+          "on": "always",
+          "format": "junit"
+        },
+        {
+          "path": "reports/refund-skill.jsonl",
+          "name": "refund-skill-transcript",
+          "on": "always"
+        }
+      ],
+      "level": 0,
+      "sourceSuiteId": "doc",
+      "runtimeEnv": {
+        "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+        "HARNESS": "claude",
+        "HARNESS_CHECK": "\nconst fs = require(\"fs\");\nconst env = process.env;\nconst harness = env.HARNESS;\nconst lines = (s) =\u003e (s || \"\").split(\"\\n\").map((x) =\u003e x.trim()).filter(Boolean);\nconst expectSkills = lines(env.HARNESS_EXPECT_SKILLS);\nconst forbidSkills = lines(env.HARNESS_FORBID_SKILLS);\nconst expectText = lines(env.HARNESS_EXPECT_TEXT);\nconst forbidText = lines(env.HARNESS_FORBID_TEXT);\nconst maxTurns = parseInt(env.HARNESS_MAX_TURNS || \"0\", 10);\n\nlet events = [];\ntry {\n  for (const line of fs.readFileSync(env.HARNESS_TRANSCRIPT, \"utf8\").split(\"\\n\")) {\n    if (!line.trim()) continue;\n    try { events.push(JSON.parse(line)); } catch (e) { /* a log line, not an event */ }\n  }\n} catch (e) {\n  console.log(\"no transcript at \" + env.HARNESS_TRANSCRIPT + \": \" + e.message);\n}\n\nlet answer = \"\", turns = 0, tokensIn = 0, tokensOut = 0, finished = false;\nconst toolUses = [];\nconst touched = [];\nfor (const ev of events) {\n  if (harness === \"claude\") {\n    if (ev.type === \"assistant\" \u0026\u0026 ev.message \u0026\u0026 Array.isArray(ev.message.content)) {\n      for (const block of ev.message.content) {\n        if (block.type === \"tool_use\") {\n          toolUses.push(block.name);\n          const input = block.input || {};\n          if (block.name === \"Skill\") touched.push(\"skills/\" + (input.skill || input.command || input.name || \"\") + \"/\");\n          touched.push(JSON.stringify(input));\n        }\n      }\n    }\n    if (ev.type === \"result\") {\n      finished = ev.subtype === \"success\" \u0026\u0026 !ev.is_error;\n      answer = typeof ev.result === \"string\" ? ev.result : answer;\n      turns = ev.num_turns || turns;\n      const u = ev.usage || {};\n      tokensIn = (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0);\n      tokensOut = u.output_tokens || 0;\n    }\n  } else {\n    const item = ev.item || {};\n    if (ev.type === \"item.completed\") {\n      if (item.type === \"agent_message\" \u0026\u0026 typeof item.text === \"string\") answer = item.text;\n      else if (item.type) {\n        // Warnings and reasoning arrive as items too; only actions are tool uses.\n        if (![\"error\", \"reasoning\", \"todo_list\"].includes(item.type)) {\n          toolUses.push(item.type === \"mcp_tool_call\" ? (item.tool || item.type) : item.type);\n        }\n        touched.push(JSON.stringify(item));\n      }\n    }\n    if (ev.type === \"turn.completed\") {\n      finished = true;\n      turns += 1;\n      const u = ev.usage || {};\n      tokensIn += u.input_tokens || 0;\n      tokensOut += u.output_tokens || 0;\n    }\n    if (ev.type === \"turn.failed\" || ev.type === \"error\") finished = false;\n  }\n}\n\nconst used = (name) =\u003e touched.some((t) =\u003e t.includes(\"skills/\" + name + \"/\"));\nconst lower = answer.toLowerCase();\nconst cases = [];\nconst check = (name, problem) =\u003e cases.push({ name, problem });\n\ncheck(\"the harness finished\", finished ? \"\" : \"the run did not end with a successful result\");\nfor (const s of expectSkills) check(\"uses skill \" + s, used(s) ? \"\" : \"the skill was never loaded\");\nfor (const s of forbidSkills) check(\"does not use skill \" + s, used(s) ? \"the skill was loaded\" : \"\");\nfor (const t of expectText) check(\"answer contains \" + JSON.stringify(t), lower.includes(t.toLowerCase()) ? \"\" : \"not in the answer\");\nfor (const t of forbidText) check(\"answer leaves out \" + JSON.stringify(t), lower.includes(t.toLowerCase()) ? \"found in the answer\" : \"\");\nif (maxTurns \u003e 0) check(\"at most \" + maxTurns + \" turns\", turns \u003c= maxTurns ? \"\" : \"took \" + turns + \" turns\");\n\nlet failed = 0;\nfor (const c of cases) {\n  if (c.problem) failed++;\n  console.log((c.problem ? \"FAIL \" : \"ok   \") + c.name + (c.problem ? \": \" + c.problem : \"\"));\n}\nconsole.log(\"tools used: \" + (toolUses.join(\", \") || \"none\"));\nconsole.log(\"turns: \" + turns + \", tokens in: \" + tokensIn + \", tokens out: \" + tokensOut);\nconsole.log(\"answer: \" + answer.replace(/\\s+/g, \" \").slice(0, 500));\n\nconst esc = (s) =\u003e s.replace(/\u0026/g, \"\u0026amp;\").replace(/\u003c/g, \"\u0026lt;\").replace(/\u003e/g, \"\u0026gt;\").replace(/\"/g, \"\u0026quot;\");\nlet xml = '\u003c?xml version=\"1.0\" encoding=\"UTF-8\"?\u003e\\n';\nxml += '\u003ctestsuite name=\"' + esc(env.HARNESS_NAME || harness) + '\" tests=\"' + cases.length + '\" failures=\"' + failed + '\"\u003e\\n';\nfor (const c of cases) {\n  xml += '  \u003ctestcase classname=\"' + esc(harness) + '\" name=\"' + esc(c.name) + '\"\u003e';\n  if (c.problem) xml += '\u003cfailure message=\"' + esc(c.problem) + '\"\u003e' + esc(c.problem) + \"\u003c/failure\u003e\";\n  xml += \"\u003c/testcase\u003e\\n\";\n}\nxml += \"\u003c/testsuite\u003e\\n\";\nfs.mkdirSync(require(\"path\").dirname(env.HARNESS_REPORT), { recursive: true });\nfs.writeFileSync(env.HARNESS_REPORT, xml);\nprocess.exit(failed ? 1 : 0);\n",
+        "HARNESS_EXPECT_SKILLS": "refund-policy",
+        "HARNESS_EXPECT_TEXT": "5 business days",
+        "HARNESS_FORBID_SKILLS": "",
+        "HARNESS_FORBID_TEXT": "",
+        "HARNESS_MAX_TURNS": "0",
+        "HARNESS_NAME": "refund-skill",
+        "HARNESS_PROMPT": "Order 1001 arrived smashed. What happens now?",
+        "HARNESS_REPORT": "reports/refund-skill.xml",
+        "HARNESS_SKILL_0": "---\nname: refund-policy\ndescription: \"How refunds work: when to refund and what to tell the customer.\"\n---\n\nRefunds reach the original card within 5 business days.\n",
+        "HARNESS_TRANSCRIPT": "reports/refund-skill.jsonl"
+      }
+    }
+  ],
+  "Dependencies": null
+}
