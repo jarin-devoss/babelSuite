@@ -1846,6 +1846,10 @@
 <td><a href="https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/ai-skill-eval-live"><code>ai-skill-eval-live</code></a></td>
 <td>The same skill evaluation against a real model.</td>
 </tr>
+<tr>
+<td><a href="https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/ai-agent-loop"><code>ai-agent-loop</code></a></td>
+<td>An agent across a whole multi-turn task (<code>trajectory</code>), over the chat, Responses and Anthropic APIs, against the <code>@babelsuite/mock-model</code> fake model; a JSON-schema check (<code>structured</code>, <code>conforms</code>); and a check of what was sent to the model. The <code>harness.yaml</code> profile runs Claude Code itself against the same fake model with <code>@babelsuite/agent-harness</code>.</td>
+</tr>
 </tbody>
 </table>
 <h3 id="the-pattern-the-suites-share">The pattern the suites share<a class="headerlink" href="#the-pattern-the-suites-share" title="Permanent link">&para;</a></h3>
@@ -1924,6 +1928,14 @@
 <tr>
 <td><code>on_failure=</code></td>
 <td>returns-control-plane</td>
+</tr>
+<tr>
+<td>A fake model and a check of the requests it got (<code>@babelsuite/mock-model</code>)</td>
+<td>ai-agent-loop</td>
+</tr>
+<tr>
+<td>A real agent harness with skills installed (<code>@babelsuite/agent-harness</code>)</td>
+<td>ai-agent-loop (<code>harness.yaml</code>)</td>
 </tr>
 <tr>
 <td><code>browser_test(...)</code></td>
