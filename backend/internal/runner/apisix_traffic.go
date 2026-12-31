@@ -1,6 +1,7 @@
 package runner
 
 import (
+	"math"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -535,15 +536,23 @@ func applyAPISIXResult(result *apisixTrafficResult, stats *loadStats, plan []sui
 		}
 	}
 
-	for _, stage := range result.Stages {
+	for position, stage := range result.Stages {
+		// Requests are filed under the stage that is running when they finish. The
+		// last stage ends when its arrivals stop, but its requests keep finishing
+		// until the run does, so its window has to reach to the end of the run:
+		// otherwise a slow target's rate is counted over the planned seconds only.
+		finishedAt := stage.FinishedAt
+		if position == len(result.Stages)-1 && result.FinishedAt > finishedAt {
+			finishedAt = result.FinishedAt
+		}
 		current := &loadStageStats{
 			Index:         stage.Index,
 			Requests:      stage.Count,
 			Failures:      stage.Failures,
 			StartedAt:     epochSeconds(stage.StartedAt),
-			FinishedAt:    epochSeconds(stage.FinishedAt),
+			FinishedAt:    epochSeconds(finishedAt),
 			ThroughputByS: make(map[int]int),
-			lat: stageLatency(stage),
+			lat:           stageLatency(stage),
 		}
 		if stage.Index >= 0 && stage.Index < len(plan) {
 			current.Users = plan[stage.Index].Users
@@ -551,10 +560,16 @@ func applyAPISIXResult(result *apisixTrafficResult, stats *loadStats, plan []sui
 			current.Planned = plan[stage.Index].Duration
 			current.Stop = plan[stage.Index].Stop
 		}
-		// The stage's own timeline: the run's per-second counts inside its window.
-		first := int(stage.StartedAt - result.StartedAt)
-		last := int(stage.FinishedAt - result.StartedAt)
-		for second := first; second <= last; second++ {
+		// The stage's own timeline: the run's per-second counts for the seconds
+		// that lie wholly inside its window. The second a stage starts or ends in
+		// is shared with its neighbour and cannot be told apart, so neither stage
+		// claims it. A stage shorter than that takes the seconds it touches.
+		from, to := stage.StartedAt-result.StartedAt, finishedAt-result.StartedAt
+		first, end := int(math.Ceil(from-1e-6)), int(math.Floor(to+1e-6))
+		if end <= first {
+			first, end = int(math.Floor(from)), int(math.Floor(to))+1
+		}
+		for second := first; second < end; second++ {
 			if count, ok := stats.ThroughputByS[second]; ok {
 				current.ThroughputByS[second-first] = count
 			}
