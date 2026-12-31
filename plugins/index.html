@@ -1257,6 +1257,56 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="skill-eval — Does An Agent Use Its Skills Well">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#trajectory-the-whole-agent-loop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        trajectory: the whole agent loop
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#structured-answers-a-program-parses" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        structured: answers a program parses
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mcp-servers-as-the-source-of-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MCP servers as the source of tools
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fields
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
       </ul>
@@ -2239,6 +2289,56 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="skill-eval — Does An Agent Use Its Skills Well">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#trajectory-the-whole-agent-loop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        trajectory: the whole agent loop
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#structured-answers-a-program-parses" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        structured: answers a program parses
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mcp-servers-as-the-source-of-tools" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MCP servers as the source of tools
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fields" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fields
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
       </ul>
@@ -3020,13 +3120,21 @@ than silently reaching something real.</p>
 <p>Required config: <code>primary</code>, <code>shadow</code> (base URLs for <code>compare_paths</code>). Optional: <code>ignore_fields</code> (list of field paths to skip), <code>threshold</code> (how many blocking differences may remain and still pass, default <code>0</code>), <code>paths</code> (<code>compare_paths</code>), <code>samples</code> / <code>max_ratio</code> (<code>compare_latency</code>, defaults <code>10</code> / <code>1.5</code>), <code>severity</code> (default <code>critical</code>; <code>warn</code> reports differences without blocking).</p>
 <hr />
 <h3 id="llm-judge-grading-text-against-criteria"><code>llm-judge</code> — Grading Text Against Criteria<a class="headerlink" href="#llm-judge-grading-text-against-criteria" title="Permanent link">&para;</a></h3>
-<p>Sends a block of text and a list of criteria to any OpenAI-compatible
-chat-completions endpoint, and asks the model to answer each criterion <code>yes</code> or
-<code>no</code> independently. The score is the fraction answered <code>yes</code>, so a partial pass
-is visible instead of collapsing into one opaque rating, and every <code>no</code> carries
-the model's own reason into a finding.</p>
-<p>Grade either text supplied inline with <code>output</code>, or the body of a URL named by
-<code>target</code>.</p>
+<p>Sends a block of text and a list of criteria to a model, and asks it to answer
+each criterion <code>yes</code> or <code>no</code> independently. The score is the fraction answered
+<code>yes</code>, so a partial pass is visible instead of collapsing into one opaque
+rating, and every <code>no</code> carries the model's own reason into a finding.</p>
+<p>The text comes from one of three places, tried in this order:</p>
+<ul>
+<li><code>output</code>, given inline;</li>
+<li>the answer of an agent at <code>agent_url</code> to <code>prompt</code>. The agent speaks the A2A
+  protocol: the step sends <code>message/send</code>, and a task that is still running is
+  polled with <code>tasks/get</code> until it ends or <code>timeout_ms</code> passes. The step grades
+  the finished task's artifacts, not a progress message. A task that ends
+  <code>failed</code>, <code>rejected</code> or asking for more input is reported as unavailable,
+  with the agent's status message;</li>
+<li>the body of the URL named by <code>target</code>.</li>
+</ul>
 <table>
 <thead>
 <tr>
@@ -3045,33 +3153,112 @@ the model's own reason into a finding.</p>
 </tr>
 <tr>
 <td><code>consistency</code></td>
-<td>Grades the same text <code>rounds</code> times and fails if the score varies by more than <code>max_spread</code>. A judge whose verdict flips between runs cannot gate a pipeline; this measures that instability directly.</td>
+<td>Grades the same text <code>rounds</code> times and fails if the score varies by more than <code>max_spread</code>. A judge whose verdict flips between runs cannot gate a pipeline; this measures that instability directly. The text is fetched once, so an agent's one answer is graded <code>rounds</code> times.</td>
 </tr>
 <tr>
 <td><code>compare</code></td>
 <td>Grades two candidate texts (<code>output_a</code>, <code>output_b</code>) against the same criteria and fails when the <code>prefer</code>red side (default <code>a</code>, the baseline) does not score highest — so a regression in a new prompt or model shows up as a step failure.</td>
 </tr>
+<tr>
+<td><code>conforms</code></td>
+<td>Checks that the text is JSON matching <code>output_schema</code>. It calls no model, so it is cheap enough to run on every answer. With <code>criteria</code> listed as well, it also grades them.</td>
+</tr>
 </tbody>
 </table>
-<p>Required config: <code>model_url</code>, <code>criteria</code>. One of <code>output</code> or <code>target</code>. Optional:
-<code>model</code> (default <code>gpt-4o-mini</code>), <code>api_key</code>, <code>threshold</code> (default <code>1.0</code>),
-<code>timeout_ms</code> (default <code>30000</code>), <code>severity</code>, <code>structured</code> (default <code>true</code>).</p>
+<p><code>conforms</code> checks the part of JSON schema that answer formats use: <code>type</code>
+(one type or a list), <code>const</code>, <code>enum</code>, <code>required</code>, <code>properties</code>,
+<code>additionalProperties: false</code>, <code>items</code>, <code>minItems</code>/<code>maxItems</code>,
+<code>minLength</code>/<code>maxLength</code>, and <code>minimum</code>/<code>maximum</code> with their exclusive forms.
+It does not check <code>$ref</code>, <code>pattern</code> or the combinators (<code>anyOf</code>, <code>oneOf</code>,
+<code>allOf</code>). A fenced code block around the JSON is accepted. Every problem is a
+<code>judge.schema_violation</code> finding that names the path, for example
+<code>items[0].sku is required but missing</code>. Text that is not JSON gives
+<code>judge.not_json</code>.</p>
+<p>Required config: <code>criteria</code> and <code>model_url</code>, except for <code>conforms</code>, which needs
+<code>output_schema</code> and needs <code>model_url</code> only when it also grades criteria. Every
+operation but <code>compare</code> needs one of <code>output</code>, <code>agent_url</code> with <code>prompt</code>, or
+<code>target</code>. Optional:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model</code></td>
+<td>default <code>gpt-4o-mini</code></td>
+</tr>
+<tr>
+<td><code>provider</code></td>
+<td>the API <code>model_url</code> speaks: <code>openai</code> (chat completions, the default, which Ollama, vLLM and most local servers also serve), <code>openai-responses</code>, <code>anthropic</code> (the Messages API) or <code>azure</code> (chat completions with Azure's <code>api-key</code> header; put the deployment and <code>api-version</code> in <code>model_url</code>)</td>
+</tr>
+<tr>
+<td><code>api_key</code></td>
+<td>sent as the provider expects it: a Bearer token, <code>x-api-key</code>, or <code>api-key</code></td>
+</tr>
+<tr>
+<td><code>agent_api_key</code></td>
+<td>a Bearer token for the A2A agent</td>
+</tr>
+<tr>
+<td><code>token_budget</code></td>
+<td>the most tokens (prompt plus completion) the step may spend. A grade that would go over it stops with a <code>judge.over_budget</code> finding</td>
+</tr>
+<tr>
+<td><code>max_output_tokens</code></td>
+<td>the longest reply each call may produce. Anthropic requires one and gets <code>1024</code> when it is not set</td>
+</tr>
+<tr>
+<td><code>threshold</code></td>
+<td>default <code>1.0</code></td>
+</tr>
+<tr>
+<td><code>timeout_ms</code></td>
+<td>default <code>30000</code></td>
+</tr>
+<tr>
+<td><code>severity</code></td>
+<td><code>critical</code> (the default) or <code>warn</code></td>
+</tr>
+<tr>
+<td><code>structured</code></td>
+<td>default <code>true</code></td>
+</tr>
+</tbody>
+</table>
 <div class="admonition warning">
 <p class="admonition-title">Keep <code>structured</code> on unless the endpoint rejects it</p>
 <p>It asks the server to constrain decoding to a JSON object. Instructions
 alone are not enough — models wrap the answer in prose or stop mid-object,
 and the reply is then unparseable. Turn it off only for an endpoint that
-returns an error for <code>response_format</code>.</p>
+returns an error for <code>response_format</code>. The Anthropic API has no such
+field: there the instruction is in the prompt, and the reply is parsed the
+same way.</p>
 </div>
 <p>Reports <code>judge.score</code>, <code>judge.passed</code>, <code>judge.total</code>, <code>judge.threshold</code>,
-<code>judge.model</code> and <code>judge.status</code> to the step's trace span. When the model cannot
-be reached or answers unusably, the step reports a <code>judge.unavailable</code> finding
-with <code>judge.status=unavailable</code> rather than failing as a transport error, so the
-reason survives into the run and the trace — and <code>monitor</code> keeps its promise not
-to block the suite.</p>
+<code>judge.model</code>, <code>judge.provider</code>, <code>judge.source</code> (<code>output</code>, <code>agent</code> or <code>target</code>)
+and <code>judge.status</code> to the step's trace span. It also reports
+<code>judge.model_calls</code>, and, when the endpoint reports usage,
+<code>judge.tokens_prompt</code>, <code>judge.tokens_completion</code>, <code>judge.tokens_reasoning</code> and
+<code>judge.tokens_cached</code>. <code>conforms</code> reports <code>judge.json</code> and
+<code>judge.schema_problems</code>. When the model or the agent cannot be reached or
+answers unusably, the step reports a <code>judge.unavailable</code> finding with
+<code>judge.status=unavailable</code> rather than failing as a transport error. The
+reason survives into the run and the trace, and <code>monitor</code> keeps its promise
+not to block the suite.</p>
 <hr />
 <h3 id="skill-eval-does-an-agent-use-its-skills-well"><code>skill-eval</code> — Does An Agent Use Its Skills Well<a class="headerlink" href="#skill-eval-does-an-agent-use-its-skills-well" title="Permanent link">&para;</a></h3>
-<p>Sends each case's prompt to an OpenAI-compatible chat-completions endpoint, offering your skills as tools, and checks what the model does with them. Describe the skills (<code>name</code>, <code>description</code>, <code>instructions</code>, <code>parameters</code>) and the cases (<code>prompt</code>, <code>expect</code>, <code>args</code>, <code>criteria</code>, <code>sequence</code>) as lists of dicts; the <a href="https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/ai-skill-eval"><code>ai-skill-eval</code></a> example runs every operation against a mocked model.</p>
+<p>Sends each case's prompt to a model, offering your skills as tools, and checks
+what the model does with them. Describe the skills (<code>name</code>, <code>description</code>,
+<code>instructions</code>, <code>parameters</code>) and the cases as lists of dicts. A case has a
+<code>prompt</code> and, depending on the operation, <code>expect</code>, <code>args</code>, <code>criteria</code>,
+<code>sequence</code>, <code>results</code>, <code>forbid</code> and <code>schema</code>. The
+<a href="https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/ai-skill-eval"><code>ai-skill-eval</code></a>
+example runs the single-reply operations against a mocked model;
+<a href="https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/ai-agent-loop"><code>ai-agent-loop</code></a>
+runs <code>trajectory</code> and <code>structured</code> over three model APIs.</p>
 <table>
 <thead>
 <tr>
@@ -3102,11 +3289,19 @@ to block the suite.</p>
 </tr>
 <tr>
 <td><code>sequence</code></td>
-<td>it calls several skills in the expected order (<code>sequence_match</code> <code>exact</code> or <code>in_order</code>)</td>
+<td>its first reply calls several skills in the expected order (<code>sequence_match</code> <code>exact</code> or <code>in_order</code>)</td>
 </tr>
 <tr>
 <td><code>latency</code></td>
 <td>each answer arrives within <code>max_latency_ms</code></td>
+</tr>
+<tr>
+<td><code>trajectory</code></td>
+<td>the whole task, over as many turns as it takes: see below</td>
+</tr>
+<tr>
+<td><code>structured</code></td>
+<td>its answer is JSON matching a schema, with the values the case pins: see below</td>
 </tr>
 <tr>
 <td><code>monitor</code></td>
@@ -3114,7 +3309,148 @@ to block the suite.</p>
 </tr>
 </tbody>
 </table>
-<p>Required: <code>skills</code>, <code>cases</code>, <code>model_url</code>. Optional: <code>model</code> (default <code>gpt-4o-mini</code>), <code>api_key</code>, <code>system</code>, <code>threshold</code> (the fraction of cases that must pass, default <code>1.0</code>), <code>timeout_ms</code> (default <code>30000</code>), <code>severity</code>, and for <code>outcome</code> and <code>uplift</code> <code>judge_url</code>, <code>judge_model</code>, <code>judge_api_key</code> (each defaulting to its <code>model_*</code> counterpart) and <code>structured</code>.</p>
+<h4 id="trajectory-the-whole-agent-loop"><code>trajectory</code>: the whole agent loop<a class="headerlink" href="#trajectory-the-whole-agent-loop" title="Permanent link">&para;</a></h4>
+<p>Every other operation looks at one reply. Many skills only show what they do
+over several turns: the agent looks the order up, reads the result, then
+refunds it. <code>trajectory</code> runs that loop the way an agent host does. It sends
+the conversation, runs every tool the model calls, sends the results back, and
+repeats until the model answers in prose or <code>max_turns</code> (default <code>6</code>) runs out.</p>
+<p>What a call returns, in this order:</p>
+<ol>
+<li>the case's <code>results</code> entry for that tool (<code>{"lookup_order": '{"status":"delivered"}'}</code>);</li>
+<li>for a tool from <code>mcp_url</code>, the MCP server's answer;</li>
+<li>the skill's <code>instructions</code>, because calling a skill is how an agent loads it;</li>
+<li>otherwise <code>{"status":"ok"}</code>.</li>
+</ol>
+<p>Then the whole run is checked:</p>
+<table>
+<thead>
+<tr>
+<th>Finding</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>skill.wrong_sequence</code></td>
+<td>the calls across all turns do not match the case's <code>sequence</code> (<code>sequence_match</code> applies)</td>
+</tr>
+<tr>
+<td><code>skill.missed</code></td>
+<td>there is no <code>sequence</code> and the case's <code>expect</code> was never called</td>
+</tr>
+<tr>
+<td><code>skill.forbidden_call</code></td>
+<td>the model called a tool in the case's <code>forbid</code> list</td>
+</tr>
+<tr>
+<td><code>skill.schema_violation</code>, <code>skill.wrong_args</code></td>
+<td>a call's arguments break its tool's schema, or the first call of <code>expect</code> does not carry the case's <code>args</code></td>
+</tr>
+<tr>
+<td><code>skill.unknown_tool</code></td>
+<td>the model called a tool it was not offered (it gets an error back and the loop goes on)</td>
+</tr>
+<tr>
+<td><code>skill.loop_limit</code></td>
+<td>it was still calling tools after <code>max_turns</code></td>
+</tr>
+<tr>
+<td><code>skill.criterion_failed</code>, <code>skill.no_answer</code></td>
+<td>the final answer fails the case's <code>criteria</code>, as the judge grades them</td>
+</tr>
+</tbody>
+</table>
+<h4 id="structured-answers-a-program-parses"><code>structured</code>: answers a program parses<a class="headerlink" href="#structured-answers-a-program-parses" title="Permanent link">&para;</a></h4>
+<p><code>structured</code> asks for an answer in a JSON schema. The schema is the case's
+<code>schema</code>, or <code>output_schema</code> for every case. The step checks that the answer
+is JSON (<code>skill.not_json</code>), that it meets every rule of the schema
+(<code>skill.schema_violation</code>, with the same subset <code>llm-judge</code>'s <code>conforms</code>
+checks), that its top-level keys have the case's <code>args</code> values
+(<code>skill.wrong_value</code>), and, when the case lists them, its <code>criteria</code>. With
+<code>strict = True</code> the endpoint is asked to enforce the schema while decoding, as
+a <code>json_schema</code> response format. The check runs either way, because a server
+that ignores the field is what it is there to catch. A case with <code>expect</code>
+answers with that skill's instructions loaded. <code>skills</code> may be empty.</p>
+<h4 id="mcp-servers-as-the-source-of-tools">MCP servers as the source of tools<a class="headerlink" href="#mcp-servers-as-the-source-of-tools" title="Permanent link">&para;</a></h4>
+<p>With <code>mcp_url</code> set, the step connects to that MCP server over Streamable HTTP
+(<code>initialize</code>, then <code>tools/list</code>, following its pagination). The tools it
+lists are offered beside the suite's skills, by their own names, descriptions
+and input schemas. <code>trajectory</code> runs their calls on the server with
+<code>tools/call</code>, and a tool error goes back to the model as text, the way a host
+passes it on. <code>mcp_tools</code> is an allow-list: only the tools it names are
+offered, and a name the server does not list is refused. <code>mcp_api_key</code> is
+sent as a Bearer token. <code>skills</code> may be empty when the server supplies the
+tools. A tool name that is also a skill is refused. A server that cannot be
+reached gives <code>skill.unavailable</code>.</p>
+<h4 id="fields">Fields<a class="headerlink" href="#fields" title="Permanent link">&para;</a></h4>
+<p>Required: <code>skills</code> (except for <code>structured</code>), <code>cases</code>, <code>model_url</code>. Optional:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model</code></td>
+<td>default <code>gpt-4o-mini</code></td>
+</tr>
+<tr>
+<td><code>provider</code></td>
+<td><code>openai</code> (chat completions, the default), <code>openai-responses</code>, <code>anthropic</code> or <code>azure</code>, as for <code>llm-judge</code>. Skills become tools in each API's own form, and a multi-turn conversation is sent the way that API expects</td>
+</tr>
+<tr>
+<td><code>api_key</code>, <code>system</code></td>
+<td>the agent's key and an optional system prompt before every case</td>
+</tr>
+<tr>
+<td><code>judge_url</code>, <code>judge_model</code>, <code>judge_api_key</code>, <code>judge_provider</code></td>
+<td>the judge for any operation with criteria; each defaults to the agent's value</td>
+</tr>
+<tr>
+<td><code>token_budget</code></td>
+<td>the most tokens (prompt plus completion, agent plus judge) the step may spend. When it runs out the step stops with <code>skill.over_budget</code>, and the cases it did not reach count as failed. An endpoint that reports no usage cannot be held to it; the step then says so in an info finding</td>
+</tr>
+<tr>
+<td><code>max_output_tokens</code></td>
+<td>the longest reply each call may produce (Anthropic gets <code>1024</code> when it is not set)</td>
+</tr>
+<tr>
+<td><code>mcp_url</code>, <code>mcp_api_key</code>, <code>mcp_tools</code></td>
+<td>see above</td>
+</tr>
+<tr>
+<td><code>max_turns</code></td>
+<td><code>trajectory</code> only, default <code>6</code></td>
+</tr>
+<tr>
+<td><code>output_schema</code>, <code>strict</code></td>
+<td><code>structured</code> only</td>
+</tr>
+<tr>
+<td><code>threshold</code></td>
+<td>the fraction of cases that must pass, default <code>1.0</code></td>
+</tr>
+<tr>
+<td><code>timeout_ms</code></td>
+<td>per model call, default <code>30000</code> (<code>60000</code> for <code>trajectory</code>)</td>
+</tr>
+<tr>
+<td><code>severity</code>, <code>structured</code></td>
+<td>as for <code>llm-judge</code></td>
+</tr>
+</tbody>
+</table>
+<p>Besides the score and counts, every step reports <code>skill.provider</code>,
+<code>skill.model_calls</code> and, when the endpoint reports usage,
+<code>skill.tokens_prompt</code>, <code>skill.tokens_completion</code>, <code>skill.tokens_agent</code>,
+<code>skill.tokens_judge</code>, <code>skill.tokens_reasoning</code> and <code>skill.tokens_cached</code>.
+Only the agent's tokens say what a skill costs in production; the judge's are
+the cost of measuring it. <code>trajectory</code> adds <code>skill.tool_calls</code> and
+<code>skill.turns_max</code>. With MCP, the step adds <code>skill.mcp_tools</code>, the number of
+tools the server offered.</p>
 <hr />
 <h2 id="plugin-fields">Plugin Fields<a class="headerlink" href="#plugin-fields" title="Permanent link">&para;</a></h2>
 <table>
