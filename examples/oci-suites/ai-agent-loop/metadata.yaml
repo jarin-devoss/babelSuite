@@ -1,0 +1,8 @@
+babelsuite: suite/v1
+id: ai-agent-loop
+title: AI Agent Loop
+repository: localhost:5000/qa/ai-agent-loop
+owner: Platform Engineering
+version: v1.0.0
+tags: [v1.0.0, latest]
+description: Tests an agent across a whole multi-turn task, over three model APIs, against a fake model that answers by what the conversation says — then checks what was actually sent to the model. The harness profile also runs Claude Code itself against the same fake model. Needs no API key.

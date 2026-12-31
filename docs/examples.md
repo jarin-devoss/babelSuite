@@ -30,6 +30,7 @@ They are ordered from the simplest to the most composed. Two profiles are *meant
 | [`ai-skill-eval`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/ai-skill-eval) | An agent skill graded by a judge: the judge's model is a mock. |
 | [`llm-judge-live`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/llm-judge-live) | A real model as a suite step, a gating pull task, and `services.<name>.memory:`. |
 | [`ai-skill-eval-live`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/ai-skill-eval-live) | The same skill evaluation against a real model. |
+| [`ai-agent-loop`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/ai-agent-loop) | An agent across a whole multi-turn task (`trajectory`), over the chat, Responses and Anthropic APIs, against the `@babelsuite/mock-model` fake model; a JSON-schema check (`structured`, `conforms`); and a check of what was sent to the model. The `harness.yaml` profile runs Claude Code itself against the same fake model with `@babelsuite/agent-harness`. |
 
 ### The pattern the suites share
 
@@ -58,6 +59,8 @@ They are ordered from the simplest to the most composed. Two profiles are *meant
 | `.export()` of a text file | kafka-consumer-health |
 | gRPC mock (`.proto`, gRPC-Web) | returns-control-plane, fleet-control-room |
 | `on_failure=` | returns-control-plane |
+| A fake model and a check of the requests it got (`@babelsuite/mock-model`) | ai-agent-loop |
+| A real agent harness with skills installed (`@babelsuite/agent-harness`) | ai-agent-loop (`harness.yaml`) |
 | `browser_test(...)` | storefront-browser-lab |
 | `.export()` with `format="ctrf"` (a JSON test report) | fleet-control-room, identity-broker, returns-control-plane, storefront-browser-lab |
 | `traffic.baseline`, `stress`, `spike`, `soak` | payment-suite, returns-control-plane, fleet-control-room, storefront-browser-lab |
