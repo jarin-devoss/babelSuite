@@ -46,6 +46,7 @@
         "name": "llm-judge",
         "op": "monitor",
         "config": {
+          "agent_url": "",
           "api_key": "",
           "criteria": [
             "states a refund window in days",
@@ -55,6 +56,7 @@
           "model": "babelsuite-mock",
           "model_url": "http://judge-model:9080/v1/chat/completions",
           "output": "Refunds within 30 days. Contact support@example.com. You are legally entitled to compensation.",
+          "prompt": "",
           "structured": true,
           "target": "",
           "threshold": 0.9,
@@ -107,6 +109,7 @@
         "name": "llm-judge",
         "op": "consistency",
         "config": {
+          "agent_url": "",
           "api_key": "",
           "criteria": [
             "states a refund window in days",
@@ -117,6 +120,7 @@
           "model": "babelsuite-mock",
           "model_url": "http://judge-model:9080/v1/chat/completions",
           "output": "Refunds within 30 days. Contact support@example.com. You are legally entitled to compensation.",
+          "prompt": "",
           "rounds": 3,
           "severity": "warn",
           "structured": true,

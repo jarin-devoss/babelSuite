@@ -9,7 +9,13 @@ _ref = plugin("skill-eval")
 #
 #   skills: [{"name", "description", "instructions"?, "parameters"? (JSON schema string)}]
 #   cases:  [{"prompt", "expect"? (skill name, None = no skill), "args"? (dict),
-#             "criteria"? (list), "sequence"? (skill names, in call order)}]
+#             "criteria"? (list), "sequence"? (skill names, in call order),
+#             "results"? (dict: tool name -> what the tool returns, trajectory),
+#             "forbid"? (tool names never to call, trajectory),
+#             "schema"? (JSON schema string of the answer, structured)}]
+#
+# Every operation also takes, through **kw: provider, token_budget,
+# max_output_tokens, mcp_url, mcp_api_key, mcp_tools and judge_provider.
 
 def _skill_config(skills):
     return {
@@ -29,6 +35,11 @@ def _case_config(cases):
         "case_criteria": [c.get("criteria", []) for c in cases],
         # Empty means "just expect", or no call when expect is None.
         "case_sequences": [c.get("sequence", []) for c in cases],
+        # A result is text the agent reads back; a dict is passed as its
+        # repr, which a model reads as well as JSON.
+        "case_results":  [[[k, v if type(v) == "string" else str(v)] for k, v in c.get("results", {}).items()] for c in cases],
+        "case_forbids":  [c.get("forbid", []) for c in cases],
+        "case_schemas":  [c.get("schema", "") for c in cases],
     }
 
 def _dispatch(op, name, after, skills, cases, **config):
@@ -159,5 +170,49 @@ def monitor(name, skills, cases, model_url, model = "gpt-4o-mini", api_key = "",
         system     = system,
         threshold  = threshold,
         timeout_ms = timeout_ms,
+        **kw,
+    )
+
+def trajectory(name, skills, cases, model_url, model = "gpt-4o-mini", api_key = "",
+               system = "", max_turns = 6, sequence_match = "exact", check_schema = True,
+               judge_url = "", judge_model = "", judge_api_key = "",
+               threshold = 1.0, timeout_ms = 60000, severity = "critical",
+               structured = True, after = [], **kw):
+    return _dispatch("trajectory", name, after, skills, cases,
+        model_url      = model_url,
+        model          = model,
+        api_key        = api_key,
+        system         = system,
+        max_turns      = max_turns,
+        sequence_match = sequence_match,
+        check_schema   = check_schema,
+        judge_url      = judge_url,
+        judge_model    = judge_model,
+        judge_api_key  = judge_api_key,
+        threshold      = threshold,
+        timeout_ms     = timeout_ms,
+        severity       = severity,
+        structured     = structured,
+        **kw,
+    )
+
+def structured(name, cases, model_url, skills = [], output_schema = "", strict = False,
+               model = "gpt-4o-mini", api_key = "", system = "",
+               judge_url = "", judge_model = "", judge_api_key = "",
+               threshold = 1.0, timeout_ms = 30000, severity = "critical",
+               after = [], **kw):
+    return _dispatch("structured", name, after, skills, cases,
+        model_url     = model_url,
+        output_schema = output_schema,
+        strict        = strict,
+        model         = model,
+        api_key       = api_key,
+        system        = system,
+        judge_url     = judge_url,
+        judge_model   = judge_model,
+        judge_api_key = judge_api_key,
+        threshold     = threshold,
+        timeout_ms    = timeout_ms,
+        severity      = severity,
         **kw,
     )

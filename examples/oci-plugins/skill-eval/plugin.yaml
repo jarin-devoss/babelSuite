@@ -1,8 +1,8 @@
 name: skill-eval
-version: 1.0.0
+version: 1.1.0
 kind: plugin
 variants: [skill-eval]
-operations: [trigger, arguments, outcome, uplift, consistency, sequence, latency, monitor]
+operations: [trigger, arguments, outcome, uplift, consistency, sequence, latency, trajectory, structured, monitor]
 schema: schema.cue
 lua: plugin.lua
 star: plugin.star

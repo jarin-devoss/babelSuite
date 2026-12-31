@@ -319,44 +319,91 @@ Required config: `primary`, `shadow` (base URLs for `compare_paths`). Optional: 
 
 ### `llm-judge` — Grading Text Against Criteria
 
-Sends a block of text and a list of criteria to any OpenAI-compatible
-chat-completions endpoint, and asks the model to answer each criterion `yes` or
-`no` independently. The score is the fraction answered `yes`, so a partial pass
-is visible instead of collapsing into one opaque rating, and every `no` carries
-the model's own reason into a finding.
+Sends a block of text and a list of criteria to a model, and asks it to answer
+each criterion `yes` or `no` independently. The score is the fraction answered
+`yes`, so a partial pass is visible instead of collapsing into one opaque
+rating, and every `no` carries the model's own reason into a finding.
 
-Grade either text supplied inline with `output`, or the body of a URL named by
-`target`.
+The text comes from one of three places, tried in this order:
+
+- `output`, given inline;
+- the answer of an agent at `agent_url` to `prompt`. The agent speaks the A2A
+  protocol: the step sends `message/send`, and a task that is still running is
+  polled with `tasks/get` until it ends or `timeout_ms` passes. The step grades
+  the finished task's artifacts, not a progress message. A task that ends
+  `failed`, `rejected` or asking for more input is reported as unavailable,
+  with the agent's status message;
+- the body of the URL named by `target`.
 
 | Operation | What it does |
 |-----------|--------------|
 | `judge` | Fails the step when the score falls below `threshold`. Use as a gate. |
 | `monitor` | Reports the same verdicts at `warn` level, so it never fails on a verdict. |
-| `consistency` | Grades the same text `rounds` times and fails if the score varies by more than `max_spread`. A judge whose verdict flips between runs cannot gate a pipeline; this measures that instability directly. |
+| `consistency` | Grades the same text `rounds` times and fails if the score varies by more than `max_spread`. A judge whose verdict flips between runs cannot gate a pipeline; this measures that instability directly. The text is fetched once, so an agent's one answer is graded `rounds` times. |
 | `compare` | Grades two candidate texts (`output_a`, `output_b`) against the same criteria and fails when the `prefer`red side (default `a`, the baseline) does not score highest — so a regression in a new prompt or model shows up as a step failure. |
+| `conforms` | Checks that the text is JSON matching `output_schema`. It calls no model, so it is cheap enough to run on every answer. With `criteria` listed as well, it also grades them. |
 
-Required config: `model_url`, `criteria`. One of `output` or `target`. Optional:
-`model` (default `gpt-4o-mini`), `api_key`, `threshold` (default `1.0`),
-`timeout_ms` (default `30000`), `severity`, `structured` (default `true`).
+`conforms` checks the part of JSON schema that answer formats use: `type`
+(one type or a list), `const`, `enum`, `required`, `properties`,
+`additionalProperties: false`, `items`, `minItems`/`maxItems`,
+`minLength`/`maxLength`, and `minimum`/`maximum` with their exclusive forms.
+It does not check `$ref`, `pattern` or the combinators (`anyOf`, `oneOf`,
+`allOf`). A fenced code block around the JSON is accepted. Every problem is a
+`judge.schema_violation` finding that names the path, for example
+`items[0].sku is required but missing`. Text that is not JSON gives
+`judge.not_json`.
+
+Required config: `criteria` and `model_url`, except for `conforms`, which needs
+`output_schema` and needs `model_url` only when it also grades criteria. Every
+operation but `compare` needs one of `output`, `agent_url` with `prompt`, or
+`target`. Optional:
+
+| Field | Meaning |
+|-------|---------|
+| `model` | default `gpt-4o-mini` |
+| `provider` | the API `model_url` speaks: `openai` (chat completions, the default, which Ollama, vLLM and most local servers also serve), `openai-responses`, `anthropic` (the Messages API) or `azure` (chat completions with Azure's `api-key` header; put the deployment and `api-version` in `model_url`) |
+| `api_key` | sent as the provider expects it: a Bearer token, `x-api-key`, or `api-key` |
+| `agent_api_key` | a Bearer token for the A2A agent |
+| `token_budget` | the most tokens (prompt plus completion) the step may spend. A grade that would go over it stops with a `judge.over_budget` finding |
+| `max_output_tokens` | the longest reply each call may produce. Anthropic requires one and gets `1024` when it is not set |
+| `threshold` | default `1.0` |
+| `timeout_ms` | default `30000` |
+| `severity` | `critical` (the default) or `warn` |
+| `structured` | default `true` |
 
 !!! warning "Keep `structured` on unless the endpoint rejects it"
     It asks the server to constrain decoding to a JSON object. Instructions
     alone are not enough — models wrap the answer in prose or stop mid-object,
     and the reply is then unparseable. Turn it off only for an endpoint that
-    returns an error for `response_format`.
+    returns an error for `response_format`. The Anthropic API has no such
+    field: there the instruction is in the prompt, and the reply is parsed the
+    same way.
 
 Reports `judge.score`, `judge.passed`, `judge.total`, `judge.threshold`,
-`judge.model` and `judge.status` to the step's trace span. When the model cannot
-be reached or answers unusably, the step reports a `judge.unavailable` finding
-with `judge.status=unavailable` rather than failing as a transport error, so the
-reason survives into the run and the trace — and `monitor` keeps its promise not
-to block the suite.
+`judge.model`, `judge.provider`, `judge.source` (`output`, `agent` or `target`)
+and `judge.status` to the step's trace span. It also reports
+`judge.model_calls`, and, when the endpoint reports usage,
+`judge.tokens_prompt`, `judge.tokens_completion`, `judge.tokens_reasoning` and
+`judge.tokens_cached`. `conforms` reports `judge.json` and
+`judge.schema_problems`. When the model or the agent cannot be reached or
+answers unusably, the step reports a `judge.unavailable` finding with
+`judge.status=unavailable` rather than failing as a transport error. The
+reason survives into the run and the trace, and `monitor` keeps its promise
+not to block the suite.
 
 ---
 
 ### `skill-eval` — Does An Agent Use Its Skills Well
 
-Sends each case's prompt to an OpenAI-compatible chat-completions endpoint, offering your skills as tools, and checks what the model does with them. Describe the skills (`name`, `description`, `instructions`, `parameters`) and the cases (`prompt`, `expect`, `args`, `criteria`, `sequence`) as lists of dicts; the [`ai-skill-eval`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/ai-skill-eval) example runs every operation against a mocked model.
+Sends each case's prompt to a model, offering your skills as tools, and checks
+what the model does with them. Describe the skills (`name`, `description`,
+`instructions`, `parameters`) and the cases as lists of dicts. A case has a
+`prompt` and, depending on the operation, `expect`, `args`, `criteria`,
+`sequence`, `results`, `forbid` and `schema`. The
+[`ai-skill-eval`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/ai-skill-eval)
+example runs the single-reply operations against a mocked model;
+[`ai-agent-loop`](https://github.com/jarin-devoss/babelSuite/tree/main/examples/oci-suites/ai-agent-loop)
+runs `trajectory` and `structured` over three model APIs.
 
 | Operation | What it checks |
 |-----------|----------------|
@@ -365,11 +412,92 @@ Sends each case's prompt to an OpenAI-compatible chat-completions endpoint, offe
 | `outcome` | its answer, following the skill's instructions, meets the case's criteria as a judge model grades them |
 | `uplift` | the answer meets at least `min_gain` more criteria with the instructions than without them |
 | `consistency` | it picks the same skill in each of `samples` tries |
-| `sequence` | it calls several skills in the expected order (`sequence_match` `exact` or `in_order`) |
+| `sequence` | its first reply calls several skills in the expected order (`sequence_match` `exact` or `in_order`) |
 | `latency` | each answer arrives within `max_latency_ms` |
+| `trajectory` | the whole task, over as many turns as it takes: see below |
+| `structured` | its answer is JSON matching a schema, with the values the case pins: see below |
 | `monitor` | the `trigger` check at `warn` level, so it never fails the suite |
 
-Required: `skills`, `cases`, `model_url`. Optional: `model` (default `gpt-4o-mini`), `api_key`, `system`, `threshold` (the fraction of cases that must pass, default `1.0`), `timeout_ms` (default `30000`), `severity`, and for `outcome` and `uplift` `judge_url`, `judge_model`, `judge_api_key` (each defaulting to its `model_*` counterpart) and `structured`.
+#### `trajectory`: the whole agent loop
+
+Every other operation looks at one reply. Many skills only show what they do
+over several turns: the agent looks the order up, reads the result, then
+refunds it. `trajectory` runs that loop the way an agent host does. It sends
+the conversation, runs every tool the model calls, sends the results back, and
+repeats until the model answers in prose or `max_turns` (default `6`) runs out.
+
+What a call returns, in this order:
+
+1. the case's `results` entry for that tool (`{"lookup_order": '{"status":"delivered"}'}`);
+2. for a tool from `mcp_url`, the MCP server's answer;
+3. the skill's `instructions`, because calling a skill is how an agent loads it;
+4. otherwise `{"status":"ok"}`.
+
+Then the whole run is checked:
+
+| Finding | When |
+|---------|------|
+| `skill.wrong_sequence` | the calls across all turns do not match the case's `sequence` (`sequence_match` applies) |
+| `skill.missed` | there is no `sequence` and the case's `expect` was never called |
+| `skill.forbidden_call` | the model called a tool in the case's `forbid` list |
+| `skill.schema_violation`, `skill.wrong_args` | a call's arguments break its tool's schema, or the first call of `expect` does not carry the case's `args` |
+| `skill.unknown_tool` | the model called a tool it was not offered (it gets an error back and the loop goes on) |
+| `skill.loop_limit` | it was still calling tools after `max_turns` |
+| `skill.criterion_failed`, `skill.no_answer` | the final answer fails the case's `criteria`, as the judge grades them |
+
+#### `structured`: answers a program parses
+
+`structured` asks for an answer in a JSON schema. The schema is the case's
+`schema`, or `output_schema` for every case. The step checks that the answer
+is JSON (`skill.not_json`), that it meets every rule of the schema
+(`skill.schema_violation`, with the same subset `llm-judge`'s `conforms`
+checks), that its top-level keys have the case's `args` values
+(`skill.wrong_value`), and, when the case lists them, its `criteria`. With
+`strict = True` the endpoint is asked to enforce the schema while decoding, as
+a `json_schema` response format. The check runs either way, because a server
+that ignores the field is what it is there to catch. A case with `expect`
+answers with that skill's instructions loaded. `skills` may be empty.
+
+#### MCP servers as the source of tools
+
+With `mcp_url` set, the step connects to that MCP server over Streamable HTTP
+(`initialize`, then `tools/list`, following its pagination). The tools it
+lists are offered beside the suite's skills, by their own names, descriptions
+and input schemas. `trajectory` runs their calls on the server with
+`tools/call`, and a tool error goes back to the model as text, the way a host
+passes it on. `mcp_tools` is an allow-list: only the tools it names are
+offered, and a name the server does not list is refused. `mcp_api_key` is
+sent as a Bearer token. `skills` may be empty when the server supplies the
+tools. A tool name that is also a skill is refused. A server that cannot be
+reached gives `skill.unavailable`.
+
+#### Fields
+
+Required: `skills` (except for `structured`), `cases`, `model_url`. Optional:
+
+| Field | Meaning |
+|-------|---------|
+| `model` | default `gpt-4o-mini` |
+| `provider` | `openai` (chat completions, the default), `openai-responses`, `anthropic` or `azure`, as for `llm-judge`. Skills become tools in each API's own form, and a multi-turn conversation is sent the way that API expects |
+| `api_key`, `system` | the agent's key and an optional system prompt before every case |
+| `judge_url`, `judge_model`, `judge_api_key`, `judge_provider` | the judge for any operation with criteria; each defaults to the agent's value |
+| `token_budget` | the most tokens (prompt plus completion, agent plus judge) the step may spend. When it runs out the step stops with `skill.over_budget`, and the cases it did not reach count as failed. An endpoint that reports no usage cannot be held to it; the step then says so in an info finding |
+| `max_output_tokens` | the longest reply each call may produce (Anthropic gets `1024` when it is not set) |
+| `mcp_url`, `mcp_api_key`, `mcp_tools` | see above |
+| `max_turns` | `trajectory` only, default `6` |
+| `output_schema`, `strict` | `structured` only |
+| `threshold` | the fraction of cases that must pass, default `1.0` |
+| `timeout_ms` | per model call, default `30000` (`60000` for `trajectory`) |
+| `severity`, `structured` | as for `llm-judge` |
+
+Besides the score and counts, every step reports `skill.provider`,
+`skill.model_calls` and, when the endpoint reports usage,
+`skill.tokens_prompt`, `skill.tokens_completion`, `skill.tokens_agent`,
+`skill.tokens_judge`, `skill.tokens_reasoning` and `skill.tokens_cached`.
+Only the agent's tokens say what a skill costs in production; the judge's are
+the cost of measuring it. `trajectory` adds `skill.tool_calls` and
+`skill.turns_max`. With MCP, the step adds `skill.mcp_tools`, the number of
+tools the server offered.
 
 ---
 

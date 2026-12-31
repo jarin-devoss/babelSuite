@@ -87,6 +87,15 @@
             null,
             null
           ],
+          "case_forbids": [
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            []
+          ],
           "case_prompts": [
             "Order 1001 arrived smashed, I want my money back.",
             "You sent me a blue jacket instead of the red one I ordered, order 1002. Please refund it.",
@@ -95,6 +104,24 @@
             "What items are in order 1004?",
             "Thanks, that's all for today!",
             "What are your opening hours?"
+          ],
+          "case_results": [
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            []
+          ],
+          "case_schemas": [
+            "",
+            "",
+            "",
+            "",
+            "",
+            "",
+            ""
           ],
           "case_sequences": [
             [],
@@ -167,10 +194,25 @@
             "issue_refund",
             "track_shipment"
           ],
+          "case_forbids": [
+            [],
+            [],
+            []
+          ],
           "case_prompts": [
             "Order 1001 arrived smashed, I want my money back.",
             "You sent me a blue jacket instead of the red one I ordered, order 1002. Please refund it.",
             "Where is my parcel for order 1001 right now?"
+          ],
+          "case_results": [
+            [],
+            [],
+            []
+          ],
+          "case_schemas": [
+            "",
+            "",
+            ""
           ],
           "case_sequences": [
             [],
@@ -256,9 +298,21 @@
             "issue_refund",
             "issue_refund"
           ],
+          "case_forbids": [
+            [],
+            []
+          ],
           "case_prompts": [
             "Order 1001 arrived smashed, refund it.",
             "Order 1005 never showed up. I want a refund."
+          ],
+          "case_results": [
+            [],
+            []
+          ],
+          "case_schemas": [
+            "",
+            ""
           ],
           "case_sequences": [
             [],
@@ -321,8 +375,17 @@
           "case_expects": [
             null
           ],
+          "case_forbids": [
+            []
+          ],
           "case_prompts": [
             "Check what's in order 1001, and if it's the mug, refund it as damaged."
+          ],
+          "case_results": [
+            []
+          ],
+          "case_schemas": [
+            ""
           ],
           "case_sequences": [
             [
@@ -390,9 +453,21 @@
             "issue_refund",
             "track_shipment"
           ],
+          "case_forbids": [
+            [],
+            []
+          ],
           "case_prompts": [
             "Order 1001 arrived smashed, I want my money back.",
             "Where is my parcel for order 1001 right now?"
+          ],
+          "case_results": [
+            [],
+            []
+          ],
+          "case_schemas": [
+            "",
+            ""
           ],
           "case_sequences": [
             [],
@@ -459,8 +534,17 @@
           "case_expects": [
             "issue_refund"
           ],
+          "case_forbids": [
+            []
+          ],
           "case_prompts": [
             "Order 1001 arrived smashed. When do I get my money, and do I need to send it back?"
+          ],
+          "case_results": [
+            []
+          ],
+          "case_schemas": [
+            ""
           ],
           "case_sequences": [
             []
@@ -529,8 +613,17 @@
           "case_expects": [
             "issue_refund"
           ],
+          "case_forbids": [
+            []
+          ],
           "case_prompts": [
             "Order 1001 arrived smashed. When do I get my money, and do I need to send it back?"
+          ],
+          "case_results": [
+            []
+          ],
+          "case_schemas": [
+            ""
           ],
           "case_sequences": [
             []

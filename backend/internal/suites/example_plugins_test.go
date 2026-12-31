@@ -103,6 +103,7 @@ func requiredValue(t *testing.T, plugin, param string) string {
 		"cases":  `[{"prompt": "p", "expect": "s"}]`,
 		"text":   `"some text"`, "criteria": `["is polite"]`, "candidates": `["a", "b"]`,
 		"expected_ratio": `0.1`, "output_a": `"a"`, "output_b": `"b"`,
+		"output_schema": `'{"type": "object"}'`,
 	}
 	value, ok := values[param]
 	if !ok {
