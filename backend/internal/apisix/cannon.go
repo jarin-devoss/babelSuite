@@ -68,14 +68,14 @@ local function reply(status, body)
     return ngx.exit(status)
 end
 
--- Same boundaries as the control plane's bucketLatencyMs.
+-- Same boundaries as the control plane's bucketLatencyMs, and rounded the same
+-- way: to the nearest step, so a 199 ms request is a 200 ms request.
 local function bucket_ms(ms)
-    ms = math.floor(ms)
     if ms < 0 then ms = 0 end
-    if ms < 100 then return ms end
-    if ms < 1000 then return math.floor(ms / 10) * 10 end
-    if ms < 10000 then return math.floor(ms / 100) * 100 end
-    return math.floor(ms / 1000) * 1000
+    if ms < 100 then return math.floor(ms + 0.5) end
+    local step = 10
+    if ms >= 10000 then step = 1000 elseif ms >= 1000 then step = 100 end
+    return math.floor(ms / step + 0.5) * step
 end
 
 local function clean(name)
