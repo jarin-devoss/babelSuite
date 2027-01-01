@@ -267,6 +267,7 @@ local function run_open(run, cfg)
             if due > now then ngx.sleep(due - now) end
             if in_flight < (cfg.max_in_flight or 256) then
                 in_flight = in_flight + 1
+                if in_flight > run.peak then run.peak = in_flight end
                 local class = pick(cfg.users, cfg.user_total)
                 ngx.thread.spawn(function()
                     pcall(send, run, cfg, pick(class.tasks, class.task_total))
