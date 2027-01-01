@@ -271,7 +271,22 @@ Every variant has a default shape, used when `plan=` is omitted. The default req
 | `traffic.constant_throughput`, `traffic.open_model` | 30 s at `rps=` / `arrival_rate=` (5 requests per second when neither is given) |
 | `traffic.constant_pacing` | 5 users for 30 s, one iteration per user per second |
 
-A closed-model variant given `rps=` runs as an open model at that rate for the same stages' durations, because `rps=` counts arrivals per second, which a number of virtual users cannot honour. Rates are capped at 100 requests per second, users at 32, and a run at 300 seconds.
+A closed-model variant given `rps=` runs as an open model at that rate for the same stages' durations, because `rps=` counts arrivals per second, which a number of virtual users cannot honour. Rates are capped at 1000 requests per second, users at 32, and a run at 300 seconds. The server's `BABELSUITE_TRAFFIC_MAX_RPS` replaces the rate cap (see [Configuration](configuration.md)); a suite cannot raise it, so a suite pointed at a shared host cannot flood it by accident. A step that asks for more is refused when the suite loads, and the message names the limit.
+
+### Closed and open models
+
+A **closed** model (`smoke`, `baseline`, `stress`, `spike`, `soak`, `step`, `wave`, `staged`, `scalability`, `constant_pacing`) has a fixed number of virtual users, and each user sends its next request only after the last one was answered. When the target stalls, every user is stuck waiting, so the stall is recorded as a handful of slow requests and the many that real traffic would have sent during it are never made. A run against a target that freezes for three seconds can still report a p99 of a few milliseconds.
+
+An **open** model (`open_model`, `constant_throughput`, or any variant given `rps=`) sends arrivals at a fixed rate whatever the target does, so a stall shows up as the long tail it is. Use it for any claim about latency (for example "p99 stays under 300 ms at 200 requests per second"). Use a closed model to find how many users a service sustains.
+
+An open run never has more than 256 requests in flight. An arrival that would exceed that is not sent but counted in `traffic.dropped`, and the step log says the target could not keep up. Gate on `traffic.dropped` to fail such a run.
+
+### What the numbers mean
+
+- **Latency** is kept in buckets: exact below 100 ms, then rounded to the nearest 10 ms up to 1 s, the nearest 100 ms up to 10 s, and the nearest second above. A percentile is the bucket it falls in, so it can differ from the exact value by half a step.
+- **Rates** count requests that finished, per second. The last stage's window runs to the end of the run, not to the end of its planned time, because its requests keep finishing until the target has answered them. A target that answers slowly therefore shows its real rate, and the average cannot be above the peak.
+- **Peak rate** of a stage is its busiest whole second. The second in which one stage ends and the next begins belongs to neither.
+- **Peak concurrency** is the most virtual users active in a closed model, and the most requests in flight in an open one.
 
 ### Where traffic goes
 

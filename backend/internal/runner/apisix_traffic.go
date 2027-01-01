@@ -16,6 +16,7 @@ import (
 	"github.com/babelsuite/babelsuite/internal/apisix"
 	"github.com/babelsuite/babelsuite/internal/logstream"
 	"github.com/babelsuite/babelsuite/internal/suites"
+	"github.com/babelsuite/babelsuite/internal/suites/plan"
 )
 
 // Variables, not constants, so tests can run a whole load step in milliseconds.
@@ -35,6 +36,7 @@ type apisixTrafficConfig struct {
 	HostHeader  string              `json:"host_header,omitempty"`
 	Model       string              `json:"model"`
 	Rate        float64             `json:"rate,omitempty"`
+	MaxRate     float64             `json:"max_rate,omitempty"`
 	MaxInFlight int                 `json:"max_in_flight,omitempty"`
 	TimeoutMs   int                 `json:"timeout_ms,omitempty"`
 	Stages      []apisixStageConfig `json:"stages"`
@@ -369,6 +371,7 @@ func buildAPISIXConfig(spec *suites.LoadSpec, runID string, target resolvedTarge
 		Model:       model,
 		MaxInFlight: 256,
 		TimeoutMs:   10000,
+		MaxRate:     plan.MaxLoadRequestRate(),
 	}
 	if model == "open" {
 		cfg.Rate = rate

@@ -36,6 +36,7 @@ The backend loads `.env` automatically on startup. A `#` after a space, or at th
 | `TRUSTED_PROXIES` | *(empty)* | Comma-separated CIDR ranges whose `X-Forwarded-*` headers are trusted |
 | `BABELSUITE_LOCAL_MAX_STEPS` | number of CPUs | Steps the **local Docker** backend runs at once. Each backend has its own limit — Kubernetes leaves it to the cluster scheduler, remote agents declare theirs with `AGENT_MAX_JOBS` — so a slow step on one backend never holds back another. See [Agents](agents.md#how-steps-are-scheduled) |
 | `BABELSUITE_LOCAL_DEVICES` | *(empty)* | Comma list of hardware the **local Docker** backend may give a step (`gpu`, `/dev/ttyUSB0`, ...), via [`services.<name>.devices`](profiles.md#servicesnamedevices). A profile is editable by any signed-in user, so a device not listed here is refused at boot rather than passed through. A remote agent has its own such list, [`AGENT_DEVICES`](agents.md#starting-a-remote-agent); this variable does nothing on one |
+| `BABELSUITE_TRAFFIC_MAX_RPS` | `1000` | The most arrivals per second a traffic step may ask for with `rps=` or `arrival_rate=`. Only the server's operator can change it, so a suite cannot raise it. Measured on one development machine, the sidecar sent 4000 requests per second cleanly, so the default leaves a wide margin; raise it only for a target you own. See [Closed and open models](runtime-library.md#closed-and-open-models) |
 
 !!! warning "Use a relative `VITE_API_URL` locally"
     Setting it to an absolute URL such as `http://localhost:8090` makes the

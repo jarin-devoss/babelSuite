@@ -3,6 +3,9 @@ package plan
 import (
 	"fmt"
 	"net/url"
+	"os"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/babelsuite/babelsuite/internal/suites/model"
@@ -14,8 +17,29 @@ const (
 	maxLoadStages      = 12
 	maxLoadTasks       = 24
 	maxLoadDuration    = 5 * time.Minute
-	maxLoadRequestRate = 100.0
+
+	// DefaultMaxLoadRequestRate is the arrivals per second a run may ask for when
+	// the server does not set its own limit.
+	DefaultMaxLoadRequestRate = 1000.0
 )
+
+// TrafficMaxRPSEnv names the server setting that replaces the default limit on
+// arrivals per second. Only the person running the server can change it: a suite
+// cannot raise it, so a suite pointed at a shared host cannot flood it.
+const TrafficMaxRPSEnv = "BABELSUITE_TRAFFIC_MAX_RPS"
+
+// MaxLoadRequestRate is the most arrivals per second a traffic step may ask for:
+// the server's setting when it is a positive number, the default otherwise. The
+// control plane sends the same figure to the sidecar with every run, so the two
+// can never disagree.
+func MaxLoadRequestRate() float64 {
+	if raw := strings.TrimSpace(os.Getenv(TrafficMaxRPSEnv)); raw != "" {
+		if value, err := strconv.ParseFloat(raw, 64); err == nil && value > 0 {
+			return value
+		}
+	}
+	return DefaultMaxLoadRequestRate
+}
 
 const defaultLoadRate = 5
 
@@ -117,11 +141,11 @@ func Validate(spec *model.LoadSpec) error {
 	// With no plan file the spec holds the variant's default shape (see
 	// applyDefaultShape), so only the target and the rates need checking.
 	if spec.PlanPath == "" {
-		if spec.RequestsPerS > maxLoadRequestRate {
-			return fmt.Errorf("invalid suite topology: traffic target %q exceeds the %.0f requests-per-second safety limit", spec.Target, maxLoadRequestRate)
+		if limit := MaxLoadRequestRate(); spec.RequestsPerS > limit {
+			return fmt.Errorf("invalid suite topology: traffic target %q exceeds the %.0f requests-per-second safety limit (the server's %s)", spec.Target, limit, TrafficMaxRPSEnv)
 		}
-		if spec.ArrivalRate > maxLoadRequestRate {
-			return fmt.Errorf("invalid suite topology: traffic target %q exceeds the %.0f arrivals-per-second safety limit", spec.Target, maxLoadRequestRate)
+		if limit := MaxLoadRequestRate(); spec.ArrivalRate > limit {
+			return fmt.Errorf("invalid suite topology: traffic target %q exceeds the %.0f arrivals-per-second safety limit (the server's %s)", spec.Target, limit, TrafficMaxRPSEnv)
 		}
 		return nil
 	}
@@ -189,11 +213,11 @@ func Validate(spec *model.LoadSpec) error {
 	if spec.Variant == "traffic.open_model" && spec.ArrivalRate <= 0 {
 		spec.ArrivalRate = float64(max(1, maxUsers))
 	}
-	if spec.RequestsPerS > maxLoadRequestRate {
-		return fmt.Errorf("invalid suite topology: traffic plan %q exceeds the %.0f requests-per-second safety limit", spec.PlanPath, maxLoadRequestRate)
+	if limit := MaxLoadRequestRate(); spec.RequestsPerS > limit {
+		return fmt.Errorf("invalid suite topology: traffic plan %q exceeds the %.0f requests-per-second safety limit (the server's %s)", spec.PlanPath, limit, TrafficMaxRPSEnv)
 	}
-	if spec.ArrivalRate > maxLoadRequestRate {
-		return fmt.Errorf("invalid suite topology: traffic plan %q exceeds the %.0f arrivals-per-second safety limit", spec.PlanPath, maxLoadRequestRate)
+	if limit := MaxLoadRequestRate(); spec.ArrivalRate > limit {
+		return fmt.Errorf("invalid suite topology: traffic plan %q exceeds the %.0f arrivals-per-second safety limit (the server's %s)", spec.PlanPath, limit, TrafficMaxRPSEnv)
 	}
 
 	return nil

@@ -53,7 +53,7 @@ _M.schema   = {type = "object", properties = {}, additionalProperties = false}
 
 local PREFIX      = "/_babelsuite/traffic/"
 local MAX_USERS   = 32
-local MAX_RATE    = 100
+local MAX_RATE    = 1000 -- when the run does not carry the server's own limit (max_rate)
 local MAX_SECONDS = 300
 local MAX_STAGES  = 12
 local MAX_RUNS    = 4
@@ -257,7 +257,7 @@ local function run_open(run, cfg)
     for index, stage in ipairs(cfg.stages) do
         if stopped(run) then break end
         stage_begin(run, index - 1)
-        local rate = math.min(stage.rate or cfg.rate or 1, MAX_RATE)
+        local rate = math.min(stage.rate or cfg.rate or 1, cfg.max_rate or MAX_RATE)
         if rate <= 0 then rate = 1 end
         local interval = 1 / rate
         local ends = ngx.now() + stage.duration_s
@@ -332,7 +332,8 @@ local function normalise(cfg)
         stage.duration_s = tonumber(stage.duration_s) or 0
         if stage.duration_s <= 0 then return nil, "every stage needs a positive duration_s" end
         if (stage.users or 0) > MAX_USERS then return nil, "at most " .. MAX_USERS .. " users" end
-        if (stage.rate or 0) > MAX_RATE or (cfg.rate or 0) > MAX_RATE then return nil, "at most " .. MAX_RATE .. " requests per second" end
+        local max_rate = tonumber(cfg.max_rate) or MAX_RATE
+        if (stage.rate or 0) > max_rate or (cfg.rate or 0) > max_rate then return nil, "at most " .. max_rate .. " requests per second" end
         total = total + stage.duration_s
     end
     if total > MAX_SECONDS then return nil, "a run lasts at most " .. MAX_SECONDS .. " seconds" end
