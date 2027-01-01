@@ -2142,6 +2142,11 @@
 <td><em>(empty)</em></td>
 <td>Comma list of hardware the <strong>local Docker</strong> backend may give a step (<code>gpu</code>, <code>/dev/ttyUSB0</code>, ...), via <a href="../profiles/#servicesnamedevices"><code>services.&lt;name&gt;.devices</code></a>. A profile is editable by any signed-in user, so a device not listed here is refused at boot rather than passed through. A remote agent has its own such list, <a href="../agents/#starting-a-remote-agent"><code>AGENT_DEVICES</code></a>; this variable does nothing on one</td>
 </tr>
+<tr>
+<td><code>BABELSUITE_TRAFFIC_MAX_RPS</code></td>
+<td><code>1000</code></td>
+<td>The most arrivals per second a traffic step may ask for with <code>rps=</code> or <code>arrival_rate=</code>. Only the server's operator can change it, so a suite cannot raise it. Measured on one development machine, the sidecar sent 4000 requests per second cleanly, so the default leaves a wide margin; raise it only for a target you own. See <a href="../runtime-library/#closed-and-open-models">Closed and open models</a></td>
+</tr>
 </tbody>
 </table>
 <div class="admonition warning">
